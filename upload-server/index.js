@@ -1,7 +1,7 @@
 import { Storage } from '@google-cloud/storage';
 
 import { createApp } from './app.js';
-import { googleTokenAuth } from './auth.js';
+import { googleIdTokenAuth } from './auth.js';
 
 const list = (value) =>
   (value ?? '')
@@ -24,7 +24,7 @@ const bucket = new Storage().bucket(BUCKET);
 const app = createApp({
   bucket,
   allowedOrigins,
-  authorize: googleTokenAuth(clientIds),
+  authorize: googleIdTokenAuth(clientIds),
   publicBaseUrl: PUBLIC_BASE_URL,
 });
 
