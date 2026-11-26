@@ -2,8 +2,8 @@ name: Publish to npm
 
 # Publishes when a GitHub Release is published (tag v1.2.3 for version 1.2.3), or by hand from the Actions tab.
 # Uses npm trusted publishing: npm trusts this workflow through GitHub's OIDC token, so no npm token is stored.
-# Set it up once on npmjs.com: package settings > Trusted publishing > GitHub Actions,
-# repository labnol/email-editor, workflow publish.yml.
+# Set it up once on npmjs.com: package settings > Trusted publishing > GitHub Actions, with organization or user
+# labnol, repository email-editor, workflow filename publish.yml (the file name only), and no environment.
 on:
   release:
     types: [published]
@@ -17,16 +17,17 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      # Node 24 comes with npm 11, which trusted publishing needs (11.5.1 or newer).
+      # No dependency cache: a poisoned cache could reach the OIDC token.
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
-          cache: npm
+          package-manager-cache: false
 
-      # Trusted publishing needs npm 11.5.1 or newer; Node 22 ships with npm 10
-      - run: npm install -g npm@latest
+      - run: npm --version
 
       - run: npm ci
 
