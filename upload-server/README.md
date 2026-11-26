@@ -3,7 +3,7 @@
 A sample service that takes images from the editor's `onUploadImage` and stores them in a Google Cloud Storage bucket. It answers each upload with the image's public URL, which the editor puts in the email.
 
 - **Who can upload:** callers send a Google ID token for the signed-in user. The service checks its signature against Google's public keys, that it was issued to one of your OAuth client IDs, that it hasn't expired, and that the email is verified. An ID token only says who the user is: unlike an OAuth access token it can't read Gmail or call any other API, so the service never holds anything that could. Don't send access tokens here.
-- **What it stores:** PNG, JPEG, GIF and WebP up to 4 MB. The type comes from the file's first bytes, not the browser's `Content-Type`, so an SVG or script renamed `.png` is refused.
+- **What it stores:** PNG, JPEG, GIF and WebP up to 10 MB, more than the editor's 4 MB default, since wide images are scaled down before they are stored. The type comes from the file's first bytes, not the browser's `Content-Type`, so an SVG or script renamed `.png` is refused.
 - **Fits it to an email:** an image wider than 1200 px, twice the width Gmail shows a message at, is scaled down to 1200 px, keeping its proportions and, for GIF and WebP, its animation. Phone photos are turned upright and lose their metadata, including the GPS location. Anything else is stored byte for byte. The answer is `{ url, width, height }` with the stored size. Images with more than 40 million pixels are refused before they are decoded, since a small file can unpack to gigabytes.
 - **Where:** `uploads/<year-month>/<random id>.<ext>` in the bucket. Random names, and a bucket that can't be listed, mean nobody can find another user's images, and the files are cached for a year because their names never change.
 - **How long:** a bucket rule deletes each image a year after it was last used. Each image starts with its upload date, and `POST /touch` moves it forward whenever an email that uses it is saved or sent (see below).
@@ -74,6 +74,7 @@ The image is Node 22 on Debian slim, with production dependencies only (includin
 | `OAUTH_CLIENT_IDS` | `1234567890-abc.apps.googleusercontent.com` | OAuth client IDs whose ID tokens are accepted (the token's `aud`), comma-separated.      |
 | `PUBLIC_BASE_URL`  | `https://images.example.com`                | Optional: a domain in front of the bucket, such as a load balancer with Cloud CDN.       |
 | `MAX_WIDTH`        | `1200`                                      | Optional: wider images are scaled down to this many pixels.                              |
+| `MAX_UPLOAD_MB`    | `10`                                        | Optional: the largest upload. Pass the same to the editor as `maxImageSize`.             |
 
 `deploy.sh` also reads `PROJECT` and `REGION`, and optionally `SERVICE` (default `email-images`), `SERVICE_ACCOUNT` and `MAX_INSTANCES`.
 
@@ -101,7 +102,14 @@ const uploadImage = async (file) => {
   return url;
 };
 
-<EmailEditor value={html} onChange={setHtml} onUploadImage={uploadImage} onError={showToast} />;
+// Match the server's limit, so a file that is too big is caught before it uploads
+<EmailEditor
+  value={html}
+  onChange={setHtml}
+  onUploadImage={uploadImage}
+  onError={showToast}
+  maxImageSize={10 * 1024 * 1024}
+/>;
 ```
 
 ## Keep images alive

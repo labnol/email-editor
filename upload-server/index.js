@@ -9,7 +9,7 @@ const list = (value) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
-const { BUCKET, PUBLIC_BASE_URL, MAX_WIDTH, PORT = '8080' } = process.env;
+const { BUCKET, PUBLIC_BASE_URL, MAX_WIDTH, MAX_UPLOAD_MB, PORT = '8080' } = process.env;
 const allowedOrigins = list(process.env.ALLOWED_ORIGINS);
 const clientIds = list(process.env.OAUTH_CLIENT_IDS);
 
@@ -27,6 +27,7 @@ const app = createApp({
   authorize: googleIdTokenAuth(clientIds),
   publicBaseUrl: PUBLIC_BASE_URL,
   maxWidth: MAX_WIDTH ? Number(MAX_WIDTH) : undefined,
+  maxSize: MAX_UPLOAD_MB ? Number(MAX_UPLOAD_MB) * 1024 * 1024 : undefined,
 });
 
 app.listen(Number(PORT), () => console.log(`Listening on ${PORT}`));

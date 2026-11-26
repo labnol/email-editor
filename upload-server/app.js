@@ -4,7 +4,9 @@ import express from 'express';
 
 import { detectImage, MAX_WIDTH, prepareImage } from './images.js';
 
-export const MAX_IMAGE_SIZE = 4 * 1024 * 1024; // 4 MB, the editor's default maxImageSize
+// Larger than the editor's default 4 MB: wide images are scaled down before they're stored. Pass the same
+// limit to the editor as maxImageSize, so users hear about a file that is too big before it uploads.
+export const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 export const MAX_TOUCH = 100; // images per /touch call
 
 /**
@@ -20,6 +22,7 @@ export const MAX_TOUCH = 100; // images per /touch call
  * @param {string} [options.prefix='uploads'] Folder in the bucket
  * @param {string} [options.publicBaseUrl] Base of the returned URLs; by default https://storage.googleapis.com/<bucket>
  * @param {number} [options.maxWidth=1200] Wider images are scaled down to this width
+ * @param {number} [options.maxSize] Largest upload in bytes; 10 MB by default
  */
 export const createApp = ({
   bucket,
@@ -28,6 +31,7 @@ export const createApp = ({
   prefix = 'uploads',
   publicBaseUrl,
   maxWidth = MAX_WIDTH,
+  maxSize = MAX_IMAGE_SIZE,
 }) => {
   const app = express();
   app.disable('x-powered-by');
@@ -73,7 +77,7 @@ export const createApp = ({
     '/upload',
     // Check who is calling before reading the body
     signedIn,
-    express.raw({ type: () => true, limit: MAX_IMAGE_SIZE }),
+    express.raw({ type: () => true, limit: maxSize }),
     async (request, response) => {
       const detected = detectImage(request.body);
       if (!detected) return response.status(415).json({ error: 'Please upload a PNG, JPEG, GIF or WebP image.' });
@@ -121,7 +125,9 @@ export const createApp = ({
   // Too large, or anything else that went wrong: answer in the same { error } shape
   app.use((error, _request, response, _next) => {
     if (error?.type === 'entity.too.large') {
-      return response.status(413).json({ error: 'Please upload a file that is 4MB or smaller.' });
+      // The editor's own wording, so both say the same
+      const megabytes = Math.round((maxSize / (1024 * 1024)) * 10) / 10;
+      return response.status(413).json({ error: `Please upload a file that is ${megabytes}MB or smaller.` });
     }
     console.error(error);
     return response.status(500).json({ error: 'The image could not be saved. Please try again.' });

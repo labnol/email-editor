@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 
 import sharp from 'sharp';
@@ -108,11 +109,23 @@ describe('upload server', () => {
     assert.equal(response.status, 415);
   });
 
-  it('refuses an image over 4 MB', async () => {
-    const big = Buffer.concat([PNG, Buffer.alloc(4 * 1024 * 1024)]);
+  it("takes a 6 MB image, more than the editor's default, and scales it down", async () => {
+    // Random pixels don't compress, so this PNG is as large as a big phone photo
+    const noise = await sharp(randomBytes(1500 * 1500 * 3), { raw: { width: 1500, height: 1500, channels: 3 } })
+      .png()
+      .toBuffer();
+    assert.ok(noise.length > 6 * 1024 * 1024);
+    const response = await upload(noise);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).width, 1200);
+    assert.ok(saved.at(-1).bytes.length < noise.length);
+  });
+
+  it('refuses an image over 10 MB', async () => {
+    const big = Buffer.concat([PNG, Buffer.alloc(10 * 1024 * 1024)]);
     const response = await upload(big);
     assert.equal(response.status, 413);
-    assert.deepEqual(await response.json(), { error: 'Please upload a file that is 4MB or smaller.' });
+    assert.deepEqual(await response.json(), { error: 'Please upload a file that is 10MB or smaller.' });
   });
 
   it('moves the date of our images forward and skips other URLs', async () => {
