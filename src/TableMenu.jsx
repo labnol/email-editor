@@ -37,7 +37,7 @@ const selectTableState = ({ editor }) => {
  * Buttons for the table the cursor is in, floating just above it: add rows and columns, and in a menu, the header
  * row and deleting. Shown only while the cursor is in a table.
  */
-export const TableMenu = ({ editor, format }) => {
+export const TableMenu = ({ editor }) => {
   const menuRef = useRef(null);
   const tooltip = useTooltip(menuRef);
   const state = useEditorState({ editor, selector: selectTableState });
@@ -110,9 +110,7 @@ export const TableMenu = ({ editor, format }) => {
           );
           return (
             <div className='lee-menu-list' role='menu'>
-              {/* Markdown tables always have a header row */}
-              {format !== 'markdown' &&
-                item('Header row', (c) => c.toggleHeaderRow(), { checked: Boolean(state.headerRow) })}
+              {item('Header row', (c) => c.toggleHeaderRow(), { checked: Boolean(state.headerRow) })}
               {item('Delete row', (c) => c.deleteRow())}
               {item('Delete column', (c) => c.deleteColumn())}
               {item('Delete table', (c) => c.deleteTable(), { Icon: DeleteIcon, danger: true })}

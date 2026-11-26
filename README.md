@@ -1,6 +1,6 @@
 # @labnol/email-editor
 
-A rich-text editor for composing email bodies in React, built on [Tiptap](https://tiptap.dev) 3. It writes email-safe HTML (inline styles, no classes) or Markdown, inserts `{{merge fields}}`, and uploads pasted, dropped and picked images through your own server.
+A rich-text editor for composing email bodies in React, built on [Tiptap](https://tiptap.dev) 3. It writes email-safe HTML (inline styles, no classes), or lets people write Markdown directly, inserts `{{merge fields}}`, and uploads pasted, dropped and picked images through your own server.
 
 ```bash
 npm install @labnol/email-editor
@@ -47,7 +47,7 @@ export const Editor = ({ html, onChange }) => (
 | --------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `value`                           | `''`     | The HTML (or Markdown) to show. When it changes to something the editor did not send, the editor loads it, so an HTML source view can edit the same value.                                                                                                                                                                                                                                                                                                                                                                                             |
 | `onChange(value)`                 |          | Called with the content after the user stops typing for 300 ms, and right away on blur and unmount.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `format`                          | `'html'` | `'html'` or `'markdown'`. Read once, when the editor is created.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `format`                          | `'html'` | `'html'` for the formatted editor, or `'markdown'` for a text area where people write Markdown (see [Markdown](#markdown)). Changing it replaces the editor and its undo history.                                                                                                                                                                                                                                                                                                                                                                      |
 | `dir`                             | `'ltr'`  | `'rtl'` for an editor used mainly in Arabic, Hebrew, Persian or Urdu: mirrors the toolbar, and paragraphs with no letters run right to left. Every paragraph still follows its own text. Read once.                                                                                                                                                                                                                                                                                                                                                    |
 | `onUploadImage(file)`             |          | Upload an image and resolve to its public `http(s)` URL, or to `{ url, width, height }` with the stored image's size in pixels, which the editor writes as `width` and `height` attributes, scaled down to at most 600 wide (`EMAIL_WIDTH`) for Outlook, which ignores `max-width` (`upload-server/` has a sample service for Cloud Run and Cloud Storage), or to `null` when you have already told the user why it failed. If it throws, `onError` gets the message. Without it, the image button is hidden and pasted or dropped images are ignored. |
 | `onError(message)`                |          | Show a message to the user. Gets the image checks and upload failures.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -68,7 +68,8 @@ ref.current.insertText('Hello');
 ref.current.getValue(); // the current HTML or Markdown, without waiting for onChange
 ref.current.flush(); // send a pending onChange now
 ref.current.focus();
-ref.current.editor; // the Tiptap editor
+ref.current.editor; // the Tiptap editor (null in Markdown)
+ref.current.getHTML(); // the HTML (null in Markdown)
 ```
 
 ## Tooltips
@@ -133,7 +134,6 @@ Email clients ignore stylesheets, so every cell carries its own style, and the e
 - Merge fields work in cells like anywhere else.
 - A table pasted from Google Sheets, Excel or a web page is kept, in these styles; its cell backgrounds, widths and classes are dropped.
 - In a right-to-left table, the first column is on the right and header cells align right. "Add column left" adds it on the left as you see it.
-- In Markdown, tables are GitHub-style (`| Item | Price |`), which always have a header row, so that option is hidden.
 
 ## Right-to-left languages
 
@@ -161,7 +161,26 @@ A stored email gets its `dir` attributes the first time it is edited and saved. 
 <EmailEditor format='markdown' value={markdown} onChange={setMarkdown} />
 ```
 
-`value` and `onChange` carry Markdown. Markdown cannot store colours, underline, alignment, text direction or image sizes, so those toolbar items are hidden. Merge fields stay as `{{First Name}}`.
+With `format='markdown'` the editor is a text area where people see and write the Markdown itself, in a monospace font: `**bold**`, `# Heading`, `- item`, `[text](url)`. `value` and `onChange` carry exactly that text.
+
+The toolbar writes the Markdown for them:
+
+| Button                               | Writes                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Text style                           | `#` to `####` at the start of the line, or removes it                                             |
+| Bold, Italic, Strikethrough (⌘B, ⌘I) | `**`, `_` or `~~` around the selection, or removes them                                           |
+| Bulleted list, Numbered list, Quote  | `- `, `1. ` or `> ` at the start of each selected line, or removes them                           |
+| Code block                           | ` ``` ` lines around the selected lines                                                           |
+| Table                                | A two-column table to fill in, with "Column 1" selected                                           |
+| Link                                 | `[selected text](url)`                                                                            |
+| Image                                | Uploads through `onUploadImage`, showing `![Uploading photo.png…]()` until `![](url)` replaces it |
+| Fields                               | `{{First Name}}`, with spaces around it                                                           |
+
+- **Undo:** ⌘Z undoes a toolbar change like typing.
+- **Images:** pasted and dropped images are uploaded as from the button. Base64 images in stored Markdown are uploaded on the first edit, as in HTML, or removed without `onUploadImage`.
+- **What it can't do:** Markdown can't store colours, underline, alignment or image sizes, so there are no buttons for them. Merge fields are plain text, without chips.
+- **Right-to-left text:** each line runs by its own first letter, so Arabic and English lines can be mixed.
+- **The ref:** it has `insertMarker`, `insertText`, `getValue`, `flush` and `focus`. `editor` and `getHTML()` are `null`, and `textarea` is the text area.
 
 ## Theming
 

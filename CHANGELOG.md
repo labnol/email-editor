@@ -2,18 +2,25 @@
 
 ## 2.0.0
 
+### Markdown is written as Markdown
+
+- `format='markdown'` is now a text area where people see and write the Markdown itself, instead of a formatted editor that saved Markdown. The toolbar inserts the symbols: headings, bold, italic, strikethrough, lists, quotes, code blocks, a table to fill in, links, images and merge fields. ⌘B, ⌘I and ⌘Z work.
+- Images upload with an `![Uploading…]()` placeholder in the text, replaced by `![](url)`.
+- In Markdown, the ref's `editor` and `getHTML()` are `null`; `textarea` is the text area. Merge fields are no longer highlighted there.
+- `@tiptap/markdown` is no longer a dependency.
+
 ### Tables
 
 - **More > Table** inserts a 3 × 3 table with a header row. A menu floats above the table the cursor is in: add rows and columns, turn the header row on or off, delete a row, a column or the table.
 - Cells are written with inline borders, padding and header shading, with no `<p>` inside, for Gmail and Outlook. Tables pasted from Sheets, Excel or web pages are kept.
-- Right-to-left tables run from the right. Markdown writes GitHub-style tables.
+- Right-to-left tables run from the right.
 - `rgb()` colours in the output are written as hex, which older Outlook versions read more reliably.
 
 ### A simpler API
 
 These props are removed. The editor now always uses its built-in defaults:
 
-- `toolbar` and `moreItems`: the toolbar layout and the **More** menu are fixed. Markdown still hides what it cannot store.
+- `toolbar` and `moreItems`: the toolbar layout and the **More** menu are fixed.
 - `colors`: the built-in swatches.
 - `imageTypes`: PNG, JPEG, GIF and WebP.
 - `renderMarkers`: use `fields` for the built-in **Fields** menu, or call `ref.current.insertMarker(name)` from your own button outside the editor.
@@ -21,7 +28,7 @@ These props are removed. The editor now always uses its built-in defaults:
 - `autofocus`: call `ref.current.focus()` instead.
 - `debounce`: `onChange` is called 300 ms after the user stops typing, and right away on blur.
 - `highlightFields`: merge fields always show as chips on screen.
-- `resizableImages`: images can always be resized (except in Markdown).
+- `resizableImages`: images can always be resized.
 
 These exports are removed with them: `DEFAULT_TOOLBAR`, `DEFAULT_MARKDOWN_TOOLBAR`, `DEFAULT_MORE_ITEMS`, `MORE_MENU_ITEMS`, `TOOLBAR_ITEMS` and `DEFAULT_COLORS`.
 

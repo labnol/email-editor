@@ -12,6 +12,7 @@ import {
   readUpload,
   validateImage,
 } from './image';
+import { MarkdownEditor } from './MarkdownEditor';
 import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
 import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
@@ -37,35 +38,24 @@ const spaced = (editor, text) => {
   return `${lead}${text}${trail}`;
 };
 
-/**
- * Read the editor's content in the format the caller stores.
- * @param {import('@tiptap/core').Editor} editor
- * @param {'html' | 'markdown'} format
- */
-const read = (editor, format) => {
-  if (format === 'markdown') return editor.isEmpty ? '' : editor.getMarkdown();
-  return normalizeOutput(editor.getHTML());
-};
+/** The editor's content as email-safe HTML. */
+const read = (editor) => normalizeOutput(editor.getHTML());
 
 /**
- * Content and options for loading a stored value into the editor.
+ * Stored HTML ready to load into the editor.
  * @param {string} value
- * @param {'html' | 'markdown'} format
  * @param {boolean} keepDataImages Keep base64 images, to upload them once the user edits. Without uploads they are removed.
  */
-const toContent = (value, format, keepDataImages) => {
-  const stored = keepDataImages ? String(value ?? '') : removeDataImages(value, format);
-  return format === 'markdown'
-    ? [stored, { contentType: 'markdown' }]
-    : [normalizeInput(stored), { contentType: 'html' }];
-};
+const toContent = (value, keepDataImages) =>
+  normalizeInput(keepDataImages ? String(value ?? '') : removeDataImages(value));
 
 /**
- * A rich-text editor for email bodies, stored as HTML or Markdown.
+ * An email editor. With format='html' (the default) it is a formatted editor that stores HTML; with
+ * format='markdown' it is a text area where people write Markdown, with a toolbar that inserts it.
  *
  * @param {object} props
- * @param {'html' | 'markdown'} [props.format='html'] What `value` and `onChange` carry. Read once, when the editor is created.
- *   Markdown hides the toolbar items it cannot store: colours, underline, alignment and text direction.
+ * @param {'html' | 'markdown'} [props.format='html'] What `value` and `onChange` carry, and which editor is shown.
+ *   Changing it replaces the editor, which loses its undo history.
  * @param {'ltr' | 'rtl'} [props.dir='ltr'] The editor's direction. 'rtl' mirrors the toolbar and sets the direction of
  *   paragraphs with no letters; every paragraph still follows its own text. Read once.
  * @param {string} [props.value] The HTML or Markdown to show. When it changes to something the editor did not send, the editor loads it.
@@ -85,10 +75,9 @@ const toContent = (value, format, keepDataImages) => {
  * @param {import('react').CSSProperties} [props.style]
  * @param {string} [props.ariaLabel='Email body']
  */
-export const EmailEditor = forwardRef(
+const HtmlEditor = forwardRef(
   (
     {
-      format: initialFormat = 'html',
       dir: initialDir = 'ltr',
       value = '',
       onChange,
@@ -105,8 +94,6 @@ export const EmailEditor = forwardRef(
     ref
   ) => {
     // Callbacks live in refs so the editor, created once, always calls the latest ones
-    // The format is fixed for the editor's lifetime
-    const format = useRef(initialFormat === 'markdown' ? 'markdown' : 'html').current;
     const dir = useRef(initialDir === 'rtl' ? 'rtl' : 'ltr').current;
     const props = useRef({});
     props.current = { onChange, onUploadImage, onError, maxImageSize };
@@ -260,7 +247,6 @@ export const EmailEditor = forwardRef(
     const allExtensions = useMemo(
       () =>
         createExtensions({
-          format,
           direction: dir,
           placeholder,
           onFiles: onUploadImage ? uploadFiles : undefined,
@@ -271,14 +257,13 @@ export const EmailEditor = forwardRef(
       []
     );
 
-    const [initialContent, { contentType }] = toContent(value, format, Boolean(onUploadImage));
+    const initialContent = toContent(value, Boolean(onUploadImage));
     if (storedImagesRef.current === null)
       storedImagesRef.current = Boolean(onUploadImage) && hasDataImage(initialContent);
 
     const editor = useEditor({
       extensions: allExtensions,
       content: initialContent,
-      contentType,
       editable,
       immediatelyRender: true,
       shouldRerenderOnTransaction: false,
@@ -290,7 +275,7 @@ export const EmailEditor = forwardRef(
           storedImagesRef.current = false;
           uploadStored();
         }
-        const next = read(current, format);
+        const next = read(current);
         lastSentRef.current = next;
         pendingRef.current = next;
         clearTimeout(timerRef.current);
@@ -310,14 +295,14 @@ export const EmailEditor = forwardRef(
       const next = value ?? '';
       if (next === lastSentRef.current) return;
       lastSentRef.current = next;
-      if (format === 'html' && read(editor, format) === normalizeOutput(next)) return;
+      if (read(editor) === normalizeOutput(next)) return;
       clearTimeout(timerRef.current);
       pendingRef.current = null;
       const uploads = Boolean(props.current.onUploadImage);
-      const [content, options] = toContent(next, format, uploads);
-      editor.commands.setContent(content, { ...options, emitUpdate: false });
+      const content = toContent(next, uploads);
+      editor.commands.setContent(content, { emitUpdate: false });
       storedImagesRef.current = uploads && hasDataImage(content);
-    }, [editor, value, format]);
+    }, [editor, value]);
 
     useEffect(() => {
       if (editor && !editor.isDestroyed && editor.isEditable !== editable) editor.setEditable(editable, false);
@@ -342,11 +327,11 @@ export const EmailEditor = forwardRef(
         insertMarker,
         insertText,
         focus: () => editor?.commands.focus(),
-        getValue: () => (editor ? read(editor, format) : ''),
+        getValue: () => (editor ? read(editor) : ''),
         getHTML: () => (editor ? normalizeOutput(editor.getHTML()) : ''),
         flush,
       }),
-      [editor, insertMarker, insertText, flush, format]
+      [editor, insertMarker, insertText, flush]
     );
 
     const pickImage = () => fileInputRef.current?.click();
@@ -369,7 +354,6 @@ export const EmailEditor = forwardRef(
       <div className={`lee-editor ${className}`.trim()} dir={dir} style={style} data-disabled={!editable || undefined}>
         <Toolbar
           editor={editor}
-          format={format}
           canUploadImages={Boolean(onUploadImage)}
           uploading={uploading > 0}
           onPickImage={pickImage}
@@ -388,10 +372,16 @@ export const EmailEditor = forwardRef(
           />
         )}
         <EditorContent editor={editor} className='lee-scroll' />
-        <TableMenu editor={editor} format={format} />
+        <TableMenu editor={editor} />
       </div>
     );
   }
+);
+
+HtmlEditor.displayName = 'HtmlEditor';
+
+export const EmailEditor = forwardRef(({ format = 'html', ...props }, ref) =>
+  format === 'markdown' ? <MarkdownEditor ref={ref} {...props} /> : <HtmlEditor ref={ref} {...props} />
 );
 
 EmailEditor.displayName = 'EmailEditor';

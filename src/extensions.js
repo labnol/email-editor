@@ -3,7 +3,6 @@ import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table
 import { TextAlign } from '@tiptap/extension-text-align';
 import { BackgroundColor, Color, TextStyle } from '@tiptap/extension-text-style';
 import { Placeholder } from '@tiptap/extensions';
-import { Markdown } from '@tiptap/markdown';
 import { StarterKit } from '@tiptap/starter-kit';
 
 import { FieldFormatting } from './fieldFormatting';
@@ -20,14 +19,13 @@ const HEADER_STYLE = `${CELL_STYLE} background-color: #f5f5f5; font-weight: bold
 /**
  * The editor's extensions. Every mark writes inline styles or plain tags, because email clients ignore classes.
  * @param {object} options
- * @param {'html' | 'markdown'} options.format
  * @param {'ltr' | 'rtl'} options.direction The editor's direction, for blocks with no letters
  * @param {string} [options.placeholder]
  * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped files; omit to ignore them
  * @param {(images: { src: string, pos: number }[]) => void} [options.onPastedImages] Called with the images taken out of
  *   pasted or dropped HTML that are not on the web (base64, file:); omit to just remove them
  */
-export const createExtensions = ({ format, direction, placeholder, onFiles, onPastedImages }) => [
+export const createExtensions = ({ direction, placeholder, onFiles, onPastedImages }) => [
   StarterKit.configure({
     heading: { levels: [1, 2, 3, 4] },
     code: false,
@@ -50,9 +48,7 @@ export const createExtensions = ({ format, direction, placeholder, onFiles, onPa
     // are removed before loading, because email clients block data: images
     allowBase64: true,
     HTMLAttributes: { style: 'max-width: 100%; height: auto;' },
-    // Markdown cannot store an image size
-    resize:
-      format !== 'markdown' ? { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 24, minHeight: 24 } : false,
+    resize: { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 24, minHeight: 24 },
   }),
   // No column resizing: the widths would be fixed pixel sizes, which don't fit a phone
   Table.configure({ resizable: false, HTMLAttributes: { style: TABLE_STYLE } }),
@@ -62,7 +58,6 @@ export const createExtensions = ({ format, direction, placeholder, onFiles, onPa
   ...(onFiles ? [UploadPlaceholder] : []),
   ImageFiles.configure({ onFiles }),
   PastedImages.configure({ onImages: onPastedImages }),
-  ...(format === 'markdown' ? [Markdown] : []),
   FieldFormatting,
   FieldHighlight,
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
