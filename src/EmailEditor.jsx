@@ -7,7 +7,7 @@ import { FieldsMenu } from './FieldsMenu';
 import { markerText, normalizeInput, normalizeOutput } from './html';
 import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, isHttpUrl, validateImage } from './image';
 import { Toolbar } from './Toolbar';
-import { DEFAULT_MARKDOWN_TOOLBAR, DEFAULT_TOOLBAR } from './toolbar-items';
+import { DEFAULT_MARKDOWN_TOOLBAR, DEFAULT_MORE_ITEMS, DEFAULT_TOOLBAR } from './toolbar-items';
 
 /**
  * Text to insert so a merge field is separated from the words around it.
@@ -63,6 +63,8 @@ const toContent = (value, format) =>
  * @param {string} [props.placeholder]
  * @param {boolean} [props.editable=true]
  * @param {string[][]} [props.toolbar] Groups of toolbar item ids; see DEFAULT_TOOLBAR and DEFAULT_MARKDOWN_TOOLBAR
+ * @param {string[]} [props.moreItems] What the toolbar's More menu holds: any of blockquote, codeBlock, strike, underline,
+ *   rtl and clear. Default: codeBlock and clear.
  * @param {string[]} [props.colors] Swatches for text and background colour
  * @param {number} [props.maxImageSize] Largest image in bytes; 4MB by default
  * @param {string[]} [props.imageTypes] MIME types accepted for images
@@ -87,6 +89,7 @@ export const EmailEditor = forwardRef(
       placeholder,
       editable = true,
       toolbar,
+      moreItems = DEFAULT_MORE_ITEMS,
       colors = DEFAULT_COLORS,
       maxImageSize = DEFAULT_MAX_IMAGE_SIZE,
       imageTypes = DEFAULT_IMAGE_TYPES,
@@ -271,6 +274,7 @@ export const EmailEditor = forwardRef(
         <Toolbar
           editor={editor}
           items={toolbar ?? (format === 'markdown' ? DEFAULT_MARKDOWN_TOOLBAR : DEFAULT_TOOLBAR)}
+          moreItems={moreItems}
           colors={colors}
           canUploadImages={Boolean(onUploadImage)}
           uploading={uploading > 0}

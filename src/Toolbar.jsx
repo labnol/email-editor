@@ -15,6 +15,7 @@ import {
   ImageIcon,
   Italic,
   LinkIcon,
+  MoreIcon,
   OrderedListIcon,
   QuoteIcon,
   RedoIcon,
@@ -26,6 +27,7 @@ import {
   UndoIcon,
 } from './icons';
 import { Popover } from './Popover';
+import { MORE_MENU_ITEMS } from './toolbar-items';
 
 const HEADINGS = [
   { level: 0, label: 'Normal text' },
@@ -67,6 +69,30 @@ const selectEditorState = ({ editor }) => {
     canUndo: editor.can().undo(),
     canRedo: editor.can().redo(),
   };
+};
+
+// Items that can sit in the 'more' menu
+const MENU_ENTRIES = {
+  blockquote: { label: 'Quote', Icon: QuoteIcon, isActive: (s) => s.blockquote, command: (c) => c.toggleBlockquote() },
+  codeBlock: {
+    label: 'Code block',
+    Icon: CodeBlockIcon,
+    isActive: (s) => s.codeBlock,
+    command: (c) => c.toggleCodeBlock(),
+  },
+  strike: { label: 'Strikethrough', Icon: Strike, isActive: (s) => s.strike, command: (c) => c.toggleStrike() },
+  underline: { label: 'Underline', Icon: Underline, isActive: (s) => s.underline, command: (c) => c.toggleUnderline() },
+  rtl: {
+    label: 'Right-to-left text',
+    Icon: RtlIcon,
+    isActive: (s) => s.rtl,
+    command: (c, s) => (s.rtl ? c.unsetTextDirection() : c.setTextDirection('rtl')),
+  },
+  clear: {
+    label: 'Clear formatting',
+    Icon: ClearIcon,
+    command: (c) => c.unsetAllMarks().clearNodes().unsetTextAlign().unsetTextDirection(),
+  },
 };
 
 const Button = ({ label, shortcut, isActive, disabled, onClick, className = 'lee-button', children }) => (
@@ -166,7 +192,7 @@ const LinkPanel = ({ editor, href, close }) => {
 /**
  * The formatting toolbar. `items` is an array of groups of item ids (see DEFAULT_TOOLBAR).
  */
-export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onPickImage, end }) => {
+export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, uploading, onPickImage, end }) => {
   const state = useEditorState({ editor, selector: selectEditorState });
   const disabled = !state.editable;
   const run = (command) => () => command(editor.chain().focus()).run();
@@ -493,6 +519,46 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             <RedoIcon />
           </Button>
         );
+      case 'more': {
+        const entries = moreItems.filter((item) => MORE_MENU_ITEMS.includes(item) && MENU_ENTRIES[item]);
+        if (!entries.length) return null;
+        return (
+          <Popover
+            key={id}
+            label='More formatting'
+            disabled={disabled}
+            isActive={entries.some((item) => MENU_ENTRIES[item].isActive?.(state))}
+            buttonContent={<MoreIcon />}
+          >
+            {({ close }) => (
+              <div className='lee-menu-list' role='menu'>
+                {entries.map((item) => {
+                  const { label, Icon, isActive, command } = MENU_ENTRIES[item];
+                  const active = isActive?.(state);
+                  return (
+                    <button
+                      key={item}
+                      type='button'
+                      role={isActive ? 'menuitemcheckbox' : 'menuitem'}
+                      aria-checked={isActive ? Boolean(active) : undefined}
+                      className='lee-menu-item lee-menu-item-icon'
+                      data-checked={active || undefined}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        command(editor.chain().focus(), state).run();
+                        close();
+                      }}
+                    >
+                      <Icon />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Popover>
+        );
+      }
       default:
         return null;
     }

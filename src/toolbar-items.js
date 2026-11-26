@@ -1,11 +1,12 @@
-// Toolbar item ids, in display order and groups. 'spacer' pushes the groups after it to the right-hand end.
+// Toolbar item ids, in display order and groups. 'spacer' pushes the groups after it to the right-hand end,
+// and 'more' is a menu of the items in MORE_ITEMS (or the editor's moreItems prop).
 export const DEFAULT_TOOLBAR = [
   ['undo', 'redo'],
   ['heading'],
   ['bold', 'italic', 'underline', 'strike'],
   ['color', 'backgroundColor'],
   ['bulletList', 'orderedList', 'align'],
-  ['blockquote', 'clear'],
+  ['blockquote', 'more'],
   ['spacer'],
   ['link', 'image'],
 ];
@@ -16,10 +17,16 @@ export const DEFAULT_MARKDOWN_TOOLBAR = [
   ['heading'],
   ['bold', 'italic', 'strike'],
   ['bulletList', 'orderedList'],
-  ['blockquote', 'clear'],
+  ['blockquote', 'more'],
   ['spacer'],
   ['link', 'image'],
 ];
 
-// Items that are not in the default toolbar but can be added: 'rtl' (also inside the 'align' menu) and 'codeBlock'
-export const TOOLBAR_ITEMS = [...new Set([...DEFAULT_TOOLBAR.flat(), 'rtl', 'codeBlock'])];
+// What the 'more' menu holds by default
+export const DEFAULT_MORE_ITEMS = ['codeBlock', 'clear'];
+
+// Items the 'more' menu can show
+export const MORE_MENU_ITEMS = ['blockquote', 'codeBlock', 'strike', 'underline', 'rtl', 'clear'];
+
+// Every toolbar item id; 'rtl' is also inside the 'align' menu
+export const TOOLBAR_ITEMS = [...new Set([...DEFAULT_TOOLBAR.flat(), 'rtl', 'codeBlock', 'clear'])];

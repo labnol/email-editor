@@ -121,6 +121,23 @@ describe('HTML format', () => {
     assert.equal(value, '<p>Name: {{What is your first name?}} </p>');
   });
 
+  it('turns a line into a code block and clears formatting from the More menu', async () => {
+    await reset('html', '<p>const a = 1;</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    await section('html').getByRole('menuitemcheckbox', { name: 'Code block' }).click();
+    let value = await waitForValue('html', (v) => v.includes('<pre>'), 'code block');
+    assert.equal(value, '<pre><code>const a = 1;</code></pre>');
+
+    await reset('html', '<p><strong><em>Loud</em></strong></p>');
+    await content('html').click();
+    await page.keyboard.press('Control+A');
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    await section('html').getByRole('menuitem', { name: 'Clear formatting' }).click();
+    value = await waitForValue('html', (v) => !v.includes('<strong>'), 'clear');
+    assert.equal(value, '<p>Loud</p>');
+  });
+
   it('changes the text style from the menu', async () => {
     await reset('html', '<p>Title</p>');
     await placeCaretAtEnd('html');
