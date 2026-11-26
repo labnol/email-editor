@@ -5,20 +5,25 @@
  */
 
 .lee-editor {
-  --lee-border: #e2e8f0;
-  --lee-border-strong: #cbd5e1;
-  --lee-radius: 10px;
+  /* Neutrals */
   --lee-bg: #ffffff;
   --lee-toolbar-bg: #ffffff;
-  --lee-text: #0f172a;
-  --lee-icon: #475569;
-  --lee-muted: #94a3b8;
-  --lee-hover: #f1f5f9;
-  --lee-active: #eef2ff;
-  --lee-active-text: #4338ca;
-  --lee-focus: #6366f1;
-  --lee-focus-ring: rgb(99 102 241 / 0.18);
-  --lee-link: #4f46e5;
+  --lee-subtle: #f5f5f5;
+  --lee-hover: #f0f0f0;
+  --lee-border: #e5e5e5;
+  --lee-border-strong: #d4d4d4;
+  --lee-text: #171717;
+  --lee-icon: #525252;
+  --lee-muted: #a3a3a3;
+
+  /* Accent: pressed buttons, selected items, keyboard focus, the Apply button */
+  --lee-focus: #171717;
+  --lee-focus-ring: rgb(23 23 23 / 0.08); /* around inputs in the link and field menus */
+  --lee-active: #ededed;
+  --lee-active-text: #171717;
+  --lee-on-accent: #ffffff;
+  --lee-link: #1155cc; /* Gmail's link colour, which recipients see */
+
   --lee-font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --lee-font-size: 15px;
   --lee-min-height: 14rem;
@@ -29,25 +34,16 @@
   container-type: inline-size;
   container-name: lee-editor;
   overflow: visible;
-  border: 1px solid var(--lee-border);
-  border-radius: var(--lee-radius);
+  /* No border, shadow or focus ring of its own: the container frames the editor. Corners follow the container's. */
+  border-radius: inherit;
   background: var(--lee-bg);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
   color: var(--lee-text);
   font-family: var(--lee-font);
   font-size: var(--lee-font-size);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-.lee-editor:focus-within {
-  border-color: var(--lee-focus);
-  box-shadow: 0 0 0 3px var(--lee-focus-ring);
 }
 
 .lee-editor[data-disabled] {
-  background: #f8fafc;
+  background: var(--lee-subtle);
 }
 
 .lee-editor *,
@@ -65,7 +61,8 @@
   gap: 2px 0;
   padding: 6px;
   border-bottom: 1px solid var(--lee-border);
-  border-radius: var(--lee-radius) var(--lee-radius) 0 0;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
   background: var(--lee-toolbar-bg);
 }
 
@@ -169,7 +166,7 @@
 }
 
 .lee-color-bar {
-  stroke: rgb(15 23 42 / 0.15);
+  stroke: rgb(0 0 0 / 0.15);
   stroke-width: 12px;
 }
 
@@ -222,8 +219,8 @@
   border-radius: 10px;
   background: var(--lee-bg);
   box-shadow:
-    0 10px 30px -8px rgb(15 23 42 / 0.18),
-    0 2px 6px rgb(15 23 42 / 0.06);
+    0 10px 30px -8px rgb(0 0 0 / 0.18),
+    0 2px 6px rgb(0 0 0 / 0.06);
   animation: lee-pop 0.12s ease-out;
 }
 
@@ -387,7 +384,7 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
   cursor: pointer;
   transition: transform 0.1s;
 }
@@ -468,11 +465,11 @@ button.lee-color-default {
 .lee-text-button.lee-primary {
   border-color: var(--lee-focus);
   background: var(--lee-focus);
-  color: #ffffff;
+  color: var(--lee-on-accent);
 }
 
 .lee-text-button.lee-primary:hover {
-  background: var(--lee-active-text);
+  opacity: 0.88;
 }
 
 /* Content: restores the defaults Tailwind's preflight removes */
@@ -553,15 +550,15 @@ button.lee-color-default {
   margin: 0.25em 0;
   padding-inline-start: 12px;
   border-inline-start: 3px solid var(--lee-border-strong);
-  color: #475569;
+  color: var(--lee-icon);
 }
 
 .lee-content pre {
   margin: 0.25em 0;
   padding: 8px 10px;
   border-radius: 4px;
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--lee-subtle);
+  color: var(--lee-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9em;
   white-space: pre-wrap;

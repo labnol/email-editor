@@ -36,20 +36,23 @@ const Demo = ({ id, format, dir, title, fields = FIELDS, initial }) => {
   return (
     <section data-testid={id} style={{ marginBottom: 32 }}>
       <h2 style={{ font: '600 16px system-ui' }}>{title}</h2>
-      <EmailEditor
-        format={format}
-        dir={dir}
-        value={value}
-        onChange={(next) => {
-          setValue(next);
-          setSource(next);
-        }}
-        debounce={100}
-        onUploadImage={uploadImage}
-        onError={(message) => setErrors((list) => [...list, message])}
-        fields={fields}
-        placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
-      />
+      {/* The app frames the editor: the package draws no outer border or focus ring */}
+      <div className='demo-frame'>
+        <EmailEditor
+          format={format}
+          dir={dir}
+          value={value}
+          onChange={(next) => {
+            setValue(next);
+            setSource(next);
+          }}
+          debounce={100}
+          onUploadImage={uploadImage}
+          onError={(message) => setErrors((list) => [...list, message])}
+          fields={fields}
+          placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
+        />
+      </div>
       <p style={{ font: '12px system-ui', color: '#6b7280' }}>Source: edit and press Load to send a new value in</p>
       <textarea
         data-testid='source'

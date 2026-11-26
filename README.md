@@ -123,17 +123,33 @@ A stored email gets its `dir` attributes the first time it is edited and saved. 
 
 ## Theming
 
-The stylesheet is plain CSS, not in a cascade layer, so it wins over Tailwind's preflight. Every class starts with `lee-`. The toolbar measures itself as the editor resizes, so it stays on one row as long as it can: when space runs short, **Insert field** shows only its icon first, then **Link** and **Image** do too. In a narrow sidebar it wraps and drops the group dividers.
+The stylesheet is plain CSS and the editor does not need Tailwind. It is not in a cascade layer, so in an app that does use Tailwind it wins over Tailwind's preflight. Every class starts with `lee-`. The toolbar measures itself as the editor resizes, so it stays on one row as long as it can: when space runs short, **Insert field** shows only its icon first, then **Link** and **Image** do too. In a narrow sidebar it wraps and drops the group dividers.
 
-Override the custom properties on `.lee-editor`:
+The editor draws no outer border, shadow or focus ring: put it in a container that does, and its corners follow the container's `border-radius`. For example:
+
+```css
+.email-body {
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+}
+
+.email-body:focus-within {
+  border-color: #a3a3a3;
+}
+```
+
+The colours are neutral greys with a graphite accent. Override the custom properties on `.lee-editor`:
 
 ```css
 .lee-editor {
-  --lee-border: #e2e8f0;
-  --lee-focus: #6366f1; /* focus ring, primary button */
-  --lee-active: #eef2ff; /* pressed toolbar button */
-  --lee-active-text: #4338ca;
-  --lee-radius: 10px;
+  --lee-text: #171717;
+  --lee-icon: #525252; /* toolbar icons */
+  --lee-border: #e5e5e5; /* the line under the toolbar, menu borders */
+  --lee-hover: #f0f0f0;
+  --lee-active: #ededed; /* pressed toolbar button */
+  --lee-active-text: #171717;
+  --lee-focus: #171717; /* keyboard focus outline, Apply button */
+  --lee-link: #1155cc; /* Gmail's link colour, which recipients see */
   --lee-font-size: 15px;
   --lee-min-height: 14rem;
   --lee-max-height: 28rem; /* the content scrolls past this */

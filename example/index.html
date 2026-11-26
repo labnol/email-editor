@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@labnol/email-editor</title>
+    <style>
+      .demo-frame {
+        border: 1px solid #e5e5e5;
+        border-radius: 10px;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      .demo-frame:focus-within {
+        border-color: #a3a3a3;
+        box-shadow: 0 0 0 3px rgb(23 23 23 / 0.06);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
