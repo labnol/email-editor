@@ -5,6 +5,7 @@ A sample service that takes images from the editor's `onUploadImage` and stores 
 - **Who can upload:** callers send a Google OAuth access token. The service checks with Google that the token was issued to one of your OAuth client IDs, so tokens from other apps are refused.
 - **What it stores:** PNG, JPEG, GIF and WebP up to 4 MB. The type comes from the file's first bytes, not the browser's `Content-Type`, so an SVG or script renamed `.png` is refused.
 - **Where:** `uploads/<year-month>/<random id>.<ext>` in the bucket. Random names, and a bucket that can't be listed, mean nobody can find another user's images, and the files are cached for a year because their names never change.
+- **How long:** a bucket rule deletes each image a year after it was uploaded (see below).
 - **Errors:** every failure answers `{ "error": "…" }` with a message for the user.
 
 This is a starting point, not a hardened service. Add rate limits, quotas per user or a virus scan if you need them.
@@ -24,6 +25,16 @@ gcloud storage buckets add-iam-policy-binding gs://BUCKET --member=allUsers --ro
 ```
 
 That role lets anyone open an image by its URL, but not list the bucket. Don't use `roles/storage.objectViewer` here: it also allows listing, so anyone could find every image.
+
+Delete images a year after they were uploaded. `lifecycle.json` holds the rule; change `age` (in days) to keep them for more or less time:
+
+```bash
+gcloud storage buckets update gs://BUCKET --lifecycle-file=lifecycle.json
+```
+
+Cloud Storage applies the rule itself, usually within a day of an image reaching that age; the service does nothing. The rule only touches `uploads/`, so other files in the bucket stay.
+
+After that, emails that use a deleted image show a broken image, including emails sent long ago and saved drafts or templates that are still in use. The age counts from the upload, not from the last time an email used the image. Pick a time longer than your users keep reusing a template.
 
 Create a service account for the service, and let it add files to the bucket and nothing else:
 
