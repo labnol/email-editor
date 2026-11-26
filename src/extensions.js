@@ -8,6 +8,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 
 import { FieldFormatting } from './fieldFormatting';
 import { FieldHighlight } from './fieldHighlight';
+import { DEFAULT_IMAGE_TYPES } from './image';
 import { TextDirection } from './textDirection';
 import { UploadPlaceholder } from './uploadPlaceholder';
 
@@ -18,20 +19,16 @@ import { UploadPlaceholder } from './uploadPlaceholder';
  * @param {'ltr' | 'rtl'} options.direction The editor's direction, for blocks with no letters
  * @param {string} [options.placeholder]
  * @param {boolean} [options.highlightFields] Show {{merge fields}} as chips in the editor
- * @param {string[]} options.imageTypes MIME types accepted on paste and drop
  * @param {boolean} options.resizableImages
  * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped images; omit to ignore them
- * @param {import('@tiptap/core').AnyExtension[]} [options.extensions] Extra extensions from the caller
  */
 export const createExtensions = ({
   format,
   direction,
   placeholder,
   highlightFields = true,
-  imageTypes,
   resizableImages,
   onFiles,
-  extensions = [],
 }) => [
   StarterKit.configure({
     heading: { levels: [1, 2, 3, 4] },
@@ -64,7 +61,7 @@ export const createExtensions = ({
     ? [
         UploadPlaceholder,
         FileHandler.configure({
-          allowedMimeTypes: imageTypes,
+          allowedMimeTypes: DEFAULT_IMAGE_TYPES,
           consumePasteEvent: true,
           onPaste: (_editor, files) => onFiles(files),
           onDrop: (_editor, files, pos) => onFiles(files, pos),
@@ -75,5 +72,4 @@ export const createExtensions = ({
   FieldFormatting,
   ...(highlightFields ? [FieldHighlight] : []),
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
-  ...extensions,
 ];

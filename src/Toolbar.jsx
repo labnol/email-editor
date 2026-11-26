@@ -1,6 +1,7 @@
 import { useEditorState } from '@tiptap/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import { DEFAULT_COLORS } from './colors';
 import {
   AlignCenterIcon,
   AlignJustifyIcon,
@@ -30,7 +31,7 @@ import {
 } from './icons';
 import { Popover } from './Popover';
 import { ariaShortcut, SHORTCUTS } from './shortcuts';
-import { MORE_MENU_ITEMS } from './toolbar-items';
+import { DEFAULT_MARKDOWN_TOOLBAR, DEFAULT_TOOLBAR, MORE_ITEMS } from './toolbar-items';
 import { useTooltip } from './Tooltip';
 
 const HEADINGS = [
@@ -117,19 +118,6 @@ const MENU_ENTRIES = {
     shortcut: SHORTCUTS.strike,
     isActive: (s) => s.strike,
     command: (c) => c.toggleStrike(),
-  },
-  underline: {
-    label: 'Underline',
-    Icon: Underline,
-    shortcut: SHORTCUTS.underline,
-    isActive: (s) => s.underline,
-    command: (c) => c.toggleUnderline(),
-  },
-  rtl: {
-    label: 'Right-to-left text',
-    Icon: RtlIcon,
-    isActive: (s) => s.direction === 'rtl',
-    command: (c, s) => c.setDirection(s.direction === 'rtl' ? 'auto' : 'rtl'),
   },
   clear: {
     label: 'Clear formatting',
@@ -283,9 +271,11 @@ const useCompactLevel = (ref) => {
 };
 
 /**
- * The formatting toolbar. `items` is an array of groups of item ids (see DEFAULT_TOOLBAR).
+ * The formatting toolbar. Markdown leaves out what it cannot store.
  */
-export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, uploading, onPickImage, end }) => {
+export const Toolbar = ({ editor, format, canUploadImages, uploading, onPickImage, end }) => {
+  const items = format === 'markdown' ? DEFAULT_MARKDOWN_TOOLBAR : DEFAULT_TOOLBAR;
+  const colors = DEFAULT_COLORS;
   const state = useEditorState({ editor, selector: selectEditorState });
   const barRef = useRef(null);
   const compact = useCompactLevel(barRef);
@@ -374,19 +364,6 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
             <Underline />
           </Button>
         );
-      case 'strike':
-        return (
-          <Button
-            key={id}
-            label='Strikethrough'
-            shortcut={SHORTCUTS.strike}
-            isActive={state.strike}
-            disabled={disabled}
-            onClick={run((c) => c.toggleStrike())}
-          >
-            <Strike />
-          </Button>
-        );
       case 'color':
         return (
           <Popover
@@ -469,44 +446,6 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
             <span className='lee-button-label'>Image</span>
           </Button>
         );
-      case 'hardBreak':
-        return (
-          <Button
-            key={id}
-            label='Line break'
-            shortcut={SHORTCUTS.hardBreak}
-            disabled={disabled}
-            onClick={run((c) => c.setHardBreak())}
-          >
-            <LineBreakIcon />
-          </Button>
-        );
-      case 'blockquote':
-        return (
-          <Button
-            key={id}
-            label='Quote'
-            shortcut={SHORTCUTS.blockquote}
-            isActive={state.blockquote}
-            disabled={disabled}
-            onClick={run((c) => c.toggleBlockquote())}
-          >
-            <QuoteIcon />
-          </Button>
-        );
-      case 'codeBlock':
-        return (
-          <Button
-            key={id}
-            label='Code block'
-            shortcut={SHORTCUTS.codeBlock}
-            isActive={state.codeBlock}
-            disabled={disabled}
-            onClick={run((c) => c.toggleCodeBlock())}
-          >
-            <CodeBlockIcon />
-          </Button>
-        );
       case 'orderedList':
         return (
           <Button
@@ -585,29 +524,6 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           </Popover>
         );
       }
-      case 'rtl':
-        return (
-          <Button
-            key={id}
-            label='Right-to-left text'
-            isActive={state.direction === 'rtl'}
-            disabled={disabled}
-            onClick={run((c) => c.setDirection(state.direction === 'rtl' ? 'auto' : 'rtl'))}
-          >
-            <RtlIcon />
-          </Button>
-        );
-      case 'clear':
-        return (
-          <Button
-            key={id}
-            label='Clear formatting'
-            disabled={disabled}
-            onClick={run((c) => c.unsetAllMarks().clearNodes().unsetTextAlign().setDirection('auto'))}
-          >
-            <ClearIcon />
-          </Button>
-        );
       case 'undo':
         return (
           <Button
@@ -635,8 +551,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           </Button>
         );
       case 'more': {
-        const entries = moreItems.filter((item) => MORE_MENU_ITEMS.includes(item) && MENU_ENTRIES[item]);
-        if (!entries.length) return null;
+        const entries = MORE_ITEMS;
         return (
           <Popover
             key={id}

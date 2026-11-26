@@ -1,13 +1,11 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
-import { DEFAULT_COLORS } from './colors';
 import { createExtensions } from './extensions';
 import { FieldsMenu } from './FieldsMenu';
 import { markerText, normalizeInput, normalizeOutput } from './html';
 import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, isHttpUrl, validateImage } from './image';
 import { Toolbar } from './Toolbar';
-import { DEFAULT_MARKDOWN_TOOLBAR, DEFAULT_MORE_ITEMS, DEFAULT_TOOLBAR } from './toolbar-items';
 import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
 
 /**
@@ -61,21 +59,12 @@ const toContent = (value, format) =>
  * @param {(message: string) => void} [props.onError] Show a message to the user, for example with a toast
  * @param {Array<string | { label: string, value?: string }>} [props.fields] Merge fields for the built-in "Insert field"
  *   menu, such as column names. One toolbar button however many there are; a search box appears past six.
- * @param {(api: { insertMarker: (name: string) => void, insertText: (text: string) => void, editor: import('@tiptap/core').Editor }) => import('react').ReactNode} [props.renderMarkers]
- *   Render your own merge-field picker at the end of the toolbar instead of the built-in menu
  * @param {string} [props.placeholder]
  * @param {boolean} [props.editable=true]
- * @param {string[][]} [props.toolbar] Groups of toolbar item ids; see DEFAULT_TOOLBAR and DEFAULT_MARKDOWN_TOOLBAR
- * @param {string[]} [props.moreItems] What the toolbar's More menu holds: any of hardBreak, blockquote, codeBlock, strike, underline,
- *   rtl and clear. Default: hardBreak, strike, blockquote, codeBlock and clear.
- * @param {string[]} [props.colors] Swatches for text and background colour
  * @param {number} [props.maxImageSize] Largest image in bytes; 4MB by default
- * @param {string[]} [props.imageTypes] MIME types accepted for images
  * @param {boolean} [props.resizableImages=true] Show drag handles on images; the size is saved as width and height attributes
  * @param {boolean} [props.highlightFields=true] Show {{merge fields}} as light chips in the editor. Only on screen:
  *   the HTML and Markdown stay plain text. Read once.
- * @param {boolean} [props.autofocus=false]
- * @param {import('@tiptap/core').AnyExtension[]} [props.extensions] Extra Tiptap extensions. Read once, when the editor is created.
  * @param {string} [props.className]
  * @param {import('react').CSSProperties} [props.style]
  * @param {string} [props.ariaLabel='Email body']
@@ -91,18 +80,11 @@ export const EmailEditor = forwardRef(
       onUploadImage,
       onError,
       fields,
-      renderMarkers,
       placeholder,
       editable = true,
-      toolbar,
-      moreItems = DEFAULT_MORE_ITEMS,
-      colors = DEFAULT_COLORS,
       maxImageSize = DEFAULT_MAX_IMAGE_SIZE,
-      imageTypes = DEFAULT_IMAGE_TYPES,
       resizableImages = true,
       highlightFields = true,
-      autofocus = false,
-      extensions,
       className = '',
       style,
       ariaLabel = 'Email body',
@@ -110,11 +92,11 @@ export const EmailEditor = forwardRef(
     ref
   ) => {
     // Callbacks live in refs so the editor, created once, always calls the latest ones
-    // The format is fixed for the editor's lifetime, like its extensions
+    // The format is fixed for the editor's lifetime
     const format = useRef(initialFormat === 'markdown' ? 'markdown' : 'html').current;
     const dir = useRef(initialDir === 'rtl' ? 'rtl' : 'ltr').current;
     const props = useRef({});
-    props.current = { onChange, onUploadImage, onError, maxImageSize, imageTypes, debounce };
+    props.current = { onChange, onUploadImage, onError, maxImageSize, debounce };
 
     const fileInputRef = useRef(null);
     const timerRef = useRef(null);
@@ -146,7 +128,7 @@ export const EmailEditor = forwardRef(
         // Check every file first, then show a placeholder for each where its image will go
         const accepted = [];
         files.forEach((file) => {
-          const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: props.current.imageTypes });
+          const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
           if (problem) report(problem);
           else accepted.push(file);
         });
@@ -192,10 +174,8 @@ export const EmailEditor = forwardRef(
           highlightFields,
           direction: dir,
           placeholder,
-          imageTypes,
           resizableImages,
           onFiles: onUploadImage ? uploadFiles : undefined,
-          extensions,
         }),
       // Extensions are read once; changing them would recreate the editor and lose the undo history
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -209,7 +189,6 @@ export const EmailEditor = forwardRef(
       content: initialContent,
       contentType,
       editable,
-      autofocus,
       immediatelyRender: true,
       shouldRerenderOnTransaction: false,
       editorProps: {
@@ -285,17 +264,15 @@ export const EmailEditor = forwardRef(
 
     if (!editor) return null;
 
-    let toolbarEnd = null;
-    if (renderMarkers) toolbarEnd = renderMarkers({ insertMarker, insertText, editor });
-    else if (fields?.length) toolbarEnd = <FieldsMenu fields={fields} onInsert={insertMarker} disabled={!editable} />;
+    const toolbarEnd = fields?.length ? (
+      <FieldsMenu fields={fields} onInsert={insertMarker} disabled={!editable} />
+    ) : null;
 
     return (
       <div className={`lee-editor ${className}`.trim()} dir={dir} style={style} data-disabled={!editable || undefined}>
         <Toolbar
           editor={editor}
-          items={toolbar ?? (format === 'markdown' ? DEFAULT_MARKDOWN_TOOLBAR : DEFAULT_TOOLBAR)}
-          moreItems={moreItems}
-          colors={colors}
+          format={format}
           canUploadImages={Boolean(onUploadImage)}
           uploading={uploading > 0}
           onPickImage={pickImage}
@@ -305,7 +282,7 @@ export const EmailEditor = forwardRef(
           <input
             ref={fileInputRef}
             type='file'
-            accept={imageTypes.join(',')}
+            accept={DEFAULT_IMAGE_TYPES.join(',')}
             multiple
             hidden
             tabIndex={-1}

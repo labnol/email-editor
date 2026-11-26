@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0
+
+### A simpler API
+
+These props are removed. The editor now always uses its built-in defaults:
+
+- `toolbar` and `moreItems`: the toolbar layout and the **More** menu are fixed. Markdown still hides what it cannot store.
+- `colors`: the built-in swatches.
+- `imageTypes`: PNG, JPEG, GIF and WebP.
+- `renderMarkers`: use `fields` for the built-in **Fields** menu, or call `ref.current.insertMarker(name)` from your own button outside the editor.
+- `extensions`: extra Tiptap extensions are no longer accepted.
+- `autofocus`: call `ref.current.focus()` instead.
+
+These exports are removed with them: `DEFAULT_TOOLBAR`, `DEFAULT_MARKDOWN_TOOLBAR`, `DEFAULT_MORE_ITEMS`, `MORE_MENU_ITEMS`, `TOOLBAR_ITEMS` and `DEFAULT_COLORS`.
+
 ## 1.2.0
 
 ### Merge fields are formatted as a whole
