@@ -6,8 +6,7 @@ import { googleTokenAuth } from './auth.js';
 const request = (header) => ({ get: (name) => (name === 'authorization' ? header : undefined) });
 
 // Stands in for Google's tokeninfo endpoint
-const tokeninfo = (body, ok = true) =>
-  mock.method(globalThis, 'fetch', async () => ({ ok, json: async () => body }));
+const tokeninfo = (body, ok = true) => mock.method(globalThis, 'fetch', async () => ({ ok, json: async () => body }));
 
 afterEach(() => mock.restoreAll());
 
