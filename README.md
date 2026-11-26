@@ -6,7 +6,7 @@ A rich-text editor for composing email bodies in React, built on [Tiptap](https:
 npm install @labnol/email-editor
 ```
 
-React 18 or 19 is a peer dependency. Tiptap and the [Lucide](https://lucide.dev) icons come with the package.
+React 18 or 19 is a peer dependency. Tiptap comes with the package. The toolbar uses Google's [Material Symbols](https://fonts.google.com/icons), the icons Gmail and Google Docs use, built in under the Apache License 2.0 (see `licenses/`).
 
 ## Usage
 
@@ -145,4 +145,4 @@ npm publish --access public
 
 ## License
 
-MIT
+MIT. The Material Symbols icons are © Google, under the Apache License 2.0: `licenses/material-symbols.txt`.

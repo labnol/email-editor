@@ -36,6 +36,7 @@
   },
   "files": [
     "dist",
+    "licenses",
     "README.md",
     "LICENSE"
   ],
@@ -65,8 +66,7 @@
     "@tiptap/markdown": "^3.35.0",
     "@tiptap/pm": "^3.35.0",
     "@tiptap/react": "^3.35.0",
-    "@tiptap/starter-kit": "^3.35.0",
-    "lucide-react": "^1.81.0"
+    "@tiptap/starter-kit": "^3.35.0"
   },
   "devDependencies": {
     "@labnol/js-config": "^2.0.1",

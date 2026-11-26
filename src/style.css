@@ -130,6 +130,10 @@
   opacity: 0.35;
 }
 
+.lee-button svg {
+  display: block;
+}
+
 .lee-button-text {
   padding: 0 8px;
   font-weight: 500;
@@ -154,19 +158,9 @@
   outline-offset: 1px;
 }
 
-.lee-color-icon {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
 .lee-color-bar {
-  width: 16px;
-  height: 3px;
-  border-radius: 2px;
-  background: currentColor;
-  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.1);
+  stroke: rgb(15 23 42 / 0.15);
+  stroke-width: 12px;
 }
 
 .lee-spin {
