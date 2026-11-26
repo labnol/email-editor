@@ -11,13 +11,12 @@ const PNG = Buffer.from(
   'base64'
 );
 
-// Keys differ on macOS: ⌘ instead of Ctrl, and End scrolls the page instead of moving the caret
+// Keys differ on macOS: ⌘ instead of Ctrl
 const MAC = process.platform === 'darwin';
 const KEYS = {
   selectAll: 'ControlOrMeta+A',
   bold: 'ControlOrMeta+B',
   documentEnd: MAC ? 'Meta+ArrowDown' : 'Control+End',
-  lineEnd: MAC ? 'Meta+ArrowRight' : 'End',
   selectWordBack: MAC ? 'Alt+Shift+ArrowLeft' : 'Control+Shift+ArrowLeft',
 };
 
@@ -50,6 +49,22 @@ const insertField = async (id, name) => {
   await section(id)
     .getByRole('option', { name: new RegExp(`^${name}`) })
     .click();
+};
+
+// Put the caret at the logical end of a block. Keys cannot do this the same way everywhere: on macOS End scrolls,
+// and ⌘→ goes to the visual right, which is the start of a right-to-left line.
+const caretAtEndOf = async (locator) => {
+  await locator.click();
+  await locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  // ProseMirror reads the new selection on the next selectionchange event
+  await page.waitForTimeout(50);
 };
 
 const placeCaretAtEnd = async (id) => {
@@ -228,8 +243,7 @@ describe('HTML format', () => {
 
   it('shows a placeholder where the image will go while it uploads', async () => {
     await reset('html', '<p>Before</p><p>After</p>');
-    await content('html').locator('p').first().click();
-    await page.keyboard.press(KEYS.lineEnd);
+    await caretAtEndOf(content('html').locator('p').first());
     await section('html')
       .locator('input[type=file]')
       .setInputFiles({ name: 'slow.png', mimeType: 'image/png', buffer: PNG });
@@ -238,8 +252,7 @@ describe('HTML format', () => {
     assert.equal(await placeholder.count(), 1);
     assert.match(await placeholder.locator('img').getAttribute('src'), /^blob:/);
     // It is not part of the document: the value does not change and never holds the preview
-    await content('html').locator('p').nth(1).click();
-    await page.keyboard.press(KEYS.lineEnd);
+    await caretAtEndOf(content('html').locator('p').nth(1));
     await page.keyboard.type(' typed');
     const typed = await waitForValue('html', (v) => v.includes('typed'), 'typing during upload');
     assert.doesNotMatch(typed, /blob:|lee-upload/);
@@ -471,8 +484,7 @@ describe('Right-to-left text', () => {
 
   it('puts Arabic lists and quotes on the right', async () => {
     await reset('html', '<ul><li><p>واحد</p></li><li><p>اثنان</p></li></ul><blockquote><p>اقتباس</p></blockquote>');
-    await content('html').locator('blockquote p').click();
-    await page.keyboard.press(KEYS.lineEnd);
+    await caretAtEndOf(content('html').locator('blockquote p'));
     await page.keyboard.type('!');
     const value = await waitForValue('html', (v) => v.includes('!'), 'list');
     assert.equal(
