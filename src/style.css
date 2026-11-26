@@ -1,0 +1,420 @@
+/*
+ * @labnol/email-editor
+ * Plain, unlayered CSS so it wins over Tailwind's preflight. Every class starts with "lee-".
+ * Theme it with the custom properties on .lee-editor.
+ */
+
+.lee-editor {
+  --lee-border: #d1d5db;
+  --lee-radius: 6px;
+  --lee-bg: #ffffff;
+  --lee-toolbar-bg: #f9fafb;
+  --lee-text: #111827;
+  --lee-muted: #6b7280;
+  --lee-hover: #e5e7eb;
+  --lee-active: #dbeafe;
+  --lee-active-text: #1d4ed8;
+  --lee-focus: #3b82f6;
+  --lee-link: #2563eb;
+  --lee-font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --lee-font-size: 14px;
+  --lee-min-height: 12rem;
+  --lee-max-height: 24rem;
+
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--lee-border);
+  border-radius: var(--lee-radius);
+  background: var(--lee-bg);
+  color: var(--lee-text);
+  font-family: var(--lee-font);
+  font-size: var(--lee-font-size);
+}
+
+.lee-editor:focus-within {
+  border-color: var(--lee-focus);
+  box-shadow: 0 0 0 1px var(--lee-focus);
+}
+
+.lee-editor[data-disabled] {
+  opacity: 0.7;
+}
+
+/* Toolbar */
+
+.lee-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--lee-border);
+  border-radius: var(--lee-radius) var(--lee-radius) 0 0;
+  background: var(--lee-toolbar-bg);
+}
+
+.lee-group {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.lee-group + .lee-group {
+  padding-left: 6px;
+  border-left: 1px solid var(--lee-border);
+}
+
+.lee-toolbar-end {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.lee-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lee-text);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+
+.lee-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lee-button:hover:not(:disabled) {
+  background: var(--lee-hover);
+}
+
+.lee-button:focus-visible,
+.lee-select:focus-visible,
+.lee-swatch:focus-visible,
+.lee-text-button:focus-visible,
+.lee-color-clear:focus-visible {
+  outline: 2px solid var(--lee-focus);
+  outline-offset: 1px;
+}
+
+.lee-button[data-active] {
+  background: var(--lee-active);
+  color: var(--lee-active-text);
+}
+
+.lee-button:disabled {
+  color: var(--lee-muted);
+  cursor: default;
+  opacity: 0.5;
+}
+
+.lee-glyph {
+  display: inline-block;
+  width: 18px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  text-align: center;
+}
+
+.lee-bold {
+  font-weight: 700;
+}
+
+.lee-italic {
+  font-style: italic;
+}
+
+.lee-underline {
+  text-decoration: underline;
+}
+
+.lee-strike {
+  text-decoration: line-through;
+}
+
+.lee-chevron svg {
+  width: 12px;
+  height: 12px;
+}
+
+.lee-select {
+  height: 28px;
+  padding: 0 24px 0 6px;
+  border: 1px solid var(--lee-border);
+  border-radius: 4px;
+  background-color: var(--lee-bg);
+  color: var(--lee-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lee-spin svg {
+  animation: lee-spin 0.8s linear infinite;
+}
+
+@keyframes lee-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Popovers */
+
+.lee-popover {
+  position: relative;
+}
+
+.lee-panel {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 4px);
+  left: 0;
+  padding: 6px;
+  border: 1px solid var(--lee-border);
+  border-radius: var(--lee-radius);
+  background: var(--lee-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.lee-menu {
+  display: flex;
+  gap: 1px;
+}
+
+.lee-colors {
+  width: 182px;
+}
+
+.lee-color-clear {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 4px;
+  border: 1px solid var(--lee-border);
+  border-radius: 4px;
+  background: var(--lee-bg);
+  color: var(--lee-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lee-color-clear:hover {
+  background: var(--lee-hover);
+}
+
+.lee-swatches {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.lee-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.lee-swatch:hover,
+.lee-swatch[data-active] {
+  outline: 2px solid var(--lee-text);
+  outline-offset: 1px;
+}
+
+.lee-link {
+  display: flex;
+  gap: 4px;
+  width: 280px;
+  margin: 0;
+}
+
+.lee-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--lee-border);
+  border-radius: 4px;
+  color: var(--lee-text);
+  font: inherit;
+}
+
+.lee-input:focus {
+  border-color: var(--lee-focus);
+  outline: none;
+}
+
+.lee-text-button {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--lee-border);
+  border-radius: 4px;
+  background: var(--lee-bg);
+  color: var(--lee-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lee-text-button.lee-primary {
+  border-color: var(--lee-focus);
+  background: var(--lee-focus);
+  color: #ffffff;
+}
+
+/* Content: restores the defaults Tailwind's preflight removes */
+
+.lee-scroll {
+  flex: 1;
+  min-height: var(--lee-min-height);
+  max-height: var(--lee-max-height);
+  overflow-y: auto;
+  cursor: text;
+}
+
+.lee-content {
+  min-height: var(--lee-min-height);
+  padding: 12px 14px;
+  outline: none;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.lee-content > * + * {
+  margin-top: 0;
+}
+
+.lee-content p {
+  margin: 0;
+}
+
+.lee-content h1,
+.lee-content h2,
+.lee-content h3,
+.lee-content h4 {
+  margin: 0.5em 0 0.25em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lee-content h1 {
+  font-size: 2em;
+}
+
+.lee-content h2 {
+  font-size: 1.5em;
+}
+
+.lee-content h3 {
+  font-size: 1.17em;
+}
+
+.lee-content h4 {
+  font-size: 1em;
+}
+
+.lee-content ul,
+.lee-content ol {
+  margin: 0.25em 0;
+  padding-left: 1.75em;
+}
+
+.lee-content ul {
+  list-style: disc;
+}
+
+.lee-content ol {
+  list-style: decimal;
+}
+
+.lee-content ul ul {
+  list-style: circle;
+}
+
+.lee-content li p {
+  margin: 0;
+}
+
+.lee-content [dir='rtl'] ul,
+.lee-content ul[dir='rtl'],
+.lee-content ol[dir='rtl'] {
+  padding-right: 1.75em;
+  padding-left: 0;
+}
+
+.lee-content blockquote {
+  margin: 0.25em 0;
+  padding-left: 12px;
+  border-left: 4px solid var(--lee-border);
+  color: var(--lee-muted);
+}
+
+.lee-content pre {
+  margin: 0.25em 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #1f2937;
+  color: #f9fafb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+}
+
+.lee-content a {
+  color: var(--lee-link);
+  text-decoration: underline;
+  cursor: text;
+}
+
+.lee-content img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  vertical-align: bottom;
+}
+
+.lee-content img.ProseMirror-selectednode,
+.lee-content [data-resize-container].ProseMirror-selectednode img {
+  outline: 2px solid var(--lee-focus);
+}
+
+.lee-content strong {
+  font-weight: 700;
+}
+
+.lee-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--lee-muted);
+  pointer-events: none;
+  white-space: pre-line;
+}
+
+/* Image resize handles */
+
+.lee-content [data-resize-handle] {
+  position: absolute;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #ffffff;
+  border-radius: 2px;
+  background: var(--lee-focus);
+  opacity: 0;
+}
+
+.lee-content [data-resize-container]:hover [data-resize-handle],
+.lee-content .ProseMirror-selectednode [data-resize-handle],
+.lee-content [data-resize-state='true'] [data-resize-handle] {
+  opacity: 1;
+}

@@ -1,0 +1,67 @@
+import { useEffect, useId, useRef, useState } from 'react';
+
+/**
+ * A toolbar button that opens a small panel. Closes on Escape, on a click outside and when the panel calls close().
+ * Built in so the package does not depend on a UI library.
+ */
+export const Popover = ({
+  label,
+  title,
+  className = '',
+  buttonContent,
+  isActive = false,
+  disabled = false,
+  children,
+}) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const close = () => setOpen(false);
+
+  return (
+    <div className={`lee-popover ${className}`} ref={rootRef}>
+      <button
+        ref={buttonRef}
+        type='button'
+        className='lee-button'
+        aria-label={label}
+        title={title ?? label}
+        aria-haspopup='true'
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        data-active={isActive || undefined}
+        disabled={disabled}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {buttonContent}
+      </button>
+      {open && (
+        <div id={panelId} className='lee-panel' role='dialog' aria-label={label}>
+          {typeof children === 'function' ? children({ close }) : children}
+        </div>
+      )}
+    </div>
+  );
+};
