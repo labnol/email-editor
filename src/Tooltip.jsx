@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { formatShortcut } from './shortcuts';
-
 const SHOW_DELAY = 300; // ms before the first tooltip appears
 const WARM_FOR = 500; // ms after one hides during which the next appears at once
 const GAP = 6;
 const EDGE = 4;
 
 /**
- * Tooltips for every element under `rootRef` with a data-tip attribute (and an optional data-shortcut such as
- * 'Mod+B'). One tooltip element, shown on hover and on keyboard focus, hidden on click, Escape and when the element
+ * Tooltips for every element under `rootRef` with a data-tip attribute. One tooltip element, shown on hover and on keyboard focus, hidden on click, Escape and when the element
  * opens a menu. It is aria-hidden: the buttons already carry the same name in aria-label.
  * @param {import('react').RefObject<HTMLElement>} rootRef A positioned element the tooltip is placed in
  */
@@ -32,7 +29,7 @@ export const useTooltip = (rootRef) => {
     clearTimeout(timer.current);
     const open = () => {
       current.current = target;
-      setTip({ target, text: target.dataset.tip, shortcut: target.dataset.shortcut });
+      setTip({ target, text: target.dataset.tip });
     };
     if (current.current || Date.now() - hiddenAt.current < WARM_FOR) open();
     else timer.current = setTimeout(open, SHOW_DELAY);
@@ -104,8 +101,7 @@ export const useTooltip = (rootRef) => {
       aria-hidden='true'
       style={position ?? { visibility: 'hidden', left: 0, top: 0 }}
     >
-      <span>{tip.text}</span>
-      {tip.shortcut && <kbd className='lee-tooltip-keys'>{formatShortcut(tip.shortcut)}</kbd>}
+      {tip.text}
     </div>
   );
 };

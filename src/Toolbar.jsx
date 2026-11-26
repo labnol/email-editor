@@ -28,7 +28,7 @@ import {
   UndoIcon,
 } from './icons';
 import { Popover } from './Popover';
-import { ariaShortcut, formatShortcut, SHORTCUTS } from './shortcuts';
+import { ariaShortcut, SHORTCUTS } from './shortcuts';
 import { MORE_MENU_ITEMS } from './toolbar-items';
 import { useTooltip } from './Tooltip';
 
@@ -137,7 +137,6 @@ const Button = ({ label, shortcut, isActive, disabled, onClick, className = 'lee
     className={className}
     aria-label={label}
     data-tip={label}
-    data-shortcut={shortcut}
     aria-keyshortcuts={ariaShortcut(shortcut)}
     aria-pressed={isActive === undefined ? undefined : isActive}
     data-active={isActive || undefined}
@@ -306,7 +305,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           >
             {({ close }) => (
               <div className='lee-menu-list' role='menu'>
-                {HEADINGS.map(({ level, label, shortcut }) => (
+                {HEADINGS.map(({ level, label }) => (
                   <button
                     key={level}
                     type='button'
@@ -322,7 +321,6 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
                     }}
                   >
                     <span className={`lee-heading-preview lee-h${level}`}>{label}</span>
-                    <kbd className='lee-menu-keys'>{formatShortcut(shortcut)}</kbd>
                   </button>
                 ))}
               </div>
@@ -650,7 +648,6 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
                     >
                       <Icon />
                       <span>{label}</span>
-                      {shortcut && <kbd className='lee-menu-keys'>{formatShortcut(shortcut)}</kbd>}
                     </button>
                   );
                 })}

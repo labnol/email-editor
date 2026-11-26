@@ -1,32 +1,10 @@
-// Keyboard shortcuts, written once as 'Mod+Shift+Z' and shown the way each platform writes them.
+// Keyboard shortcuts, written once as 'Mod+Shift+Z', for the buttons' aria-keyshortcuts.
 
 /** True on macOS, iPadOS and iOS, where Mod is ⌘. */
 export const isApple = () => {
   if (typeof navigator === 'undefined') return false;
   const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
   return /Mac|iPhone|iPad|iPod/i.test(platform);
-};
-
-const APPLE_SYMBOLS = { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Mod: '⌘' };
-// The order macOS menus list modifiers in
-const APPLE_ORDER = ['Ctrl', 'Alt', 'Shift', 'Mod'];
-
-/**
- * Show a shortcut: '⇧⌘Z' on Apple platforms, 'Ctrl+Shift+Z' elsewhere.
- * @param {string} keys Such as 'Mod+Shift+Z'
- * @param {boolean} [apple]
- */
-export const formatShortcut = (keys, apple = isApple()) => {
-  if (!keys) return '';
-  const parts = keys.split('+');
-  const key = parts.pop();
-  if (apple) {
-    const modifiers = APPLE_ORDER.filter((modifier) => parts.includes(modifier)).map(
-      (modifier) => APPLE_SYMBOLS[modifier]
-    );
-    return `${modifiers.join('')}${key}`;
-  }
-  return [...parts.map((part) => (part === 'Mod' ? 'Ctrl' : part)), key].join('+');
 };
 
 /**

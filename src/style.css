@@ -211,9 +211,6 @@
 .lee-tooltip {
   position: absolute;
   z-index: 70;
-  display: flex;
-  align-items: center;
-  gap: 6px;
   padding: 4px 8px;
   border-radius: 6px;
   background: var(--lee-tooltip-bg);
@@ -225,24 +222,6 @@
   white-space: nowrap;
   pointer-events: none;
   animation: lee-fade 0.1s ease-out;
-}
-
-.lee-tooltip-keys,
-.lee-menu-keys {
-  font: inherit;
-  letter-spacing: 0.02em;
-}
-
-.lee-tooltip-keys {
-  color: rgb(255 255 255 / 0.6);
-}
-
-.lee-menu-keys {
-  margin-inline-start: auto;
-  padding-inline-start: 16px;
-  color: var(--lee-muted);
-  font-size: 12px;
-  font-weight: 400;
 }
 
 @keyframes lee-fade {

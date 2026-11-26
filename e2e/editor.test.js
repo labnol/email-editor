@@ -444,7 +444,7 @@ describe('Tooltips', () => {
     await section('html').getByRole('button', { name: 'Bold' }).hover();
     assert.equal(await tooltip().count(), 0, 'not shown at once');
     await tooltip().waitFor({ timeout: 1000 });
-    assert.equal(await tooltip().textContent(), 'BoldCtrl+B');
+    assert.equal(await tooltip().textContent(), 'Bold');
     assert.equal(
       await section('html').getByRole('button', { name: 'Bold' }).getAttribute('aria-keyshortcuts'),
       'Control+B'
@@ -454,7 +454,7 @@ describe('Tooltips', () => {
   it('moves to the next button at once', async () => {
     await section('html').getByRole('button', { name: 'Italic' }).hover();
     await page.waitForTimeout(50);
-    assert.equal(await tooltip().textContent(), 'ItalicCtrl+I');
+    assert.equal(await tooltip().textContent(), 'Italic');
   });
 
   it('hides on click and on Escape', async () => {
@@ -472,7 +472,7 @@ describe('Tooltips', () => {
     await section('html').getByRole('button', { name: 'Bulleted list' }).focus();
     await page.keyboard.press('Tab');
     await tooltip().waitFor({ timeout: 1000 });
-    assert.equal(await tooltip().textContent(), 'Numbered listCtrl+Shift+7');
+    assert.equal(await tooltip().textContent(), 'Numbered list');
   });
 
   it('stays inside the editor at the right-hand edge', async () => {
@@ -484,12 +484,5 @@ describe('Tooltips', () => {
     const bar = await section('html').locator('.lee-toolbar').boundingBox();
     assert.ok(tip.x + tip.width <= bar.x + bar.width, 'inside the right edge');
     assert.equal(await tooltip().textContent(), 'Insert field');
-  });
-
-  it('lists shortcuts in the menus', async () => {
-    await section('html').getByRole('button', { name: 'More formatting' }).click();
-    const quote = section('html').getByRole('menuitemcheckbox', { name: /Quote/ });
-    assert.equal(await quote.locator('.lee-menu-keys').textContent(), 'Ctrl+Shift+B');
-    await page.keyboard.press('Escape');
   });
 });
