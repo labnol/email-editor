@@ -4,9 +4,10 @@ export { EmailEditor } from './EmailEditor';
 export { FieldsMenu } from './FieldsMenu';
 export { isEmptyHtml, markerText, normalizeInput, normalizeOutput } from './html';
 export {
+  dataImageToFile,
   DEFAULT_IMAGE_TYPES,
   DEFAULT_MAX_IMAGE_SIZE,
-  fetchImage,
+  isDataImage,
   isHttpUrl,
   readAsDataURL,
   validateImage,

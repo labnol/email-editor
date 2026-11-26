@@ -442,40 +442,41 @@ describe('HTML format', () => {
     assert.ok(value);
   });
 
-  it('copies images in pasted HTML and uploads them', async () => {
+  it('keeps linked images in pasted HTML as they are', async () => {
     await reset('html', '<p>From the web:</p>');
     await placeCaretAtEnd('html');
-    await paste('html', { html: `<p>A photo <img src="${baseUrl}sample.png"> here</p>` });
-    const value = await waitForValue('html', (v) => v.includes('name=sample.png'), 'pasted HTML image');
-    assert.match(value, /A photo <img[^>]*src="[^"]*sample\.png\?name=sample\.png"[^>]*> here/);
+    await paste('html', { html: '<p>A photo <img src="https://example.com/photo.png"> here</p>' });
+    const value = await waitForValue('html', (v) => v.includes(' here'), 'pasted HTML image');
+    await page.waitForTimeout(300);
+    assert.match(await valueOf('html'), /A photo <img[^>]*src="https:\/\/example\.com\/photo\.png"[^>]*> here/);
+    assert.ok(value);
   });
 
-  it('removes pasted images it cannot copy and says so once', async () => {
+  it('uploads base64 images in pasted HTML', async () => {
+    await reset('html', '<p>From an app:</p>');
+    await placeCaretAtEnd('html');
+    const data = `data:image/png;base64,${PNG.toString('base64')}`;
+    await paste('html', { html: `<p>Chart <img src="${data}"> done</p>` });
+    const value = await waitForValue('html', (v) => v.includes('name=image.png'), 'pasted base64 image');
+    assert.match(value, /Chart <img[^>]*src="[^"]*sample\.png\?name=image\.png"[^>]*> done/);
+    assert.doesNotMatch(value, /data:/);
+  });
+
+  it('removes pasted images from files on the computer and says so once', async () => {
     await reset('html', '<p>From Word:</p>');
     await placeCaretAtEnd('html');
     const before = (await errorsOf('html')).length;
     await paste('html', {
-      html: '<p>Logo <img src="file:///C:/Users/me/logo.png"> and <img src="http://127.0.0.1:9/photo.png"> end</p>',
+      html: '<p>Logo <img src="file:///C:/Users/me/logo.png"> and <img src="file:///tmp/photo.png"> end</p>',
     });
     const value = await waitForValue('html', (v) => v.includes(' end'), 'pasted text');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(300);
     assert.doesNotMatch(await valueOf('html'), /<img/);
     assert.ok(value.includes('Logo'));
     assert.deepEqual((await errorsOf('html')).slice(before), [NOT_COPIED]);
   });
 
-  it('keeps an image copied from within the editor', async () => {
-    const src = `${baseUrl}sample.png?name=mine.png`;
-    await reset('html', `<p>Mine <img src="${src}"></p>`);
-    await placeCaretAtEnd('html');
-    await paste('html', { html: `<p>again <img src="${src}"></p>` });
-    const value = await waitForValue('html', (v) => v.includes('again'), 'internal paste');
-    await page.waitForTimeout(300);
-    assert.equal((await valueOf('html')).split('name=mine.png').length - 1, 2);
-    assert.doesNotMatch(value, /name=sample\.png/);
-  });
-
-  it('drops base64 images that arrive in pasted or stored HTML', async () => {
+  it('drops base64 images in stored HTML', async () => {
     await reset('html', '<p>Inline <img src="data:image/png;base64,AAAA"> image</p>');
     await placeCaretAtEnd('html');
     await page.keyboard.type('!');
@@ -783,10 +784,11 @@ describe('Without image uploads', () => {
     assert.equal(await section('plain').getByRole('button', { name: 'Insert image' }).count(), 0);
   });
 
-  it('removes images from pasted HTML and ignores pasted files', async () => {
+  it('removes base64 images from pasted HTML and ignores pasted files', async () => {
     await reset('plain', '<p>Plain:</p>');
     await placeCaretAtEnd('plain');
-    await paste('plain', { html: `<p>Photo <img src="${baseUrl}sample.png"> text</p>` });
+    const data = `data:image/png;base64,${PNG.toString('base64')}`;
+    await paste('plain', { html: `<p>Photo <img src="${data}"> text</p>` });
     await paste('plain', { files: [{ name: 'shot.png', type: 'image/png', bytes: [...PNG] }] });
     const value = await waitForValue('plain', (v) => v.includes('text'), 'plain paste');
     await page.waitForTimeout(300);

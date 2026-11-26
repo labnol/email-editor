@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { isHttpUrl, validateImage } from '../src/image.js';
+import { dataImageToFile, isDataImage, isHttpUrl, validateImage } from '../src/image.js';
 
 describe('validateImage', () => {
   it('accepts an image within the limit', () => {
@@ -63,5 +63,32 @@ describe('isHttpUrl', () => {
     assert.equal(isHttpUrl('data:image/png;base64,AAAA'), false);
     assert.equal(isHttpUrl('Error uploading image'), false);
     assert.equal(isHttpUrl(undefined), false);
+  });
+});
+
+const PNG_DATA =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+describe('isDataImage', () => {
+  it('accepts a base64 image and rejects other URLs', () => {
+    assert.equal(isDataImage(PNG_DATA), true);
+    assert.equal(isDataImage('https://example.com/a.png'), false);
+    assert.equal(isDataImage('data:text/html;base64,PGI+'), false);
+  });
+});
+
+describe('dataImageToFile', () => {
+  it('decodes a base64 image into a file named by its type', async () => {
+    const file = dataImageToFile(PNG_DATA);
+    assert.equal(file.name, 'image.png');
+    assert.equal(file.type, 'image/png');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    assert.deepEqual([...bytes.slice(1, 4)], [0x50, 0x4e, 0x47]); // "PNG"
+  });
+
+  it('names a JPEG .jpg and returns null for anything else', () => {
+    assert.equal(dataImageToFile('data:image/jpeg;base64,/9j/').name, 'image.jpg');
+    assert.equal(dataImageToFile('https://example.com/a.png'), null);
+    assert.equal(dataImageToFile('data:image/png;base64,***'), null);
   });
 });

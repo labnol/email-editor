@@ -4,7 +4,14 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { createExtensions } from './extensions';
 import { FieldsMenu } from './FieldsMenu';
 import { markerText, normalizeInput, normalizeOutput } from './html';
-import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, fetchImage, isHttpUrl, validateImage } from './image';
+import {
+  dataImageToFile,
+  DEFAULT_IMAGE_TYPES,
+  DEFAULT_MAX_IMAGE_SIZE,
+  isDataImage,
+  isHttpUrl,
+  validateImage,
+} from './image';
 import { Toolbar } from './Toolbar';
 import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
 
@@ -45,7 +52,9 @@ const read = (editor, format) => {
  * @param {'html' | 'markdown'} format
  */
 const toContent = (value, format) =>
-  format === 'markdown' ? [value ?? '', { contentType: 'markdown' }] : [normalizeInput(value), { contentType: 'html' }];
+  format === 'markdown'
+    ? [String(value ?? '').replace(/!\[[^\]]*\]\(\s*<?data:[^)]*\)/gi, ''), { contentType: 'markdown' }]
+    : [normalizeInput(value), { contentType: 'html' }];
 
 /**
  * A rich-text editor for email bodies, stored as HTML or Markdown.
@@ -60,7 +69,7 @@ const toContent = (value, format) =>
  *   and right away when the editor loses focus or unmounts
  * @param {(file: File) => Promise<string | null | undefined>} [props.onUploadImage] Upload an image and resolve to its public
  *   http(s) URL. Resolve to null when you have already told the user why it failed. Without it the image button is hidden
- *   and pasted or dropped images are ignored. Images in pasted HTML are copied and uploaded too, or removed without it.
+ *   and pasted or dropped images are ignored. Base64 images in pasted HTML are uploaded too, or removed without it.
  * @param {(message: string) => void} [props.onError] Show a message to the user, for example with a toast
  * @param {Array<string | { label: string, value?: string }>} [props.fields] Merge fields for the built-in "Insert field"
  *   menu, such as column names. One toolbar button however many there are; a search box appears past six.
@@ -180,14 +189,14 @@ export const EmailEditor = forwardRef(
       [report, runUploads]
     );
 
-    // Images taken out of pasted HTML: copy each one and upload it where it was
+    // Images taken out of pasted HTML: upload each base64 one where it was; the rest (file: paths) cannot be copied
     const uploadPasted = useCallback(
       async (images) => {
         const editor = editorRef.current;
         if (!props.current.onUploadImage || !editor || editor.isDestroyed) return;
         const pending = images.map(({ src, pos }) => ({
-          id: addPlaceholder(editor, pos, isHttpUrl(src) ? src : ''),
-          getFile: () => fetchImage(src),
+          id: addPlaceholder(editor, pos, isDataImage(src) ? src : ''),
+          getFile: async () => dataImageToFile(src),
         }));
         await runUploads(pending);
       },

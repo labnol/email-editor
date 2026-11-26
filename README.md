@@ -92,14 +92,15 @@ Tooltip colours: `--lee-tooltip-bg` and `--lee-tooltip-text`.
 ### Pasted and dropped images
 
 - **An image by itself**, such as a screenshot or a picture copied from a web page, is uploaded through `onUploadImage`, the same as one picked with the image button. A type email clients don't show, such as SVG or HEIC, gets the same message as from the button.
-- **Images inside pasted content**, from a web page, Google Docs or Word, are copied and uploaded too, so the email never points at someone else's server or at Google's temporary links. Images the browser cannot fetch (sites that block it, `file:` paths from desktop apps, plain `http` on an `https` page) are removed, and `onError` gets one message: "Some pasted images could not be copied. Save them to your computer and add them with the image button."
+- **Linked images inside pasted content**, from a web page or Google Docs, stay as they are and keep loading from where they were.
+- **Base64 images inside pasted content**, which some apps put on the clipboard, are uploaded through `onUploadImage`, because email clients block `data:` images.
+- **Images from files on the computer** (`file:` paths, which Word and other desktop apps paste) are removed, since no one else can open them. `onError` gets one message: "Some pasted images could not be copied. Save them to your computer and add them with the image button."
 - **Text with a picture of itself.** Word and Excel put both on the clipboard; the editor pastes the text.
-- **Images already in the editor** keep their URL when cut and pasted or dragged.
-- **Without `onUploadImage`**, pasted and dropped files are ignored and images in pasted content are removed.
+- **Without `onUploadImage`**, pasted and dropped files are ignored and base64 images in pasted content are removed.
 
 ### What it drops
 
-The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: tables, `<div>` layouts, `<font>` tags, classes, and `data:` images (email clients block those, so pasted images are uploaded instead). Keep a separate HTML source view for full email templates.
+The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: tables, `<div>` layouts, `<font>` tags, classes, and `data:` images (email clients block those; pasted ones are uploaded instead). Keep a separate HTML source view for full email templates.
 
 ## Right-to-left languages
 
@@ -165,7 +166,7 @@ The colours are neutral greys with a graphite accent. Override the custom proper
 
 ## Helpers
 
-`normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)`, `fetchImage(url)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
+`normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)`, `dataImageToFile(url)`, `isDataImage(url)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
 
 ## Developing
 

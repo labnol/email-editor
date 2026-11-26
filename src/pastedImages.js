@@ -1,6 +1,8 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 
+import { isHttpUrl } from './image';
+
 const filesKey = new PluginKey('emailImageFiles');
 const pastedKey = new PluginKey('emailPastedImages');
 
@@ -62,10 +64,10 @@ const sourcesIn = (content, type) => {
 };
 
 /**
- * Takes images out of pasted and dropped HTML, so an email never points at someone else's server, Google's temporary
- * links or a file on the writer's computer. Each one is handed to `onImages` with where it was, to be copied and
- * uploaded; without `onImages` they are just removed. Images already in this editor, as when cutting and pasting
- * or dragging one, are kept.
+ * Takes images that are not on the web out of pasted and dropped HTML: base64 images, which email clients block,
+ * and `file:` paths from desktop apps, which no one else can open. Linked http(s) images stay as they are.
+ * The ones taken out are handed to `onImages` with where they were, so base64 ones can be uploaded;
+ * without `onImages` they are just removed.
  */
 export const PastedImages = Extension.create({
   name: 'emailPastedImages',
@@ -74,28 +76,18 @@ export const PastedImages = Extension.create({
 
   addProseMirrorPlugins() {
     const { onImages } = this.options;
-    // Every image source this editor has held, whether loaded, uploaded or typed
-    const known = new Set();
     return [
       new Plugin({
         key: pastedKey,
-        view(view) {
-          const type = view.state.schema.nodes.image;
-          if (type) sourcesIn(view.state.doc, type).forEach((src) => known.add(src));
-          return {};
-        },
         appendTransaction(transactions, _oldState, newState) {
           const type = newState.schema.nodes.image;
           if (!type) return null;
           const arrived = new Set();
           for (const tr of transactions) {
-            const fromOutside = ['paste', 'drop'].includes(tr.getMeta('uiEvent'));
+            if (!['paste', 'drop'].includes(tr.getMeta('uiEvent'))) continue;
             for (const step of tr.steps) {
               if (!step.slice) continue;
-              for (const src of sourcesIn(step.slice.content, type)) {
-                if (!fromOutside) known.add(src);
-                else if (!known.has(src)) arrived.add(src);
-              }
+              sourcesIn(step.slice.content, type).forEach((src) => !isHttpUrl(src) && arrived.add(src));
             }
           }
           if (!arrived.size) return null;

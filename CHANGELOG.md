@@ -20,11 +20,12 @@ These exports are removed with them: `DEFAULT_TOOLBAR`, `DEFAULT_MARKDOWN_TOOLBA
 
 ### Pasted images
 
-- Images inside pasted or dropped content (from a web page, Google Docs or Word) are copied and uploaded through `onUploadImage`, instead of linking to the original. Ones that cannot be copied are removed, with one message to `onError`.
+- Base64 images inside pasted or dropped content are uploaded through `onUploadImage`. Before, they were dropped.
+- `file:` images, which Word and other desktop apps paste, are removed, with one message to `onError`. Linked `http(s)` images stay as they are.
 - A pasted or dropped image in a type email clients don't show, such as SVG, now gets an error message. Before, nothing happened.
 - When the clipboard holds text and a picture of it, as from Word or Excel, the text is pasted.
-- Without `onUploadImage`, images in pasted content are removed.
-- New helper: `fetchImage(url)`.
+- Without `onUploadImage`, base64 images in pasted content are removed.
+- New helpers: `isDataImage(url)` and `dataImageToFile(url)`.
 - `@tiptap/extension-file-handler` is no longer a dependency.
 
 ## 1.2.0

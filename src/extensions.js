@@ -19,7 +19,7 @@ import { UploadPlaceholder } from './uploadPlaceholder';
  * @param {string} [options.placeholder]
  * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped files; omit to ignore them
  * @param {(images: { src: string, pos: number }[]) => void} [options.onPastedImages] Called with the images taken out of
- *   pasted or dropped HTML; omit to just remove them
+ *   pasted or dropped HTML that are not on the web (base64, file:); omit to just remove them
  */
 export const createExtensions = ({ format, direction, placeholder, onFiles, onPastedImages }) => [
   StarterKit.configure({
@@ -40,8 +40,9 @@ export const createExtensions = ({ format, direction, placeholder, onFiles, onPa
   TextDirection.configure({ direction }),
   Image.configure({
     inline: true,
-    // Email clients block data: images, so pasted or stored base64 images are dropped; uploads give hosted URLs
-    allowBase64: false,
+    // Pasted base64 images are let in so they can be uploaded: PastedImages takes them out at once, and stored ones
+    // are removed before loading, because email clients block data: images
+    allowBase64: true,
     HTMLAttributes: { style: 'max-width: 100%; height: auto;' },
     // Markdown cannot store an image size
     resize:

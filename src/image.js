@@ -46,20 +46,24 @@ export const readAsDataURL = (file) =>
 export const isHttpUrl = (url) => typeof url === 'string' && /^https?:\/\/\S+$/i.test(url.trim());
 
 /**
- * Download an image, such as one in pasted HTML, so it can be uploaded. Null when it cannot be fetched: the site
- * blocks other pages from reading it, it is plain http on an https page, or it is not an image.
- * @param {string} url
- * @returns {Promise<File | null>}
+ * True for a base64 data: image, as some apps put in copied HTML.
+ * @param {unknown} url
  */
-export const fetchImage = async (url) => {
-  if (!isHttpUrl(url)) return null;
+export const isDataImage = (url) => typeof url === 'string' && /^data:image\/[\w.+-]+;base64,/i.test(url.trim());
+
+/**
+ * Turn a base64 data: image, as some apps put in copied HTML, into a file that can be uploaded.
+ * @param {string} url
+ * @returns {File | null} Null when it is not a base64 image or the data is broken
+ */
+export const dataImageToFile = (url) => {
+  if (!isDataImage(url)) return null;
   try {
-    const response = await fetch(url, { credentials: 'omit' });
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    if (!blob.type.startsWith('image/')) return null;
-    const name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '') || 'image';
-    return new File([blob], name, { type: blob.type });
+    const [, type, data] = url.trim().match(/^data:(image\/[\w.+-]+);base64,(.*)$/is);
+    const binary = atob(data.replace(/\s/g, ''));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const extension = type.split('/')[1].toLowerCase().replace('jpeg', 'jpg').replace(/\+.*/, '');
+    return new File([bytes], `image.${extension}`, { type: type.toLowerCase() });
   } catch {
     return null;
   }

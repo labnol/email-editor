@@ -22,6 +22,13 @@ describe('normalizeInput', () => {
   it('does not touch angle brackets that wrap real tags', () => {
     assert.equal(normalizeInput('<<b>bold</b>>'), '<<b>bold</b>>');
   });
+
+  it('removes base64 images from stored HTML', () => {
+    assert.equal(
+      normalizeInput('<p>Logo <img alt="x" src="data:image/png;base64,AAAA"> and <img src="https://a.com/b.png"></p>'),
+      '<p>Logo  and <img src="https://a.com/b.png"></p>'
+    );
+  });
 });
 
 describe('normalizeOutput', () => {
