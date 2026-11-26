@@ -31,7 +31,6 @@
   --lee-link: #1155cc; /* Gmail's link colour, which recipients see */
 
   --lee-font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --lee-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* the Markdown editor */
   --lee-font-size: 15px;
   --lee-min-height: 14rem;
   --lee-max-height: 28rem;
@@ -599,37 +598,6 @@ button.lee-color-default {
   line-height: 1.6;
   overflow-wrap: break-word;
   white-space: pre-wrap;
-}
-
-/* The Markdown editor: the Markdown itself, in a text area that grows with the text */
-.lee-editor .lee-source {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--lee-text);
-  font-family: var(--lee-mono);
-  font-size: calc(var(--lee-font-size) - 1px);
-  resize: none;
-  field-sizing: content;
-  tab-size: 4;
-  /* Each line runs left-to-right or right-to-left by its own first letter */
-  unicode-bidi: plaintext;
-  text-align: start;
-}
-
-.lee-editor .lee-source:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-.lee-editor .lee-source::placeholder {
-  color: var(--lee-muted);
-  opacity: 1;
 }
 
 .lee-content > * + * {

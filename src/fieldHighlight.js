@@ -73,7 +73,7 @@ const findFields = (doc) => {
 
 /**
  * Highlights {{merge fields}} in the editor so writers can tell them from text. Only the editor shows it: the
- * highlight is a decoration, so the HTML and Markdown the editor writes are unchanged.
+ * highlight is a decoration, so the HTML the editor writes is unchanged.
  */
 export const FieldHighlight = Extension.create({
   name: 'emailFieldHighlight',

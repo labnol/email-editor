@@ -18,7 +18,7 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    // The demo is one page that bundles React, Tiptap and the Markdown parser (~750 kB, ~240 kB gzipped).
+    // The demo is one page that bundles React and Tiptap (~750 kB, ~240 kB gzipped).
     // It is only a test harness; the package itself is built separately and is far smaller.
     chunkSizeWarningLimit: 1000,
   },

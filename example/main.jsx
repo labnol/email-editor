@@ -31,7 +31,7 @@ const uploadImage = async (file) => {
   return url;
 };
 
-const Demo = ({ id, format, dir, title, fields = FIELDS, initial, upload = uploadImage }) => {
+const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage }) => {
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState([]);
   const [source, setSource] = useState(initial);
@@ -42,7 +42,6 @@ const Demo = ({ id, format, dir, title, fields = FIELDS, initial, upload = uploa
       {/* The app frames the editor: the package draws no outer border or focus ring */}
       <div className='demo-frame'>
         <EmailEditor
-          format={format}
           dir={dir}
           value={value}
           onChange={(next) => {
@@ -85,24 +84,16 @@ createRoot(document.getElementById('root')).render(
       <Demo
         id='html'
         title='HTML'
-        format='html'
         initial='<p>Dear <<First Name>>,</p><p>Your order from <strong>{{Company}}</strong> is ready.</p>'
-      />
-      <Demo
-        id='markdown'
-        title='Markdown'
-        format='markdown'
-        initial={'Dear {{First Name}},\n\nYour order is **ready**.'}
       />
       <Demo
         id='rtl'
         title='Right to left (Arabic)'
-        format='html'
         dir='rtl'
         fields={['الاسم', 'البريد الإلكتروني', 'الشركة', 'First Name']}
         initial='<p>عزيزي {{الاسم}}،</p><p>طلبك من <strong>{{الشركة}}</strong> جاهز للشحن.</p>'
       />
-      <Demo id='plain' title='Without image uploads' format='html' upload={null} initial='<p>No images here.</p>' />
+      <Demo id='plain' title='Without image uploads' upload={null} initial='<p>No images here.</p>' />
     </main>
   </StrictMode>
 );

@@ -186,9 +186,4 @@ describe('removeDataImages', () => {
     assert.equal(hasDataImage(html), true);
     assert.equal(removeDataImages(html), '<p>Logo  and <img src="https://a.com/b.png"></p>');
   });
-
-  it('removes them from Markdown', () => {
-    assert.equal(removeDataImages('Hi ![chart](data:image/png;base64,AAAA) there', 'markdown'), 'Hi  there');
-    assert.equal(hasDataImage('![a](https://a.com/b.png)'), false);
-  });
 });

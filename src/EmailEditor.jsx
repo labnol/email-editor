@@ -12,7 +12,6 @@ import {
   readUpload,
   validateImage,
 } from './image';
-import { MarkdownEditor } from './MarkdownEditor';
 import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
 import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
@@ -50,16 +49,13 @@ const toContent = (value, keepDataImages) =>
   normalizeInput(keepDataImages ? String(value ?? '') : removeDataImages(value));
 
 /**
- * An email editor. With format='html' (the default) it is a formatted editor that stores HTML; with
- * format='markdown' it is a text area where people write Markdown, with a toolbar that inserts it.
+ * A rich-text editor for email bodies, stored as email-safe HTML.
  *
  * @param {object} props
- * @param {'html' | 'markdown'} [props.format='html'] What `value` and `onChange` carry, and which editor is shown.
- *   Changing it replaces the editor, which loses its undo history.
  * @param {'ltr' | 'rtl'} [props.dir='ltr'] The editor's direction. 'rtl' mirrors the toolbar and sets the direction of
  *   paragraphs with no letters; every paragraph still follows its own text. Read once.
- * @param {string} [props.value] The HTML or Markdown to show. When it changes to something the editor did not send, the editor loads it.
- * @param {(value: string) => void} [props.onChange] Called with email-safe HTML (or Markdown) after the user stops typing for 300ms,
+ * @param {string} [props.value] The HTML to show. When it changes to something the editor did not send, the editor loads it.
+ * @param {(value: string) => void} [props.onChange] Called with email-safe HTML after the user stops typing for 300ms,
  *   and right away when the editor loses focus or unmounts
  * @param {(file: File) => Promise<string | { url: string, width?: number, height?: number } | null | undefined>} [props.onUploadImage]
  *   Upload an image and resolve to its public http(s) URL, or to `{ url, width, height }` with the stored image's size,
@@ -75,7 +71,7 @@ const toContent = (value, keepDataImages) =>
  * @param {import('react').CSSProperties} [props.style]
  * @param {string} [props.ariaLabel='Email body']
  */
-const HtmlEditor = forwardRef(
+export const EmailEditor = forwardRef(
   (
     {
       dir: initialDir = 'ltr',
@@ -376,12 +372,6 @@ const HtmlEditor = forwardRef(
       </div>
     );
   }
-);
-
-HtmlEditor.displayName = 'HtmlEditor';
-
-export const EmailEditor = forwardRef(({ format = 'html', ...props }, ref) =>
-  format === 'markdown' ? <MarkdownEditor ref={ref} {...props} /> : <HtmlEditor ref={ref} {...props} />
 );
 
 EmailEditor.displayName = 'EmailEditor';

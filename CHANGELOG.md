@@ -2,16 +2,14 @@
 
 ## 2.0.0
 
-### Markdown is written as Markdown
+### Markdown support is removed
 
-- `format='markdown'` is now a text area where people see and write the Markdown itself, instead of a formatted editor that saved Markdown. The toolbar inserts the symbols: headings, bold, italic, strikethrough, lists, quotes, code blocks, a table to fill in, links, images and merge fields. ⌘B, ⌘I and ⌘Z work.
-- Images upload with an `![Uploading…]()` placeholder in the text, replaced by `![](url)`.
-- In Markdown, the ref's `editor` and `getHTML()` are `null`; `textarea` is the text area. Merge fields are no longer highlighted there.
+- The `format` prop is gone: the editor stores HTML only. To keep Markdown, convert it to HTML before loading it.
 - `@tiptap/markdown` is no longer a dependency.
 
 ### Empty emails
 
-- An email with no text and no image is saved as `''`, even when it still has tags: blank lines, an empty list, quote, code block or table, or empty bold. Before, only blank lines and empty paragraphs were. `isEmptyHtml` follows the same rule. In Markdown, only blank lines and spaces is saved as `''`.
+- An email with no text and no image is saved as `''`, even when it still has tags: blank lines, an empty list, quote, code block or table, or empty bold. Before, only blank lines and empty paragraphs were. `isEmptyHtml` follows the same rule.
 
 ### Tables
 

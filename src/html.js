@@ -113,16 +113,13 @@ export const markerText = (marker) => {
   return name ? `{{${name}}}` : '';
 };
 
-const DATA_IMAGE_HTML = /<img\b[^>]*\ssrc\s*=\s*["']?\s*data:[^>]*>/gi;
-const DATA_IMAGE_MARKDOWN = /!\[[^\]]*\]\(\s*<?data:[^)]*\)/gi;
+const DATA_IMAGE = /<img\b[^>]*\ssrc\s*=\s*["']?\s*data:[^>]*>/gi;
 
 /**
- * Remove base64 data: images, which email clients block, from stored HTML or Markdown.
+ * Remove base64 data: images, which email clients block, from stored HTML.
  * @param {string} value
- * @param {'html' | 'markdown'} [format='html']
  */
-export const removeDataImages = (value, format = 'html') =>
-  String(value ?? '').replace(format === 'markdown' ? DATA_IMAGE_MARKDOWN : DATA_IMAGE_HTML, '');
+export const removeDataImages = (value) => String(value ?? '').replace(DATA_IMAGE, '');
 
-/** True when stored HTML or Markdown may hold a base64 image. */
+/** True when stored HTML may hold a base64 image. */
 export const hasDataImage = (value) => /data:image\//i.test(String(value ?? ''));
