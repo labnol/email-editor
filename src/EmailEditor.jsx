@@ -65,8 +65,8 @@ const toContent = (value, format) =>
  * @param {string} [props.placeholder]
  * @param {boolean} [props.editable=true]
  * @param {string[][]} [props.toolbar] Groups of toolbar item ids; see DEFAULT_TOOLBAR and DEFAULT_MARKDOWN_TOOLBAR
- * @param {string[]} [props.moreItems] What the toolbar's More menu holds: any of blockquote, codeBlock, strike, underline,
- *   rtl and clear. Default: blockquote, codeBlock and clear.
+ * @param {string[]} [props.moreItems] What the toolbar's More menu holds: any of hardBreak, blockquote, codeBlock, strike, underline,
+ *   rtl and clear. Default: hardBreak, strike, blockquote, codeBlock and clear.
  * @param {string[]} [props.colors] Swatches for text and background colour
  * @param {number} [props.maxImageSize] Largest image in bytes; 4MB by default
  * @param {string[]} [props.imageTypes] MIME types accepted for images
