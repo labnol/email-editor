@@ -46,7 +46,6 @@ const Demo = ({ id, format, dir, title, fields = FIELDS, initial }) => {
             setValue(next);
             setSource(next);
           }}
-          debounce={100}
           onUploadImage={uploadImage}
           onError={(message) => setErrors((list) => [...list, message])}
           fields={fields}

@@ -12,6 +12,9 @@ These props are removed. The editor now always uses its built-in defaults:
 - `renderMarkers`: use `fields` for the built-in **Fields** menu, or call `ref.current.insertMarker(name)` from your own button outside the editor.
 - `extensions`: extra Tiptap extensions are no longer accepted.
 - `autofocus`: call `ref.current.focus()` instead.
+- `debounce`: `onChange` is called 300 ms after the user stops typing, and right away on blur.
+- `highlightFields`: merge fields always show as chips on screen.
+- `resizableImages`: images can always be resized (except in Markdown).
 
 These exports are removed with them: `DEFAULT_TOOLBAR`, `DEFAULT_MARKDOWN_TOOLBAR`, `DEFAULT_MORE_ITEMS`, `MORE_MENU_ITEMS`, `TOOLBAR_ITEMS` and `DEFAULT_COLORS`.
 

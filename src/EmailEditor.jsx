@@ -8,6 +8,9 @@ import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, isHttpUrl, validateImage }
 import { Toolbar } from './Toolbar';
 import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
 
+// How long after the last keystroke onChange is called, in ms
+const DEBOUNCE = 300;
+
 /**
  * Text to insert so a merge field is separated from the words around it.
  * @param {import('@tiptap/core').Editor} editor
@@ -50,9 +53,8 @@ const toContent = (value, format) =>
  * @param {'ltr' | 'rtl'} [props.dir='ltr'] The editor's direction. 'rtl' mirrors the toolbar and sets the direction of
  *   paragraphs with no letters; every paragraph still follows its own text. Read once.
  * @param {string} [props.value] The HTML or Markdown to show. When it changes to something the editor did not send, the editor loads it.
- * @param {(value: string) => void} [props.onChange] Called with email-safe HTML (or Markdown) after the user stops typing for `debounce` ms,
+ * @param {(value: string) => void} [props.onChange] Called with email-safe HTML (or Markdown) after the user stops typing for 300ms,
  *   and right away when the editor loses focus or unmounts
- * @param {number} [props.debounce=300]
  * @param {(file: File) => Promise<string | null | undefined>} [props.onUploadImage] Upload an image and resolve to its public
  *   http(s) URL. Resolve to null when you have already told the user why it failed. Without it the image button is hidden
  *   and pasted or dropped images are ignored.
@@ -62,9 +64,6 @@ const toContent = (value, format) =>
  * @param {string} [props.placeholder]
  * @param {boolean} [props.editable=true]
  * @param {number} [props.maxImageSize] Largest image in bytes; 4MB by default
- * @param {boolean} [props.resizableImages=true] Show drag handles on images; the size is saved as width and height attributes
- * @param {boolean} [props.highlightFields=true] Show {{merge fields}} as light chips in the editor. Only on screen:
- *   the HTML and Markdown stay plain text. Read once.
  * @param {string} [props.className]
  * @param {import('react').CSSProperties} [props.style]
  * @param {string} [props.ariaLabel='Email body']
@@ -76,15 +75,12 @@ export const EmailEditor = forwardRef(
       dir: initialDir = 'ltr',
       value = '',
       onChange,
-      debounce = 300,
       onUploadImage,
       onError,
       fields,
       placeholder,
       editable = true,
       maxImageSize = DEFAULT_MAX_IMAGE_SIZE,
-      resizableImages = true,
-      highlightFields = true,
       className = '',
       style,
       ariaLabel = 'Email body',
@@ -96,7 +92,7 @@ export const EmailEditor = forwardRef(
     const format = useRef(initialFormat === 'markdown' ? 'markdown' : 'html').current;
     const dir = useRef(initialDir === 'rtl' ? 'rtl' : 'ltr').current;
     const props = useRef({});
-    props.current = { onChange, onUploadImage, onError, maxImageSize, debounce };
+    props.current = { onChange, onUploadImage, onError, maxImageSize };
 
     const fileInputRef = useRef(null);
     const timerRef = useRef(null);
@@ -171,10 +167,8 @@ export const EmailEditor = forwardRef(
       () =>
         createExtensions({
           format,
-          highlightFields,
           direction: dir,
           placeholder,
-          resizableImages,
           onFiles: onUploadImage ? uploadFiles : undefined,
         }),
       // Extensions are read once; changing them would recreate the editor and lose the undo history
@@ -199,7 +193,7 @@ export const EmailEditor = forwardRef(
         lastSentRef.current = next;
         pendingRef.current = next;
         clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(flush, props.current.debounce);
+        timerRef.current = setTimeout(flush, DEBOUNCE);
       },
       onBlur: () => flush(),
     });

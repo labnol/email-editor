@@ -18,18 +18,9 @@ import { UploadPlaceholder } from './uploadPlaceholder';
  * @param {'html' | 'markdown'} options.format
  * @param {'ltr' | 'rtl'} options.direction The editor's direction, for blocks with no letters
  * @param {string} [options.placeholder]
- * @param {boolean} [options.highlightFields] Show {{merge fields}} as chips in the editor
- * @param {boolean} options.resizableImages
  * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped images; omit to ignore them
  */
-export const createExtensions = ({
-  format,
-  direction,
-  placeholder,
-  highlightFields = true,
-  resizableImages,
-  onFiles,
-}) => [
+export const createExtensions = ({ format, direction, placeholder, onFiles }) => [
   StarterKit.configure({
     heading: { levels: [1, 2, 3, 4] },
     code: false,
@@ -53,9 +44,7 @@ export const createExtensions = ({
     HTMLAttributes: { style: 'max-width: 100%; height: auto;' },
     // Markdown cannot store an image size
     resize:
-      resizableImages && format !== 'markdown'
-        ? { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 24, minHeight: 24 }
-        : false,
+      format !== 'markdown' ? { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 24, minHeight: 24 } : false,
   }),
   ...(onFiles
     ? [
@@ -70,6 +59,6 @@ export const createExtensions = ({
     : []),
   ...(format === 'markdown' ? [Markdown] : []),
   FieldFormatting,
-  ...(highlightFields ? [FieldHighlight] : []),
+  FieldHighlight,
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
 ];
