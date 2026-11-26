@@ -1,5 +1,5 @@
 import { useEditorState } from '@tiptap/react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import {
   AlignCenterIcon,
@@ -30,7 +30,7 @@ import { Popover } from './Popover';
 import { MORE_MENU_ITEMS } from './toolbar-items';
 
 const HEADINGS = [
-  { level: 0, label: 'Normal text' },
+  { level: 0, label: 'Normal' },
   { level: 1, label: 'Heading 1' },
   { level: 2, label: 'Heading 2' },
   { level: 3, label: 'Heading 3' },
@@ -190,10 +190,56 @@ const LinkPanel = ({ editor, href, close }) => {
 };
 
 /**
+ * How many labels the toolbar can show at its current width: 0 shows all, 1 hides the Insert field label,
+ * 2 hides the Link and Image labels too. Measured, so it is exact whatever fonts the system uses.
+ * @param {import('react').RefObject<HTMLElement>} ref
+ */
+const useCompactLevel = (ref) => {
+  const [level, setLevel] = useState(0);
+
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!bar) return undefined;
+
+    const measure = () => {
+      const current = bar.dataset.compact;
+      bar.dataset.compact = '0';
+      const style = getComputedStyle(bar);
+      const children = [...bar.children].filter((child) => !child.classList.contains('lee-spacer'));
+      const content = children.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
+      const spacing = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 8;
+      const width = (selector) =>
+        [...bar.querySelectorAll(selector)].reduce((sum, el) => sum + el.getBoundingClientRect().width + 4, 0);
+      const fieldLabel = width('.lee-field-label');
+      const otherLabels = width('.lee-button-label:not(.lee-field-label)');
+      bar.dataset.compact = current;
+
+      const needed = content + spacing;
+      const available = bar.clientWidth;
+      let next = 2;
+      if (needed <= available) next = 0;
+      else if (needed - fieldLabel <= available) next = 1;
+      else if (needed - fieldLabel - otherLabels <= available) next = 2;
+      setLevel(next);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    document.fonts?.ready.then(measure);
+    return () => observer.disconnect();
+  }, [ref]);
+
+  return level;
+};
+
+/**
  * The formatting toolbar. `items` is an array of groups of item ids (see DEFAULT_TOOLBAR).
  */
 export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, uploading, onPickImage, end }) => {
   const state = useEditorState({ editor, selector: selectEditorState });
+  const barRef = useRef(null);
+  const compact = useCompactLevel(barRef);
   const disabled = !state.editable;
   const run = (command) => () => command(editor.chain().focus()).run();
 
@@ -565,7 +611,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
   };
 
   return (
-    <div className='lee-toolbar' role='toolbar' aria-label='Formatting'>
+    <div className='lee-toolbar' role='toolbar' aria-label='Formatting' ref={barRef} data-compact={compact}>
       {items
         .map((group) => ({
           key: group.join('-'),

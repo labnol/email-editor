@@ -78,7 +78,7 @@
 .lee-divider {
   width: 1px;
   height: 18px;
-  margin: 0 4px;
+  margin: 0 3px;
   background: var(--lee-border);
 }
 
@@ -156,7 +156,7 @@
 
 .lee-heading-button {
   justify-content: space-between;
-  min-width: 112px;
+  min-width: 84px;
   color: var(--lee-text);
 }
 
@@ -183,12 +183,11 @@
   }
 }
 
-/* Fit narrower editors: the field button drops its label, and dividers go once the toolbar wraps */
+/* Narrower editors: the toolbar measures itself and drops labels in steps; dividers go once it wraps */
 
-@container lee-editor (max-width: 880px) {
-  .lee-button-label {
-    display: none;
-  }
+.lee-toolbar[data-compact='1'] .lee-field-label,
+.lee-toolbar[data-compact='2'] .lee-button-label {
+  display: none;
 }
 
 @container lee-editor (max-width: 560px) {

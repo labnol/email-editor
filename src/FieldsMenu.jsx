@@ -94,7 +94,7 @@ export const FieldsMenu = ({ fields, onInsert, disabled, label = 'Insert field' 
       buttonContent={
         <>
           <FieldIcon />
-          <span className='lee-button-label'>{label}</span>
+          <span className='lee-button-label lee-field-label'>{label}</span>
           <ChevronIcon />
         </>
       }
