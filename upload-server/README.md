@@ -4,7 +4,7 @@ A sample service that takes images from the editor's `onUploadImage` and stores 
 
 - **Who can upload:** callers send a Google OAuth access token. The service checks with Google that the token was issued to one of your OAuth client IDs, so tokens from other apps are refused.
 - **What it stores:** PNG, JPEG, GIF and WebP up to 4 MB. The type comes from the file's first bytes, not the browser's `Content-Type`, so an SVG or script renamed `.png` is refused.
-- **Where:** `uploads/<year-month>/<random id>.<ext>` in the bucket. Random names mean nobody can guess another user's images, and the files are cached for a year because their names never change.
+- **Where:** `uploads/<year-month>/<random id>.<ext>` in the bucket. Random names, and a bucket that can't be listed, mean nobody can find another user's images, and the files are cached for a year because their names never change.
 - **Errors:** every failure answers `{ "error": "…" }` with a message for the user.
 
 This is a starting point, not a hardened service. Add rate limits, quotas per user or a virus scan if you need them.
@@ -13,15 +13,17 @@ This is a starting point, not a hardened service. Add rate limits, quotas per us
 
 Replace `PROJECT`, `REGION` and `BUCKET` with your own.
 
-Create the bucket. Email clients load images without signing in, so its objects must be publicly readable. Use this bucket only for email images.
+Create the bucket. Email clients load images without signing in, so the whole bucket is publicly readable: every image the service saves can be opened by anyone with its URL. Use this bucket only for email images.
 
 ```bash
 gcloud storage buckets create gs://BUCKET --project=PROJECT --location=REGION --uniform-bucket-level-access
 ```
 
 ```bash
-gcloud storage buckets add-iam-policy-binding gs://BUCKET --member=allUsers --role=roles/storage.objectViewer
+gcloud storage buckets add-iam-policy-binding gs://BUCKET --member=allUsers --role=roles/storage.legacyObjectReader
 ```
+
+That role lets anyone open an image by its URL, but not list the bucket. Don't use `roles/storage.objectViewer` here: it also allows listing, so anyone could find every image.
 
 Create a service account for the service, and let it add files to the bucket and nothing else:
 
