@@ -1,15 +1,6 @@
 # Changelog
 
-## 2.0.0
-
-### Markdown support is removed
-
-- The `format` prop is gone: the editor stores HTML only. To keep Markdown, convert it to HTML before loading it.
-- `@tiptap/markdown` is no longer a dependency.
-
-### Empty emails
-
-- An email with no text and no image is saved as `''`, even when it still has tags: blank lines, an empty list, quote, code block or table, or empty bold. Before, only blank lines and empty paragraphs were. `isEmptyHtml` follows the same rule.
+## 2.1.0
 
 ### Tables
 
@@ -17,6 +8,24 @@
 - Cells are written with inline borders, padding and header shading, with no `<p>` inside, for Gmail and Outlook. Tables pasted from Sheets, Excel or web pages are kept.
 - Right-to-left tables run from the right.
 - `rgb()` colours in the output are written as hex, which older Outlook versions read more reliably.
+
+### Image sizes
+
+- `onUploadImage` can resolve to `{ url, width, height }` instead of a URL. The editor writes the size as `width` and `height` attributes, scaled down to at most 600 pixels wide (`EMAIL_WIDTH`), because Outlook on Windows ignores `max-width`. A size the user sets with the handles still wins.
+- New helper: `readUpload(result)`.
+- `upload-server/` is a sample Cloud Run service that stores uploads in Cloud Storage, scales wide images down to 1200 pixels and reports their size.
+
+### Empty emails
+
+- An email with no text and no image is saved as `''`, even when it still has tags: blank lines, an empty list, quote, code block or table, or empty bold. Before, only blank lines and empty paragraphs were. `isEmptyHtml` follows the same rule.
+
+### Markdown support is removed
+
+- The `format` prop is gone: the editor stores HTML only. To keep Markdown, convert it to HTML before loading it.
+- `@tiptap/markdown` is no longer a dependency.
+- `removeDataImages(value)` no longer takes a format.
+
+## 2.0.0
 
 ### A simpler API
 
@@ -44,12 +53,6 @@ These exports are removed with them: `DEFAULT_TOOLBAR`, `DEFAULT_MARKDOWN_TOOLBA
 - Without `onUploadImage`, base64 images in pasted and stored content are removed.
 - New helpers: `isDataImage(url)`, `dataImageToFile(url)`, `hasDataImage(value)` and `removeDataImages(value, format)`.
 - `@tiptap/extension-file-handler` is no longer a dependency.
-
-### Image sizes
-
-- `onUploadImage` can resolve to `{ url, width, height }` instead of a URL. The editor writes the size as `width` and `height` attributes, scaled down to at most 600 pixels wide (`EMAIL_WIDTH`), because Outlook on Windows ignores `max-width`. A size the user sets with the handles still wins.
-- New helper: `readUpload(result)`.
-- `upload-server/` is a sample Cloud Run service that stores uploads in Cloud Storage, scales wide images down to 1200 pixels and reports their size.
 
 ## 1.2.0
 
