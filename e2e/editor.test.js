@@ -148,6 +148,15 @@ describe('HTML format', () => {
     assert.equal(await section('html').getByRole('button', { name: 'Text style' }).textContent(), 'Heading 2');
   });
 
+  it('breaks a line inside a paragraph with Shift+Enter', async () => {
+    await reset('html', '<p>Regards,</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('Alex');
+    const value = await waitForValue('html', (v) => v.includes('Alex'), 'line break');
+    assert.equal(value, '<p>Regards,<br>Alex</p>');
+  });
+
   it('keeps blank lines as <p><br></p>', async () => {
     await reset('html', '<p>One</p>');
     await placeCaretAtEnd('html');
