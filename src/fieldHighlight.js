@@ -11,11 +11,12 @@ const FIELD = /\{\{[^{}\n]+\}\}|<<[^<>\n]+>>/g;
 const OBJECT = '￼';
 
 /**
- * Decorations for every merge field in the document.
+ * Every merge field in the document, as positions.
  * @param {import('@tiptap/pm/model').Node} doc
+ * @returns {{ from: number, to: number, text: string }[]}
  */
-const findFields = (doc) => {
-  const decorations = [];
+export const fieldRanges = (doc) => {
+  const ranges = [];
   doc.descendants((block, blockPos) => {
     if (!block.isTextblock) return true;
     let text = '';
@@ -34,25 +35,39 @@ const findFields = (doc) => {
     };
     for (const match of text.matchAll(FIELD)) {
       if (match[0].includes(OBJECT)) continue;
-      const from = toPos(match.index);
-      const to = toPos(match.index + match[0].length - 1) + 1;
-      // Three touching pieces drawn as one chip: the opening braces, the name and the closing braces.
-      // Separate pieces let a theme quieten the braces without splitting the chip into boxes.
-      const mark = match[0].startsWith('<') ? 0 : 2;
-      if (mark) {
-        decorations.push(Decoration.inline(from, from + mark, { class: 'lee-token lee-token-start lee-token-mark' }));
-        decorations.push(
-          Decoration.inline(from + mark, to - mark, { class: 'lee-token lee-token-middle', 'data-field': match[0] })
-        );
-        decorations.push(Decoration.inline(to - mark, to, { class: 'lee-token lee-token-end lee-token-mark' }));
-      } else {
-        decorations.push(
-          Decoration.inline(from, to, { class: 'lee-token lee-token-start lee-token-end', 'data-field': match[0] })
-        );
-      }
+      ranges.push({
+        from: toPos(match.index),
+        to: toPos(match.index + match[0].length - 1) + 1,
+        text: match[0],
+      });
     }
     return false;
   });
+  return ranges;
+};
+
+/**
+ * Decorations for every merge field in the document.
+ * @param {import('@tiptap/pm/model').Node} doc
+ */
+const findFields = (doc) => {
+  const decorations = [];
+  for (const { from, to, text } of fieldRanges(doc)) {
+    // Three touching pieces drawn as one chip: the opening braces, the name and the closing braces.
+    // Separate pieces let a theme quieten the braces without splitting the chip into boxes.
+    const mark = text.startsWith('<') ? 0 : 2;
+    if (mark) {
+      decorations.push(Decoration.inline(from, from + mark, { class: 'lee-token lee-token-start lee-token-mark' }));
+      decorations.push(
+        Decoration.inline(from + mark, to - mark, { class: 'lee-token lee-token-middle', 'data-field': text })
+      );
+      decorations.push(Decoration.inline(to - mark, to, { class: 'lee-token lee-token-end lee-token-mark' }));
+    } else {
+      decorations.push(
+        Decoration.inline(from, to, { class: 'lee-token lee-token-start lee-token-end', 'data-field': text })
+      );
+    }
+  }
   return DecorationSet.create(doc, decorations);
 };
 

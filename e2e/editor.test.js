@@ -67,6 +67,34 @@ const caretAtEndOf = async (locator) => {
   await page.waitForTimeout(50);
 };
 
+// Select characters start to end of the first paragraph's text, counting across formatting
+const selectText = (id, start, end) =>
+  content(id)
+    .locator('p')
+    .first()
+    .evaluate(
+      (paragraph, [from, to]) => {
+        const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        const at = (index) => {
+          let rest = index;
+          for (const node of nodes) {
+            if (rest <= node.length) return [node, rest];
+            rest -= node.length;
+          }
+          return [nodes.at(-1), nodes.at(-1).length];
+        };
+        const range = document.createRange();
+        range.setStart(...at(from));
+        range.setEnd(...at(to));
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      },
+      [start, end]
+    );
+
 const placeCaretAtEnd = async (id) => {
   await content(id).click();
   await page.keyboard.press(KEYS.documentEnd);
@@ -614,5 +642,64 @@ describe('Tooltips', () => {
     const bar = await section('html').locator('.lee-toolbar').boundingBox();
     assert.ok(tip.x + tip.width <= bar.x + bar.width, 'inside the right edge');
     assert.equal(await tooltip().textContent(), 'Insert field');
+  });
+});
+
+describe('Formatting merge fields', () => {
+  const field = '<p>Dear {{First Name}}, hi</p>';
+
+  const format = async (html, start, end, action) => {
+    await reset('html', html);
+    await content('html').click();
+    await selectText('html', start, end);
+    await page.waitForTimeout(50);
+    await action();
+  };
+
+  it('bolds the whole field when part of it is bolded', async () => {
+    await format(field, 7, 12, () => page.keyboard.press(KEYS.bold));
+    const value = await waitForValue('html', (v) => v.includes('strong'), 'part bold');
+    assert.equal(value, '<p>Dear <strong>{{First Name}}</strong>, hi</p>');
+  });
+
+  it('colours the whole field when the colour crosses its edge', async () => {
+    await format(field, 5, 10, async () => {
+      await section('html').getByRole('button', { name: 'Text color' }).click();
+      await section('html').getByRole('button', { name: '#e60000' }).click();
+    });
+    const value = await waitForValue('html', (v) => v.includes('color'), 'crossing colour');
+    assert.match(value, /^<p>Dear <span style="color: [^"]+">\{\{First Name\}\}<\/span>, hi<\/p>$/);
+  });
+
+  it('links the whole field when the link starts inside it', async () => {
+    await format(field, 13, 23, async () => {
+      await section('html').getByRole('button', { name: 'Insert hyperlink' }).click();
+      await section('html').getByLabel('Link URL').fill('example.com');
+      await section('html').getByRole('button', { name: 'Apply' }).click();
+    });
+    const value = await waitForValue('html', (v) => v.includes('href'), 'crossing link');
+    assert.match(value, /^<p>Dear <a [^>]*href="https:\/\/example\.com">\{\{First Name\}\}, hi<\/a><\/p>$/);
+  });
+
+  it('removes formatting from the whole field when it is removed from part', async () => {
+    await format('<p>Dear <strong>{{First Name}}</strong>, hi</p>', 7, 12, () => page.keyboard.press(KEYS.bold));
+    const value = await waitForValue('html', (v) => !v.includes('strong'), 'part unbold');
+    assert.equal(value, '<p>Dear {{First Name}}, hi</p>');
+  });
+
+  it('undoes the change in one step', async () => {
+    await format(field, 7, 12, () => page.keyboard.press(KEYS.bold));
+    await waitForValue('html', (v) => v.includes('strong'), 'bold before undo');
+    await section('html').getByRole('button', { name: 'Undo' }).click();
+    const value = await waitForValue('html', (v) => !v.includes('strong'), 'undo');
+    assert.equal(value, '<p>Dear {{First Name}}, hi</p>');
+  });
+
+  it('tidies fields with partial formatting in stored HTML', async () => {
+    await reset('html', '<p>Dear {{<strong>First</strong> Name}}, hi</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.type('!');
+    const value = await waitForValue('html', (v) => v.includes('!'), 'stored');
+    assert.equal(value, '<p>Dear <strong>{{First Name}}</strong>, hi!</p>');
   });
 });

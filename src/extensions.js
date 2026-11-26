@@ -6,6 +6,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { StarterKit } from '@tiptap/starter-kit';
 
+import { FieldFormatting } from './fieldFormatting';
 import { FieldHighlight } from './fieldHighlight';
 import { TextDirection } from './textDirection';
 import { UploadPlaceholder } from './uploadPlaceholder';
@@ -71,6 +72,7 @@ export const createExtensions = ({
       ]
     : []),
   ...(format === 'markdown' ? [Markdown] : []),
+  FieldFormatting,
   ...(highlightFields ? [FieldHighlight] : []),
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
   ...extensions,
