@@ -1,0 +1,88 @@
+import { randomUUID } from 'node:crypto';
+
+import express from 'express';
+
+import { detectImage } from './images.js';
+
+export const MAX_IMAGE_SIZE = 4 * 1024 * 1024; // 4 MB, the editor's default maxImageSize
+
+/**
+ * The upload service. The editor's onUploadImage sends the file as the raw request body; the service stores it
+ * and answers { url }, which the editor puts in the email. Errors answer { error }, which onUploadImage can throw.
+ *
+ * @param {object} options
+ * @param {import('@google-cloud/storage').Bucket} options.bucket Where images go. Its objects must be publicly
+ *   readable, because email clients load them without signing in.
+ * @param {string[]} options.allowedOrigins Pages allowed to call the service from the browser
+ * @param {(request: import('express').Request) => Promise<object | null>} options.authorize The caller, or null to refuse
+ * @param {string} [options.prefix='uploads'] Folder in the bucket
+ * @param {string} [options.publicBaseUrl] Base of the returned URLs; by default https://storage.googleapis.com/<bucket>
+ */
+export const createApp = ({ bucket, allowedOrigins, authorize, prefix = 'uploads', publicBaseUrl }) => {
+  const app = express();
+  app.disable('x-powered-by');
+  const base = (publicBaseUrl ?? `https://storage.googleapis.com/${bucket.name}`).replace(/\/+$/, '');
+
+  // CORS: the editor runs on another origin, and the Authorization header needs a preflight
+  app.use((request, response, next) => {
+    const origin = request.get('origin');
+    if (origin && allowedOrigins.includes(origin)) {
+      response.set({
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Methods': 'POST',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        'Access-Control-Max-Age': '3600',
+        Vary: 'Origin',
+      });
+    }
+    if (request.method === 'OPTIONS') return response.status(204).end();
+    return next();
+  });
+
+  app.get('/healthz', (_request, response) => response.send('ok'));
+
+  app.post(
+    '/upload',
+    // Check who is calling before reading the body
+    async (request, response, next) => {
+      try {
+        request.user = await authorize(request);
+      } catch {
+        request.user = null;
+      }
+      if (!request.user) return response.status(401).json({ error: 'Please sign in again.' });
+      return next();
+    },
+    express.raw({ type: () => true, limit: MAX_IMAGE_SIZE }),
+    async (request, response) => {
+      const bytes = request.body;
+      const image = detectImage(bytes);
+      if (!image) return response.status(415).json({ error: 'Please upload a PNG, JPEG, GIF or WebP image.' });
+
+      // A random name: nobody can guess other people's images, and two uploads never collide
+      const date = new Date().toISOString().slice(0, 7); // 2026-11
+      const name = `${prefix}/${date}/${randomUUID()}.${image.extension}`;
+      await bucket.file(name).save(bytes, {
+        resumable: false,
+        contentType: image.type,
+        metadata: {
+          // The name never changes, so email clients and proxies can cache it for good
+          cacheControl: 'public, max-age=31536000, immutable',
+          contentDisposition: 'inline',
+        },
+      });
+      return response.json({ url: `${base}/${name}` });
+    }
+  );
+
+  // Too large, or anything else that went wrong: answer in the same { error } shape
+  app.use((error, _request, response, _next) => {
+    if (error?.type === 'entity.too.large') {
+      return response.status(413).json({ error: 'Please upload a file that is 4MB or smaller.' });
+    }
+    console.error(error);
+    return response.status(500).json({ error: 'The image could not be saved. Please try again.' });
+  });
+
+  return app;
+};
