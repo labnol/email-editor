@@ -138,6 +138,24 @@ describe('normalizeOutput tables', () => {
 });
 
 describe('isEmptyHtml', () => {
+  it('treats HTML with no text and no image as empty, whatever its tags', () => {
+    for (const html of [
+      '<p></p>',
+      '<p><br></p><p><br></p>',
+      '<p>&nbsp; &#160;</p>',
+      '<h2></h2><p><strong></strong></p>',
+      '<ul><li><br></li></ul>',
+      '<blockquote><p><br></p></blockquote>',
+      '<pre><code></code></pre>',
+      '<table><tbody><tr><td><br></td></tr></tbody></table>',
+    ]) {
+      assert.equal(isEmptyHtml(html), true, html);
+      assert.equal(normalizeOutput(html), '', html);
+    }
+    assert.equal(isEmptyHtml('<p><img src="https://a.com/x.png"></p>'), false);
+    assert.equal(isEmptyHtml('<ul><li>One</li></ul>'), false);
+  });
+
   it('detects empty markup', () => {
     assert.equal(isEmptyHtml('<p><br></p>'), true);
     assert.equal(isEmptyHtml('<p>&nbsp;</p>'), true);

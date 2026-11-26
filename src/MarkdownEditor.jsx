@@ -89,8 +89,10 @@ export const MarkdownEditor = forwardRef(
       (next) => {
         textRef.current = next;
         setText(next);
-        lastSentRef.current = next;
-        pendingRef.current = next;
+        // Only blank lines and spaces is no email: sent as ''
+        const sent = next.trim() ? next : '';
+        lastSentRef.current = sent;
+        pendingRef.current = sent;
         clearTimeout(timerRef.current);
         timerRef.current = setTimeout(flush, DEBOUNCE);
       },
@@ -221,7 +223,7 @@ export const MarkdownEditor = forwardRef(
         insertMarker,
         insertText,
         focus: () => textareaRef.current?.focus(),
-        getValue: () => textRef.current,
+        getValue: () => (textRef.current.trim() ? textRef.current : ''),
         getHTML: () => null,
         flush,
       }),

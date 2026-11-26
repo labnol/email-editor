@@ -9,6 +9,10 @@
 - In Markdown, the ref's `editor` and `getHTML()` are `null`; `textarea` is the text area. Merge fields are no longer highlighted there.
 - `@tiptap/markdown` is no longer a dependency.
 
+### Empty emails
+
+- An email with no text and no image is saved as `''`, even when it still has tags: blank lines, an empty list, quote, code block or table, or empty bold. Before, only blank lines and empty paragraphs were. `isEmptyHtml` follows the same rule. In Markdown, only blank lines and spaces is saved as `''`.
+
 ### Tables
 
 - **More > Table** inserts a 3 × 3 table with a header row. A menu floats above the table the cursor is in: add rows and columns, turn the header row on or off, delete a row, a column or the table.

@@ -82,7 +82,7 @@ Tooltip colours: `--lee-tooltip-bg` and `--lee-tooltip-text`.
 
 - Colours, background colours and alignment are inline `style` attributes; right-to-left text is `dir="rtl"`. Email clients ignore classes.
 - Links open in a new tab: `<a target="_blank" rel="noopener noreferrer" href="…">`. Typing `example.com` in the link box saves `https://example.com`, and an email address saves `mailto:`.
-- An empty line is `<p><br></p>`, because email clients collapse `<p></p>`. An empty editor sends `''`.
+- An empty line is `<p><br></p>`, because email clients collapse `<p></p>`. An email with no text and no image sends `''`, whatever tags it has left: blank lines, spaces, an empty list, quote or table. In Markdown, only blank lines and spaces send `''`.
 - A single `&nbsp;` between words becomes a space so lines can wrap.
 - `{{merge fields}}` and `<<fields>>` show as light chips in the editor. That is only on screen: the HTML and Markdown keep them as plain text.
 - A merge field is formatted as a whole. Bold, colour or a link applied to part of `{{First Name}}`, or crossing its edge, covers the whole field, and removing it from part removes it from all of it. Formatting inside a field would be lost when it fills in, and formatting across its edge would leave a tag open in the merged email.

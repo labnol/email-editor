@@ -499,6 +499,19 @@ describe('HTML format', () => {
     assert.doesNotMatch(value, /data:image/);
   });
 
+  it('saves an email with only blank lines, or an empty list, as empty', async () => {
+    await reset('html', '<p>Something</p>');
+    await content('html').click();
+    await page.keyboard.press(KEYS.selectAll);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('- ');
+    await page.waitForTimeout(100);
+    assert.equal(await content('html').locator('ul').count(), 1);
+    await waitForValue('html', (v) => v === '', 'empty');
+  });
+
   it('writes list items without a <p> inside', async () => {
     await reset('html', '<p>List</p>');
     await placeCaretAtEnd('html');
@@ -607,6 +620,16 @@ describe('Markdown format', () => {
     await insertField('markdown', 'First Name');
     value = await waitForValue('markdown', (v) => v.includes('{{First Name}}'), 'field');
     assert.match(value, /^Prices: \{\{First Name\}\}\n/);
+  });
+
+  it('saves only blank lines as empty', async () => {
+    await load('Something');
+    await source().click();
+    await page.keyboard.press(KEYS.selectAll);
+    await page.keyboard.type('\n\n  \n');
+    await waitForValue('markdown', (v) => v === '', 'empty markdown');
+    // The blank lines stay in the text area while the user types
+    assert.equal(await sourceValue(), '\n\n  \n');
   });
 
   it('uploads an image and writes it as Markdown', async () => {

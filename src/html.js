@@ -19,7 +19,8 @@ export const normalizeInput = (html) => {
 };
 
 /**
- * True when the HTML holds no text and no image.
+ * True when the HTML holds no text and no image: only line breaks, spaces, &nbsp; and empty tags such as <p>,
+ * <strong>, an empty list item, quote or table. Saved as an empty string, so an email with nothing in it is ''.
  * @param {string | null | undefined} html
  * @returns {boolean}
  */
@@ -29,9 +30,8 @@ export const isEmptyHtml = (html) => {
   if (/<img\b/i.test(value)) return false;
   return (
     value
-      .replace(/<br\s*\/?>/gi, '')
-      .replace(/<\/?(p|h[1-6]|div|span)\b[^>]*>/gi, '')
-      .replace(/&nbsp;/g, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;|&#160;|&#xa0;/gi, '')
       .trim() === ''
   );
 };
