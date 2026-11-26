@@ -220,6 +220,17 @@ The colours are neutral greys with a graphite accent. Override the custom proper
 
 `normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `hasDataImage(value)`, `removeDataImages(value, format)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)`, `dataImageToFile(url)`, `isDataImage(url)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
 
+## Size
+
+Measured as an app bundles it, minified, without React:
+
+|                | Minified | Gzipped |
+| -------------- | -------- | ------- |
+| The editor     | 711 kB   | 194 kB  |
+| The stylesheet | 12 kB    | 3 kB    |
+
+About 70% of it is [Tiptap](https://tiptap.dev) and ProseMirror, the engine behind the formatted editor; the Markdown editor loads it too, since both are one component. This package's own code is about a tenth.
+
 ## Developing
 
 ```bash
