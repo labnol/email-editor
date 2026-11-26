@@ -4,12 +4,15 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { createExtensions } from './extensions';
 import { FieldsMenu } from './FieldsMenu';
 import { markerText, normalizeInput, normalizeOutput } from './html';
-import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, isHttpUrl, validateImage } from './image';
+import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, fetchImage, isHttpUrl, validateImage } from './image';
 import { Toolbar } from './Toolbar';
 import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
 
 // How long after the last keystroke onChange is called, in ms
 const DEBOUNCE = 300;
+
+const NOT_COPIED =
+  'Some pasted images could not be copied. Save them to your computer and add them with the image button.';
 
 /**
  * Text to insert so a merge field is separated from the words around it.
@@ -57,7 +60,7 @@ const toContent = (value, format) =>
  *   and right away when the editor loses focus or unmounts
  * @param {(file: File) => Promise<string | null | undefined>} [props.onUploadImage] Upload an image and resolve to its public
  *   http(s) URL. Resolve to null when you have already told the user why it failed. Without it the image button is hidden
- *   and pasted or dropped images are ignored.
+ *   and pasted or dropped images are ignored. Images in pasted HTML are copied and uploaded too, or removed without it.
  * @param {(message: string) => void} [props.onError] Show a message to the user, for example with a toast
  * @param {Array<string | { label: string, value?: string }>} [props.fields] Merge fields for the built-in "Insert field"
  *   menu, such as column names. One toolbar button however many there are; a search box appears past six.
@@ -115,33 +118,24 @@ export const EmailEditor = forwardRef(
 
     const editorRef = useRef(null);
 
-    const uploadFiles = useCallback(
-      async (files, pos) => {
+    // Upload one by one, each into its placeholder. getFile resolves to null when a pasted image cannot be copied.
+    const runUploads = useCallback(
+      async (pending) => {
         const upload = props.current.onUploadImage;
-        const editor = editorRef.current;
-        if (!upload || !editor) return;
-
-        // Check every file first, then show a placeholder for each where its image will go
-        const accepted = [];
-        files.forEach((file) => {
-          const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
-          if (problem) report(problem);
-          else accepted.push(file);
-        });
-        const at = Math.min(typeof pos === 'number' ? pos : editor.state.selection.from, editor.state.doc.content.size);
-        const pending = accepted.map((file) => {
-          const preview = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
-          return { file, preview, id: addPlaceholder(editor, at, preview) };
-        });
-
-        for (const { file, preview, id } of pending) {
+        let notCopied = 0;
+        for (const { id, preview, getFile } of pending) {
           setUploading((count) => count + 1);
           try {
-            const url = await upload(file);
+            const file = await getFile();
+            const problem =
+              file && validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
+            const url = file && !problem ? await upload(file) : null;
             const { current } = editorRef;
             if (!current || current.isDestroyed) continue;
             const where = findPlaceholder(current, id);
             removePlaceholder(current, id);
+            if (!file) notCopied += 1;
+            if (problem) report(problem);
             if (!url) continue;
             if (!isHttpUrl(url)) {
               report('Sorry the file could not be uploaded!');
@@ -159,8 +153,45 @@ export const EmailEditor = forwardRef(
             setUploading((count) => count - 1);
           }
         }
+        if (notCopied) report(NOT_COPIED);
       },
       [report]
+    );
+
+    const uploadFiles = useCallback(
+      async (files, pos) => {
+        const editor = editorRef.current;
+        if (!props.current.onUploadImage || !editor) return;
+
+        // Check every file first, then show a placeholder for each where its image will go
+        const accepted = [];
+        files.forEach((file) => {
+          const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
+          if (problem) report(problem);
+          else accepted.push(file);
+        });
+        const at = Math.min(typeof pos === 'number' ? pos : editor.state.selection.from, editor.state.doc.content.size);
+        const pending = accepted.map((file) => {
+          const preview = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
+          return { preview, id: addPlaceholder(editor, at, preview), getFile: async () => file };
+        });
+        await runUploads(pending);
+      },
+      [report, runUploads]
+    );
+
+    // Images taken out of pasted HTML: copy each one and upload it where it was
+    const uploadPasted = useCallback(
+      async (images) => {
+        const editor = editorRef.current;
+        if (!props.current.onUploadImage || !editor || editor.isDestroyed) return;
+        const pending = images.map(({ src, pos }) => ({
+          id: addPlaceholder(editor, pos, isHttpUrl(src) ? src : ''),
+          getFile: () => fetchImage(src),
+        }));
+        await runUploads(pending);
+      },
+      [runUploads]
     );
 
     const allExtensions = useMemo(
@@ -170,6 +201,7 @@ export const EmailEditor = forwardRef(
           direction: dir,
           placeholder,
           onFiles: onUploadImage ? uploadFiles : undefined,
+          onPastedImages: onUploadImage ? uploadPasted : undefined,
         }),
       // Extensions are read once; changing them would recreate the editor and lose the undo history
       // eslint-disable-next-line react-hooks/exhaustive-deps

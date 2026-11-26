@@ -1,4 +1,3 @@
-import { FileHandler } from '@tiptap/extension-file-handler';
 import { Image } from '@tiptap/extension-image';
 import { TextAlign } from '@tiptap/extension-text-align';
 import { BackgroundColor, Color, TextStyle } from '@tiptap/extension-text-style';
@@ -8,7 +7,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 
 import { FieldFormatting } from './fieldFormatting';
 import { FieldHighlight } from './fieldHighlight';
-import { DEFAULT_IMAGE_TYPES } from './image';
+import { ImageFiles, PastedImages } from './pastedImages';
 import { TextDirection } from './textDirection';
 import { UploadPlaceholder } from './uploadPlaceholder';
 
@@ -18,9 +17,11 @@ import { UploadPlaceholder } from './uploadPlaceholder';
  * @param {'html' | 'markdown'} options.format
  * @param {'ltr' | 'rtl'} options.direction The editor's direction, for blocks with no letters
  * @param {string} [options.placeholder]
- * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped images; omit to ignore them
+ * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped files; omit to ignore them
+ * @param {(images: { src: string, pos: number }[]) => void} [options.onPastedImages] Called with the images taken out of
+ *   pasted or dropped HTML; omit to just remove them
  */
-export const createExtensions = ({ format, direction, placeholder, onFiles }) => [
+export const createExtensions = ({ format, direction, placeholder, onFiles, onPastedImages }) => [
   StarterKit.configure({
     heading: { levels: [1, 2, 3, 4] },
     code: false,
@@ -46,17 +47,9 @@ export const createExtensions = ({ format, direction, placeholder, onFiles }) =>
     resize:
       format !== 'markdown' ? { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 24, minHeight: 24 } : false,
   }),
-  ...(onFiles
-    ? [
-        UploadPlaceholder,
-        FileHandler.configure({
-          allowedMimeTypes: DEFAULT_IMAGE_TYPES,
-          consumePasteEvent: true,
-          onPaste: (_editor, files) => onFiles(files),
-          onDrop: (_editor, files, pos) => onFiles(files, pos),
-        }),
-      ]
-    : []),
+  ...(onFiles ? [UploadPlaceholder] : []),
+  ImageFiles.configure({ onFiles }),
+  PastedImages.configure({ onImages: onPastedImages }),
   ...(format === 'markdown' ? [Markdown] : []),
   FieldFormatting,
   FieldHighlight,

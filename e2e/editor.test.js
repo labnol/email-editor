@@ -100,6 +100,23 @@ const placeCaretAtEnd = async (id) => {
   await page.keyboard.press(KEYS.documentEnd);
 };
 
+// Paste HTML and files the way a browser does, as if copied from another app
+const paste = (id, { html = '', files = [] }) =>
+  content(id).evaluate(
+    (element, [markup, list]) => {
+      const data = new DataTransfer();
+      if (markup) data.setData('text/html', markup);
+      for (const { name, type, bytes } of list) data.items.add(new File([new Uint8Array(bytes)], name, { type }));
+      element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    },
+    [html, files]
+  );
+
+const errorsOf = (id) => section(id).getByTestId('errors').locator('li').allTextContents();
+
+const NOT_COPIED =
+  'Some pasted images could not be copied. Save them to your computer and add them with the image button.';
+
 before(async () => {
   server = await preview({
     configFile: 'example/vite.config.js',
@@ -402,6 +419,62 @@ describe('HTML format', () => {
     assert.match(value, /sample\.png\?name=dropped\.png/);
   });
 
+  it('reports a pasted image in a type Gmail does not show', async () => {
+    await reset('html', '<p>Logo:</p>');
+    await placeCaretAtEnd('html');
+    const svg = [...Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')];
+    await paste('html', { files: [{ name: 'logo.svg', type: 'image/svg+xml', bytes: svg }] });
+    await page.waitForTimeout(100);
+    assert.equal((await errorsOf('html')).at(-1), 'Please select a valid image file (image/svg+xml)');
+    assert.doesNotMatch(await content('html').innerHTML(), /<img/);
+  });
+
+  it('pastes the text, not the picture, when an app copies both', async () => {
+    await reset('html', '<p>Table:</p>');
+    await placeCaretAtEnd('html');
+    await paste('html', {
+      html: '<p>Quarterly numbers</p>',
+      files: [{ name: 'image.png', type: 'image/png', bytes: [...PNG] }],
+    });
+    const value = await waitForValue('html', (v) => v.includes('Quarterly numbers'), 'text paste');
+    await page.waitForTimeout(300);
+    assert.doesNotMatch(await valueOf('html'), /<img/);
+    assert.ok(value);
+  });
+
+  it('copies images in pasted HTML and uploads them', async () => {
+    await reset('html', '<p>From the web:</p>');
+    await placeCaretAtEnd('html');
+    await paste('html', { html: `<p>A photo <img src="${baseUrl}sample.png"> here</p>` });
+    const value = await waitForValue('html', (v) => v.includes('name=sample.png'), 'pasted HTML image');
+    assert.match(value, /A photo <img[^>]*src="[^"]*sample\.png\?name=sample\.png"[^>]*> here/);
+  });
+
+  it('removes pasted images it cannot copy and says so once', async () => {
+    await reset('html', '<p>From Word:</p>');
+    await placeCaretAtEnd('html');
+    const before = (await errorsOf('html')).length;
+    await paste('html', {
+      html: '<p>Logo <img src="file:///C:/Users/me/logo.png"> and <img src="http://127.0.0.1:9/photo.png"> end</p>',
+    });
+    const value = await waitForValue('html', (v) => v.includes(' end'), 'pasted text');
+    await page.waitForTimeout(500);
+    assert.doesNotMatch(await valueOf('html'), /<img/);
+    assert.ok(value.includes('Logo'));
+    assert.deepEqual((await errorsOf('html')).slice(before), [NOT_COPIED]);
+  });
+
+  it('keeps an image copied from within the editor', async () => {
+    const src = `${baseUrl}sample.png?name=mine.png`;
+    await reset('html', `<p>Mine <img src="${src}"></p>`);
+    await placeCaretAtEnd('html');
+    await paste('html', { html: `<p>again <img src="${src}"></p>` });
+    const value = await waitForValue('html', (v) => v.includes('again'), 'internal paste');
+    await page.waitForTimeout(300);
+    assert.equal((await valueOf('html')).split('name=mine.png').length - 1, 2);
+    assert.doesNotMatch(value, /name=sample\.png/);
+  });
+
   it('drops base64 images that arrive in pasted or stored HTML', async () => {
     await reset('html', '<p>Inline <img src="data:image/png;base64,AAAA"> image</p>');
     await placeCaretAtEnd('html');
@@ -701,5 +774,24 @@ describe('Formatting merge fields', () => {
     await page.keyboard.type('!');
     const value = await waitForValue('html', (v) => v.includes('!'), 'stored');
     assert.equal(value, '<p>Dear <strong>{{First Name}}</strong>, hi!</p>');
+  });
+});
+
+describe('Without image uploads', () => {
+  it('hides the image button', async () => {
+    assert.equal(await section('html').getByRole('button', { name: 'Insert image' }).count(), 1);
+    assert.equal(await section('plain').getByRole('button', { name: 'Insert image' }).count(), 0);
+  });
+
+  it('removes images from pasted HTML and ignores pasted files', async () => {
+    await reset('plain', '<p>Plain:</p>');
+    await placeCaretAtEnd('plain');
+    await paste('plain', { html: `<p>Photo <img src="${baseUrl}sample.png"> text</p>` });
+    await paste('plain', { files: [{ name: 'shot.png', type: 'image/png', bytes: [...PNG] }] });
+    const value = await waitForValue('plain', (v) => v.includes('text'), 'plain paste');
+    await page.waitForTimeout(300);
+    assert.doesNotMatch(await valueOf('plain'), /<img/);
+    assert.ok(value);
+    assert.deepEqual(await errorsOf('plain'), []);
   });
 });

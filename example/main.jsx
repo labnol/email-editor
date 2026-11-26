@@ -28,7 +28,7 @@ const uploadImage = async (file) => {
   return `${window.location.origin}/sample.png?name=${encodeURIComponent(file.name)}`;
 };
 
-const Demo = ({ id, format, dir, title, fields = FIELDS, initial }) => {
+const Demo = ({ id, format, dir, title, fields = FIELDS, initial, upload = uploadImage }) => {
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState([]);
   const [source, setSource] = useState(initial);
@@ -46,7 +46,7 @@ const Demo = ({ id, format, dir, title, fields = FIELDS, initial }) => {
             setValue(next);
             setSource(next);
           }}
-          onUploadImage={uploadImage}
+          onUploadImage={upload ?? undefined}
           onError={(message) => setErrors((list) => [...list, message])}
           fields={fields}
           placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
@@ -99,6 +99,7 @@ createRoot(document.getElementById('root')).render(
         fields={['الاسم', 'البريد الإلكتروني', 'الشركة', 'First Name']}
         initial='<p>عزيزي {{الاسم}}،</p><p>طلبك من <strong>{{الشركة}}</strong> جاهز للشحن.</p>'
       />
+      <Demo id='plain' title='Without image uploads' format='html' upload={null} initial='<p>No images here.</p>' />
     </main>
   </StrictMode>
 );

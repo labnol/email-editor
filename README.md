@@ -89,6 +89,14 @@ Tooltip colours: `--lee-tooltip-bg` and `--lee-tooltip-text`.
 - Images get `style="max-width: 100%; height: auto;"` and an empty `alt=""` (a file name such as IMG_2034.png means nothing to a reader). Drag the handles on an image to resize it; the size is saved as `width` and `height` attributes, which Outlook reads (not in Markdown, which cannot store a size).
 - While an image uploads, a faded preview with a spinner shows where it will go. The preview is drawn over the document, not in it, so it never reaches `onChange` or the undo history; if the upload fails it disappears.
 
+### Pasted and dropped images
+
+- **An image by itself**, such as a screenshot or a picture copied from a web page, is uploaded through `onUploadImage`, the same as one picked with the image button. A type email clients don't show, such as SVG or HEIC, gets the same message as from the button.
+- **Images inside pasted content**, from a web page, Google Docs or Word, are copied and uploaded too, so the email never points at someone else's server or at Google's temporary links. Images the browser cannot fetch (sites that block it, `file:` paths from desktop apps, plain `http` on an `https` page) are removed, and `onError` gets one message: "Some pasted images could not be copied. Save them to your computer and add them with the image button."
+- **Text with a picture of itself.** Word and Excel put both on the clipboard; the editor pastes the text.
+- **Images already in the editor** keep their URL when cut and pasted or dragged.
+- **Without `onUploadImage`**, pasted and dropped files are ignored and images in pasted content are removed.
+
 ### What it drops
 
 The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: tables, `<div>` layouts, `<font>` tags, classes, and `data:` images (email clients block those, so pasted images are uploaded instead). Keep a separate HTML source view for full email templates.
@@ -157,7 +165,7 @@ The colours are neutral greys with a graphite accent. Override the custom proper
 
 ## Helpers
 
-`normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
+`normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)`, `fetchImage(url)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
 
 ## Developing
 

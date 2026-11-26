@@ -18,6 +18,15 @@ These props are removed. The editor now always uses its built-in defaults:
 
 These exports are removed with them: `DEFAULT_TOOLBAR`, `DEFAULT_MARKDOWN_TOOLBAR`, `DEFAULT_MORE_ITEMS`, `MORE_MENU_ITEMS`, `TOOLBAR_ITEMS` and `DEFAULT_COLORS`.
 
+### Pasted images
+
+- Images inside pasted or dropped content (from a web page, Google Docs or Word) are copied and uploaded through `onUploadImage`, instead of linking to the original. Ones that cannot be copied are removed, with one message to `onError`.
+- A pasted or dropped image in a type email clients don't show, such as SVG, now gets an error message. Before, nothing happened.
+- When the clipboard holds text and a picture of it, as from Word or Excel, the text is pasted.
+- Without `onUploadImage`, images in pasted content are removed.
+- New helper: `fetchImage(url)`.
+- `@tiptap/extension-file-handler` is no longer a dependency.
+
 ## 1.2.0
 
 ### Merge fields are formatted as a whole

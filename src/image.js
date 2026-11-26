@@ -44,3 +44,23 @@ export const readAsDataURL = (file) =>
  * @param {unknown} url
  */
 export const isHttpUrl = (url) => typeof url === 'string' && /^https?:\/\/\S+$/i.test(url.trim());
+
+/**
+ * Download an image, such as one in pasted HTML, so it can be uploaded. Null when it cannot be fetched: the site
+ * blocks other pages from reading it, it is plain http on an https page, or it is not an image.
+ * @param {string} url
+ * @returns {Promise<File | null>}
+ */
+export const fetchImage = async (url) => {
+  if (!isHttpUrl(url)) return null;
+  try {
+    const response = await fetch(url, { credentials: 'omit' });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    if (!blob.type.startsWith('image/')) return null;
+    const name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '') || 'image';
+    return new File([blob], name, { type: blob.type });
+  } catch {
+    return null;
+  }
+};
