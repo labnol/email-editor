@@ -29,11 +29,13 @@ MAX_INSTANCES="${MAX_INSTANCES:-10}"
 # "|" separates the variables, because ALLOWED_ORIGINS and OAUTH_CLIENT_IDS hold commas
 env_vars="^|^BUCKET=${BUCKET}|ALLOWED_ORIGINS=${ALLOWED_ORIGINS}|OAUTH_CLIENT_IDS=${OAUTH_CLIENT_IDS}"
 [[ -n "${PUBLIC_BASE_URL:-}" ]] && env_vars+="|PUBLIC_BASE_URL=${PUBLIC_BASE_URL}"
+[[ -n "${MAX_WIDTH:-}" ]] && env_vars+="|MAX_WIDTH=${MAX_WIDTH}"
 
 echo "Deploying ${SERVICE} to ${PROJECT} (${REGION})"
 
 # --allow-unauthenticated lets browsers reach the service; it checks each caller's token itself.
-# --max-instances caps the cost if someone floods it.
+# --max-instances caps the cost if someone floods it. Resizing a large image takes memory, so each instance
+# gets 1 GiB and handles at most 20 uploads at once.
 gcloud run deploy "$SERVICE" \
   --source . \
   --project "$PROJECT" \
@@ -41,7 +43,8 @@ gcloud run deploy "$SERVICE" \
   --service-account "$SERVICE_ACCOUNT" \
   --allow-unauthenticated \
   --set-env-vars "$env_vars" \
-  --memory 512Mi \
+  --memory 1Gi \
+  --concurrency 20 \
   --cpu 1 \
   --max-instances "$MAX_INSTANCES" \
   --quiet

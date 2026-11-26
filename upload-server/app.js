@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import express from 'express';
 
-import { detectImage } from './images.js';
+import { detectImage, MAX_WIDTH, prepareImage } from './images.js';
 
 export const MAX_IMAGE_SIZE = 4 * 1024 * 1024; // 4 MB, the editor's default maxImageSize
 export const MAX_TOUCH = 100; // images per /touch call
@@ -19,8 +19,16 @@ export const MAX_TOUCH = 100; // images per /touch call
  * @param {(request: import('express').Request) => Promise<object | null>} options.authorize The caller, or null to refuse
  * @param {string} [options.prefix='uploads'] Folder in the bucket
  * @param {string} [options.publicBaseUrl] Base of the returned URLs; by default https://storage.googleapis.com/<bucket>
+ * @param {number} [options.maxWidth=1200] Wider images are scaled down to this width
  */
-export const createApp = ({ bucket, allowedOrigins, authorize, prefix = 'uploads', publicBaseUrl }) => {
+export const createApp = ({
+  bucket,
+  allowedOrigins,
+  authorize,
+  prefix = 'uploads',
+  publicBaseUrl,
+  maxWidth = MAX_WIDTH,
+}) => {
   const app = express();
   app.disable('x-powered-by');
   const base = (publicBaseUrl ?? `https://storage.googleapis.com/${bucket.name}`).replace(/\/+$/, '');
@@ -67,14 +75,21 @@ export const createApp = ({ bucket, allowedOrigins, authorize, prefix = 'uploads
     signedIn,
     express.raw({ type: () => true, limit: MAX_IMAGE_SIZE }),
     async (request, response) => {
-      const bytes = request.body;
-      const image = detectImage(bytes);
-      if (!image) return response.status(415).json({ error: 'Please upload a PNG, JPEG, GIF or WebP image.' });
+      const detected = detectImage(request.body);
+      if (!detected) return response.status(415).json({ error: 'Please upload a PNG, JPEG, GIF or WebP image.' });
+
+      // Scale down images too wide for an email, turn photos upright and drop their location data
+      let image;
+      try {
+        image = await prepareImage(request.body, detected, { maxWidth });
+      } catch {
+        return response.status(415).json({ error: 'This image could not be read. Please try another one.' });
+      }
 
       // A random name: nobody can guess other people's images, and two uploads never collide
       const date = new Date().toISOString().slice(0, 7); // 2026-11
       const name = `${prefix}/${date}/${randomUUID()}.${image.extension}`;
-      await bucket.file(name).save(bytes, {
+      await bucket.file(name).save(image.bytes, {
         resumable: false,
         contentType: image.type,
         metadata: {
@@ -85,7 +100,7 @@ export const createApp = ({ bucket, allowedOrigins, authorize, prefix = 'uploads
           contentDisposition: 'inline',
         },
       });
-      return response.json({ url: `${base}/${name}` });
+      return response.json({ url: `${base}/${name}`, width: image.width, height: image.height });
     }
   );
 

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
+import sharp from 'sharp';
+
 import { createApp } from './app.js';
 
 const PNG = Buffer.from(
@@ -63,6 +65,22 @@ describe('upload server', () => {
     assert.equal(last.options.contentType, 'image/png');
     assert.ok(Math.abs(Date.parse(last.options.metadata.customTime) - Date.now()) < 5000);
     assert.deepEqual(last.bytes, PNG);
+  });
+
+  it('scales down an image too wide for an email', async () => {
+    const wide = await sharp({ create: { width: 2400, height: 800, channels: 3, background: '#888' } })
+      .png()
+      .toBuffer();
+    const response = await upload(wide);
+    assert.deepEqual(await response.json().then(({ width, height }) => [width, height]), [1200, 400]);
+    assert.equal((await sharp(saved.at(-1).bytes).metadata()).width, 1200);
+  });
+
+  it('refuses a file that looks like an image but cannot be read', async () => {
+    const broken = Buffer.concat([PNG.subarray(0, 16), Buffer.alloc(64, 7)]);
+    const response = await upload(broken);
+    assert.equal(response.status, 415);
+    assert.deepEqual(await response.json(), { error: 'This image could not be read. Please try another one.' });
   });
 
   it('answers the CORS preflight for allowed origins only', async () => {
