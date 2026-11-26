@@ -821,3 +821,136 @@ describe('Without image uploads', () => {
     assert.doesNotMatch(value, /<img/);
   });
 });
+
+describe('Tables', () => {
+  const insertTable = async (id) => {
+    await section(id).getByRole('button', { name: 'More formatting' }).click();
+    await section(id).getByRole('menuitem', { name: 'Table' }).click();
+  };
+  const tableMenu = (id) => section(id).locator('.lee-table-menu');
+  const tableOption = async (id, name) => {
+    await tableMenu(id).getByRole('button', { name: 'More table options' }).click();
+    await tableMenu(id)
+      .getByRole(name === 'Header row' ? 'menuitemcheckbox' : 'menuitem', { name })
+      .click();
+  };
+  const count = (value, pattern) => (value.match(pattern) ?? []).length;
+
+  it('inserts a table with a header row and writes email-safe HTML', async () => {
+    await reset('html', '<p>Order:</p>');
+    await placeCaretAtEnd('html');
+    await insertTable('html');
+    await page.keyboard.type('Item');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Qty');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('{{Product}}');
+    const value = await waitForValue('html', (v) => v.includes('{{Product}}'), 'table');
+    assert.match(value, /<table style="border-collapse: collapse;"><tbody><tr><th style="[^"]*">Item<\/th>/);
+    assert.match(value, /<th style="border: 1px solid #d4d4d4;[^"]*background-color: #f5f5f5;[^"]*text-align: left;">/);
+    assert.match(
+      value,
+      /<td style="border: 1px solid #d4d4d4; padding: 6px 10px; vertical-align: top;">\{\{Product\}\}<\/td>/
+    );
+    assert.equal(count(value, /<tr>/g), 3);
+    assert.equal(count(value, /<t[hd] /g), 9);
+    assert.doesNotMatch(value, /<t[dh][^>]*><p|colgroup|min-width|rgb\(/);
+  });
+
+  it('shows the table menu only while the cursor is in a table', async () => {
+    assert.equal(await tableMenu('html').isVisible(), true);
+    await content('html').locator('p').first().click();
+    await page.waitForTimeout(100);
+    assert.equal(await tableMenu('html').isVisible(), false);
+  });
+
+  it('adds and deletes rows and columns', async () => {
+    await reset(
+      'html',
+      '<table><tbody><tr><th><p>A</p></th><th><p>B</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table>'
+    );
+    await content('html').locator('td').first().click();
+    await tableMenu('html').getByRole('button', { name: 'Add row below' }).click();
+    await waitForValue('html', (v) => count(v, /<tr>/g) === 3, 'row added');
+    // The cursor stays in the first column, so the new column goes between A and B
+    await tableMenu('html').getByRole('button', { name: 'Add column right' }).click();
+    let value = await waitForValue('html', (v) => count(v, /<th /g) === 3, 'column added');
+    assert.match(value, /<th [^>]*>A<\/th><th [^>]*><br><\/th><th [^>]*>B<\/th>/);
+    // Deleting takes the cursor's column (A) and row (1, 2)
+    await tableOption('html', 'Delete column');
+    await tableOption('html', 'Delete row');
+    value = await waitForValue('html', (v) => count(v, /<tr>/g) === 2 && count(v, /<th /g) === 2, 'deleted');
+    assert.match(value, /<th [^>]*><br><\/th><th [^>]*>B<\/th>/);
+    assert.doesNotMatch(value, />(A|1|2)</);
+  });
+
+  it('adds a column on the left of the cursor', async () => {
+    await reset('html', '<table><tbody><tr><td><p>First</p></td><td><p>Second</p></td></tr></tbody></table>');
+    await content('html').locator('td').first().click();
+    await tableMenu('html').getByRole('button', { name: 'Add column left' }).click();
+    const value = await waitForValue('html', (v) => count(v, /<td /g) === 3, 'column left');
+    assert.match(value, /<tr><td [^>]*><br><\/td><td [^>]*>First<\/td>/);
+  });
+
+  it('turns the header row off and on, and deletes the table', async () => {
+    await reset(
+      'html',
+      '<p>Before</p><table><tbody><tr><th><p>A</p></th></tr><tr><td><p>1</p></td></tr></tbody></table>'
+    );
+    await content('html').locator('td').first().click();
+    await tableOption('html', 'Header row');
+    await waitForValue('html', (v) => !v.includes('<th') && count(v, /<td /g) === 2, 'no header');
+    await tableOption('html', 'Header row');
+    await waitForValue('html', (v) => count(v, /<th /g) === 1, 'header back');
+    await tableOption('html', 'Delete table');
+    const value = await waitForValue('html', (v) => !v.includes('<table'), 'table deleted');
+    assert.equal(value, '<p>Before</p>');
+  });
+
+  it('does not offer a table inside a table', async () => {
+    await reset('html', '<table><tbody><tr><td><p>Cell</p></td></tr></tbody></table>');
+    await content('html').locator('td').first().click();
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    assert.equal(await section('html').getByRole('menuitem', { name: 'Table' }).isDisabled(), true);
+    await page.keyboard.press('Escape');
+  });
+
+  it('keeps a table pasted from a spreadsheet, without its classes', async () => {
+    await reset('html', '<p>Pasted:</p>');
+    await placeCaretAtEnd('html');
+    await paste('html', {
+      html: '<table class="sheet"><tr><td class="s0">Name</td><td class="s0">Total</td></tr><tr><td>Ann</td><td>42</td></tr></table>',
+    });
+    const value = await waitForValue('html', (v) => v.includes('Ann'), 'pasted table');
+    assert.match(value, /<td style="[^"]*">Name<\/td>/);
+    assert.doesNotMatch(value, /class=/);
+  });
+
+  it('runs a right-to-left table from the right and adds "left" columns on the left', async () => {
+    await reset('rtl', '<table><tbody><tr><th><p>المنتج</p></th><th><p>السعر</p></th></tr></tbody></table>');
+    await content('rtl').locator('th').first().click();
+    // The first cell is on the right, so the column to its left comes after it
+    await tableMenu('rtl').getByRole('button', { name: 'Add column left' }).click();
+    const value = await waitForValue('rtl', (v) => count(v, /<th /g) === 3, 'rtl column');
+    assert.match(value, /<table dir="rtl" style="border-collapse: collapse;">/);
+    assert.match(
+      value,
+      /<th dir="rtl" style="[^"]*text-align: right;">المنتج<\/th><th [^>]*><br><\/th><th [^>]*>السعر/
+    );
+  });
+
+  it('writes a Markdown table', async () => {
+    await reset('markdown', 'Prices:');
+    await placeCaretAtEnd('markdown');
+    await insertTable('markdown');
+    await page.keyboard.type('Item');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Price');
+    const value = await waitForValue('markdown', (v) => v.includes('| Price'), 'markdown table');
+    assert.match(value, /\| Item\s*\| Price\s*\|/);
+    await tableMenu('markdown').getByRole('button', { name: 'More table options' }).click();
+    assert.equal(await tableMenu('markdown').getByRole('menuitemcheckbox', { name: 'Header row' }).count(), 0);
+    await page.keyboard.press('Escape');
+  });
+});

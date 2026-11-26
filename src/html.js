@@ -57,6 +57,9 @@ const mergeAttributes = (outer, inner) => {
 // A list item's text sits in a <p>; the first one, when followed by the end of the item or a nested list
 const LIST_ITEM_PARAGRAPH = /<li([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p>(?=<\/li>|<ul|<ol)/g;
 
+// A table cell's text sits in a <p>; when it is the cell's only paragraph
+const CELL_PARAGRAPH = /<(td|th)([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p><\/\1>/g;
+
 /**
  * Turn the editor's HTML into email-safe HTML.
  * - Empty paragraphs and headings get a <br>, or email clients collapse them and blank lines disappear.
@@ -64,6 +67,10 @@ const LIST_ITEM_PARAGRAPH = /<li([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p>(?=
  *   because a plain space there would collapse.
  * - The <p> inside each list item is removed, or Gmail and other clients give every item paragraph margins.
  *   Its alignment and direction move to the <li>.
+ * - A table cell's only <p> is removed for the same reason, and its alignment and direction move to the cell.
+ *   The <colgroup> and minimum width the editor uses for editing are removed, and header cells are aligned to
+ *   the side their text starts on.
+ * - rgb() colours, which the browser writes, become hex, which older Outlook versions read more reliably.
  * - Empty paragraphs at the end are removed, so the email does not end in blank lines.
  * - An editor with no text returns an empty string instead of "<p></p>".
  * @param {string | null | undefined} html
@@ -74,6 +81,20 @@ export const normalizeOutput = (html) => {
   const output = String(html)
     .replace(/<(p|h[1-6])([^>]*)><\/\1>/g, '<$1$2><br></$1>')
     .replace(LIST_ITEM_PARAGRAPH, (_match, li, para, text) => `<li${mergeAttributes(li, para)}>${text}`)
+    .replace(
+      CELL_PARAGRAPH,
+      (_match, tag, cell, para, text) => `<${tag}${mergeAttributes(cell, para)}>${text}</${tag}>`
+    )
+    // Outlook doesn't know text-align: start, so header cells get the side their text starts on
+    .replace(/<th\b[^>]*>/g, (tag) =>
+      tag.replace('text-align: start;', /\sdir="rtl"/.test(tag) ? 'text-align: right;' : 'text-align: left;')
+    )
+    .replace(
+      /rgb\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\s*\)/g,
+      (_match, r, g, b) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`
+    )
+    .replace(/<colgroup>[\s\S]*?<\/colgroup>/g, '')
+    .replace(/(<table\b[^>]*style="[^"]*?)\s*min-width:\s*[\d.]+px;?/g, '$1')
     // The editor keeps an empty paragraph after a final list, quote or code block; it would be a blank line in the email
     .replace(/(?:<p[^>]*><br><\/p>)+$/, '')
     .replace(/(?<!&nbsp;)&nbsp;(?!&nbsp;|$|<\/(?:p|h[1-6]|li|blockquote|pre)>)/g, ' ');

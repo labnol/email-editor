@@ -100,6 +100,43 @@ describe('normalizeOutput', () => {
   });
 });
 
+describe('normalizeOutput tables', () => {
+  const CELL = 'border: 1px solid #d4d4d4; padding: 6px 10px; vertical-align: top;';
+  const HEAD = `${CELL} background-color: #f5f5f5; font-weight: bold; text-align: start;`;
+
+  it('takes the <p> out of each cell and drops the editor-only colgroup and minimum width', () => {
+    const html =
+      '<table style="border-collapse: collapse; min-width: 75px;"><colgroup><col style="min-width: 25px;"></colgroup>' +
+      `<tbody><tr><th style="${HEAD}"><p>Item</p></th></tr>` +
+      `<tr><td style="${CELL}"><p style="text-align: center;">{{Product}}</p></td></tr>` +
+      `<tr><td style="${CELL}"><p></p></td></tr></tbody></table>`;
+    assert.equal(
+      normalizeOutput(html),
+      '<table style="border-collapse: collapse;"><tbody>' +
+        `<tr><th style="${HEAD.replace('start', 'left')}">Item</th></tr>` +
+        `<tr><td style="${CELL} text-align: center;">{{Product}}</td></tr>` +
+        `<tr><td style="${CELL}"><br></td></tr></tbody></table>`
+    );
+  });
+
+  it('keeps several paragraphs in a cell', () => {
+    const html = '<table><tbody><tr><td><p>One</p><p>Two</p></td></tr></tbody></table>';
+    assert.equal(normalizeOutput(html), html);
+  });
+
+  it('aligns a right-to-left header cell to the right', () => {
+    const html = `<table><tbody><tr><th style="${HEAD}"><p dir="rtl">المنتج</p></th></tr></tbody></table>`;
+    assert.match(normalizeOutput(html), /<th dir="rtl" style="[^"]*text-align: right;">المنتج<\/th>/);
+  });
+
+  it('writes rgb() colours as hex', () => {
+    assert.equal(
+      normalizeOutput('<p><span style="color: rgb(230, 0, 0);">Red</span></p>'),
+      '<p><span style="color: #e60000;">Red</span></p>'
+    );
+  });
+});
+
 describe('isEmptyHtml', () => {
   it('detects empty markup', () => {
     assert.equal(isEmptyHtml('<p><br></p>'), true);

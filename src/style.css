@@ -35,6 +35,7 @@
   --lee-min-height: 14rem;
   --lee-max-height: 28rem;
 
+  position: relative;
   display: flex;
   flex-direction: column;
   container-type: inline-size;
@@ -316,6 +317,17 @@
   color: var(--lee-icon);
 }
 
+.lee-menu-item-danger,
+.lee-menu-item-danger svg {
+  color: #b42318;
+}
+
+/* Lines up items without an icon with those that have one */
+.lee-menu-icon-space {
+  flex: none;
+  width: 20px;
+}
+
 .lee-menu-item[data-checked] {
   background: var(--lee-active);
 }
@@ -571,6 +583,7 @@ button.lee-color-default {
 /* Content: restores the defaults Tailwind's preflight removes */
 
 .lee-scroll {
+  position: relative;
   flex: 1;
   min-height: var(--lee-min-height);
   max-height: var(--lee-max-height);
@@ -640,6 +653,51 @@ button.lee-color-default {
 
 .lee-content li p {
   margin: 0;
+}
+
+/* Tables: borders, padding and the header shading are inline styles, as in the email */
+.lee-content table {
+  margin: 0.5em 0;
+  border-collapse: collapse;
+}
+
+.lee-content td,
+.lee-content th {
+  position: relative;
+  min-width: 3em;
+}
+
+.lee-content td > p,
+.lee-content th > p {
+  margin: 0;
+}
+
+/* Cells selected by dragging across them */
+.lee-content .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  background: rgb(23 23 23 / 0.08);
+  content: '';
+  pointer-events: none;
+}
+
+/* Floats above the table the cursor is in */
+.lee-table-menu {
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--lee-border);
+  border-radius: 10px;
+  background: var(--lee-bg);
+  box-shadow:
+    0 10px 30px -8px rgb(0 0 0 / 0.18),
+    0 2px 6px rgb(0 0 0 / 0.06);
+}
+
+.lee-table-menu .lee-divider {
+  height: 20px;
 }
 
 .lee-content blockquote {

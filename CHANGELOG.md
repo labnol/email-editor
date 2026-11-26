@@ -2,6 +2,13 @@
 
 ## 2.0.0
 
+### Tables
+
+- **More > Table** inserts a 3 × 3 table with a header row. A menu floats above the table the cursor is in: add rows and columns, turn the header row on or off, delete a row, a column or the table.
+- Cells are written with inline borders, padding and header shading, with no `<p>` inside, for Gmail and Outlook. Tables pasted from Sheets, Excel or web pages are kept.
+- Right-to-left tables run from the right. Markdown writes GitHub-style tables.
+- `rgb()` colours in the output are written as hex, which older Outlook versions read more reliably.
+
 ### A simpler API
 
 These props are removed. The editor now always uses its built-in defaults:

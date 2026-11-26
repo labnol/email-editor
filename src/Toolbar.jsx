@@ -25,6 +25,7 @@ import {
   RtlIcon,
   SpinnerIcon,
   Strike,
+  TableIcon,
   TextColorIcon,
   Underline,
   UndoIcon,
@@ -77,6 +78,7 @@ const selectEditorState = ({ editor }) => {
     linkHref: editor.getAttributes('link').href ?? '',
     blockquote: editor.isActive('blockquote'),
     codeBlock: editor.isActive('codeBlock'),
+    table: editor.isActive('table'),
     orderedList: editor.isActive('orderedList'),
     bulletList: editor.isActive('bulletList'),
     align,
@@ -119,6 +121,13 @@ const MENU_ENTRIES = {
     isActive: (s) => s.strike,
     command: (c) => c.toggleStrike(),
   },
+  table: {
+    label: 'Table',
+    Icon: TableIcon,
+    // A table can't go inside another: email clients draw nested tables badly
+    isDisabled: (s) => s.table,
+    command: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+  },
   clear: {
     label: 'Clear formatting',
     Icon: ClearIcon,
@@ -126,7 +135,7 @@ const MENU_ENTRIES = {
   },
 };
 
-const Button = ({ label, shortcut, isActive, disabled, onClick, className = 'lee-button', children }) => (
+export const Button = ({ label, shortcut, isActive, disabled, onClick, className = 'lee-button', children }) => (
   <button
     type='button'
     className={className}
@@ -563,7 +572,7 @@ export const Toolbar = ({ editor, format, canUploadImages, uploading, onPickImag
             {({ close }) => (
               <div className='lee-menu-list' role='menu'>
                 {entries.map((item) => {
-                  const { label, Icon, isActive, command, shortcut } = MENU_ENTRIES[item];
+                  const { label, Icon, isActive, isDisabled, command, shortcut } = MENU_ENTRIES[item];
                   const active = isActive?.(state);
                   return (
                     <button
@@ -574,6 +583,7 @@ export const Toolbar = ({ editor, format, canUploadImages, uploading, onPickImag
                       aria-keyshortcuts={ariaShortcut(shortcut)}
                       className='lee-menu-item lee-menu-item-icon'
                       data-checked={active || undefined}
+                      disabled={isDisabled?.(state)}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
                         command(editor.chain().focus(), state).run();

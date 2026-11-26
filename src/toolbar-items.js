@@ -21,4 +21,4 @@ export const DEFAULT_MARKDOWN_TOOLBAR = [
 ];
 
 // What the 'more' menu holds
-export const MORE_ITEMS = ['hardBreak', 'strike', 'blockquote', 'codeBlock', 'clear'];
+export const MORE_ITEMS = ['hardBreak', 'strike', 'blockquote', 'codeBlock', 'table', 'clear'];

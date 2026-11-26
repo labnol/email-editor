@@ -12,6 +12,7 @@ import {
   readUpload,
   validateImage,
 } from './image';
+import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
 import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
 
@@ -387,6 +388,7 @@ export const EmailEditor = forwardRef(
           />
         )}
         <EditorContent editor={editor} className='lee-scroll' />
+        <TableMenu editor={editor} format={format} />
       </div>
     );
   }

@@ -4,7 +4,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { detectDirection } from './direction';
 
 const TEXT_BLOCKS = ['paragraph', 'heading'];
-const CONTAINERS = ['blockquote', 'bulletList', 'orderedList'];
+const CONTAINERS = ['blockquote', 'bulletList', 'orderedList', 'table'];
 const DIRECTIONS = ['ltr', 'rtl'];
 
 const validDirection = (value) => (DIRECTIONS.includes(value) ? value : null);
@@ -22,7 +22,7 @@ const attributeFor = (direction, base) => (direction === 'ltr' && base === 'ltr'
  * Text direction per block, so Arabic, Hebrew, Persian and Urdu paragraphs run right to left in the email.
  *
  * Each paragraph and heading takes its direction from its first letter (merge fields skipped), unless the writer
- * picked one with setDirection. Lists and quotes follow their first paragraph, so bullets and the quote bar sit on
+ * picked one with setDirection. Lists, quotes and tables follow their first paragraph, so bullets, the quote bar and a table's first column sit on
  * the right side. Blocks with no letters take the editor's own direction.
  *
  * The attributes are `dir`, written to the HTML, and `dirAuto`, kept only in the editor: false once the writer has
