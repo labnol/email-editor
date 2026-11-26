@@ -179,7 +179,7 @@ describe('HTML format', () => {
     await reset('html', '<p>Visit us</p>');
     await placeCaretAtEnd('html');
     await page.keyboard.press('Control+Shift+ArrowLeft');
-    await section('html').getByRole('button', { name: 'Link', exact: true }).click();
+    await section('html').getByRole('button', { name: 'Insert hyperlink' }).click();
     await section('html').getByLabel('Link URL').fill('example.com');
     await section('html').getByRole('button', { name: 'Apply' }).click();
     const value = await waitForValue('html', (v) => v.includes('href'), 'link');
@@ -473,6 +473,14 @@ describe('Tooltips', () => {
     await page.keyboard.press('Tab');
     await tooltip().waitFor({ timeout: 1000 });
     assert.equal(await tooltip().textContent(), 'Numbered list');
+  });
+
+  it('calls the link button Insert hyperlink', async () => {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(600);
+    await section('html').getByRole('button', { name: 'Insert hyperlink' }).hover();
+    await tooltip().waitFor({ timeout: 1000 });
+    assert.equal(await tooltip().textContent(), 'Insert hyperlink');
   });
 
   it('stays inside the editor at the right-hand edge', async () => {
