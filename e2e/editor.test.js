@@ -318,3 +318,119 @@ describe('Markdown format', () => {
     assert.match(value, /!\[logo\.png\]\(http:\/\/127\.0\.0\.1:\d+\/sample\.png\?name=logo\.png\)/);
   });
 });
+
+describe('Right-to-left text', () => {
+  it('gives Arabic paragraphs dir="rtl" and leaves English alone', async () => {
+    await reset('html', '<p>Hello</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('مرحبا بكم');
+    const value = await waitForValue('html', (v) => v.includes('بكم'), 'arabic');
+    assert.equal(value, '<p>Hello</p><p dir="rtl">مرحبا بكم</p>');
+  });
+
+  it('skips a merge field at the start when choosing the direction', async () => {
+    await reset('html', '<p>x</p>');
+    await content('html').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('{{First Name}} عزيزي');
+    const value = await waitForValue('html', (v) => v.includes('عزيزي'), 'field first');
+    assert.equal(value, '<p dir="rtl">{{First Name}} عزيزي</p>');
+  });
+
+  it('follows the text as it changes, and Hebrew, Persian and Urdu too', async () => {
+    await reset('html', '<p>שלום</p><p>سلام</p><p>ہیلو</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.type(' x');
+    let value = await waitForValue('html', (v) => v.includes(' x'), 'scripts');
+    assert.equal(value, '<p dir="rtl">שלום</p><p dir="rtl">سلام</p><p dir="rtl">ہیلو x</p>');
+
+    await reset('html', '<p>مرحبا</p>');
+    await content('html').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('Hello again');
+    value = await waitForValue('html', (v) => v.includes('again'), 'back to ltr');
+    assert.equal(value, '<p>Hello again</p>');
+  });
+
+  it('keeps a direction the writer picks', async () => {
+    await reset('html', '<p>مرحبا</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'Alignment' }).click();
+    await section('html').getByRole('button', { name: 'Left-to-right text' }).click();
+    await page.keyboard.type(' بكم');
+    let value = await waitForValue('html', (v) => v.includes('بكم'), 'manual ltr');
+    assert.equal(value, '<p dir="ltr">مرحبا بكم</p>');
+
+    await section('html').getByRole('button', { name: 'Alignment' }).click();
+    await section('html').getByRole('button', { name: 'Text direction: automatic' }).click();
+    value = await waitForValue('html', (v) => v.includes('rtl'), 'back to auto');
+    assert.equal(value, '<p dir="rtl">مرحبا بكم</p>');
+  });
+
+  it('keeps a stored direction that differs from the text', async () => {
+    await reset('html', '<p dir="rtl">Hello</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.type(' world');
+    const value = await waitForValue('html', (v) => v.includes('world'), 'stored');
+    assert.equal(value, '<p dir="rtl">Hello world</p>');
+  });
+
+  it('puts Arabic lists and quotes on the right', async () => {
+    await reset('html', '<ul><li><p>واحد</p></li><li><p>اثنان</p></li></ul><blockquote><p>اقتباس</p></blockquote>');
+    await content('html').locator('blockquote p').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('!');
+    const value = await waitForValue('html', (v) => v.includes('!'), 'list');
+    assert.equal(
+      value,
+      '<ul dir="rtl"><li dir="rtl">واحد</li><li dir="rtl">اثنان</li></ul><blockquote dir="rtl"><p dir="rtl">اقتباس!</p></blockquote>'
+    );
+  });
+
+  it('treats right as the natural alignment of a right-to-left paragraph', async () => {
+    await reset('html', '<p>مرحبا</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'Alignment' }).click();
+    const right = section('html').getByRole('button', { name: 'Align right' });
+    assert.equal(await right.getAttribute('aria-pressed'), 'true');
+    await section('html').getByRole('button', { name: 'Align center' }).click();
+    let value = await waitForValue('html', (v) => v.includes('center'), 'center');
+    assert.equal(value, '<p dir="rtl" style="text-align: center;">مرحبا</p>');
+    await section('html').getByRole('button', { name: 'Alignment' }).click();
+    await section('html').getByRole('button', { name: 'Align right' }).click();
+    value = await waitForValue('html', (v) => !v.includes('center'), 'natural');
+    assert.equal(value, '<p dir="rtl">مرحبا</p>');
+  });
+});
+
+describe('Right-to-left editor', () => {
+  it('mirrors the toolbar', async () => {
+    const bar = await section('rtl').locator('.lee-toolbar').boundingBox();
+    const undo = await section('rtl').getByRole('button', { name: 'Undo' }).boundingBox();
+    const field = await section('rtl').getByRole('button', { name: 'Insert field' }).boundingBox();
+    assert.ok(undo.x > bar.x + bar.width / 2, 'undo on the right');
+    assert.ok(field.x < bar.x + bar.width / 2, 'insert field on the left');
+  });
+
+  it('writes dir on every block, following each one', async () => {
+    await reset('rtl', '<p>x</p>');
+    await content('rtl').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('مرحبا');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Hello');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('123');
+    const value = await waitForValue('rtl', (v) => v.includes('123'), 'rtl editor');
+    assert.equal(value, '<p dir="rtl">مرحبا</p><p dir="ltr">Hello</p><p dir="rtl">123</p>');
+  });
+
+  it('inserts an Arabic merge field', async () => {
+    await reset('rtl', '<p>عزيزي</p>');
+    await placeCaretAtEnd('rtl');
+    await insertField('rtl', 'الاسم');
+    const value = await waitForValue('rtl', (v) => v.includes('{{'), 'arabic field');
+    assert.equal(value, '<p dir="rtl">عزيزي {{الاسم}} </p>');
+  });
+});

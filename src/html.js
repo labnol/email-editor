@@ -42,10 +42,16 @@ export const isEmptyHtml = (html) => {
  * @param {string} inner Attributes of the <p>, with a leading space or empty
  */
 const mergeAttributes = (outer, inner) => {
-  const style = (attrs) => attrs.match(/\sstyle="([^"]*)"/)?.[1] ?? '';
-  const rest = (attrs) => attrs.replace(/\sstyle="[^"]*"/, '');
-  const styles = [style(outer), style(inner)].filter(Boolean).join(' ');
-  return `${rest(outer)}${rest(inner)}${styles ? ` style="${styles}"` : ''}`;
+  const attributes = new Map();
+  const styles = [];
+  for (const attrs of [outer, inner]) {
+    for (const [, name, value] of attrs.matchAll(/\s([\w-]+)="([^"]*)"/g)) {
+      if (name === 'style') styles.push(value);
+      else attributes.set(name, value);
+    }
+  }
+  if (styles.length) attributes.set('style', styles.join(' '));
+  return [...attributes].map(([name, value]) => ` ${name}="${value}"`).join('');
 };
 
 // A list item's text sits in a <p>; the first one, when followed by the end of the item or a nested list

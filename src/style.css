@@ -89,8 +89,8 @@
 .lee-toolbar-end {
   display: flex;
   align-items: center;
-  margin-left: auto;
-  padding-left: 2px;
+  margin-inline-start: auto;
+  padding-inline-start: 2px;
 }
 
 /* Link, Image and Insert field: labelled so they stand out from the formatting buttons */
@@ -150,7 +150,7 @@
 }
 
 .lee-button-text > svg:last-child {
-  margin-left: -1px;
+  margin-inline-start: -1px;
   opacity: 0.6;
 }
 
@@ -196,8 +196,14 @@
   }
 
   .lee-group + .lee-group {
-    margin-left: 6px;
+    margin-inline-start: 6px;
   }
+}
+
+/* Right-to-left editors: arrows that point along the text flip */
+
+.lee-editor[dir='rtl'] .lee-flip svg {
+  transform: scaleX(-1);
 }
 
 /* Popovers and menus */
@@ -210,7 +216,7 @@
   position: absolute;
   z-index: 50;
   top: calc(100% + 6px);
-  left: 0;
+  inset-inline-start: 0;
   padding: 6px;
   border: 1px solid var(--lee-border);
   border-radius: 10px;
@@ -222,8 +228,8 @@
 }
 
 .lee-panel[data-align='end'] {
-  right: 0;
-  left: auto;
+  inset-inline-end: 0;
+  inset-inline-start: auto;
 }
 
 @keyframes lee-pop {
@@ -259,7 +265,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 14px;
-  text-align: left;
+  text-align: start;
 }
 
 .lee-menu-item:hover,
@@ -524,7 +530,7 @@ button.lee-color-default {
 .lee-content ul,
 .lee-content ol {
   margin: 0.25em 0;
-  padding-left: 1.75em;
+  padding-inline-start: 1.75em;
 }
 
 .lee-content ul {
@@ -543,17 +549,10 @@ button.lee-color-default {
   margin: 0;
 }
 
-.lee-content [dir='rtl'] ul,
-.lee-content ul[dir='rtl'],
-.lee-content ol[dir='rtl'] {
-  padding-right: 1.75em;
-  padding-left: 0;
-}
-
 .lee-content blockquote {
   margin: 0.25em 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--lee-border-strong);
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--lee-border-strong);
   color: #475569;
 }
 
@@ -592,7 +591,7 @@ button.lee-color-default {
 
 .lee-content p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  float: left;
+  float: inline-start;
   height: 0;
   color: var(--lee-muted);
   pointer-events: none;

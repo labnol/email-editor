@@ -48,6 +48,8 @@ const toContent = (value, format) =>
  * @param {object} props
  * @param {'html' | 'markdown'} [props.format='html'] What `value` and `onChange` carry. Read once, when the editor is created.
  *   Markdown hides the toolbar items it cannot store: colours, underline, alignment and text direction.
+ * @param {'ltr' | 'rtl'} [props.dir='ltr'] The editor's direction. 'rtl' mirrors the toolbar and sets the direction of
+ *   paragraphs with no letters; every paragraph still follows its own text. Read once.
  * @param {string} [props.value] The HTML or Markdown to show. When it changes to something the editor did not send, the editor loads it.
  * @param {(value: string) => void} [props.onChange] Called with email-safe HTML (or Markdown) after the user stops typing for `debounce` ms,
  *   and right away when the editor loses focus or unmounts
@@ -79,6 +81,7 @@ export const EmailEditor = forwardRef(
   (
     {
       format: initialFormat = 'html',
+      dir: initialDir = 'ltr',
       value = '',
       onChange,
       debounce = 300,
@@ -105,6 +108,7 @@ export const EmailEditor = forwardRef(
     // Callbacks live in refs so the editor, created once, always calls the latest ones
     // The format is fixed for the editor's lifetime, like its extensions
     const format = useRef(initialFormat === 'markdown' ? 'markdown' : 'html').current;
+    const dir = useRef(initialDir === 'rtl' ? 'rtl' : 'ltr').current;
     const props = useRef({});
     props.current = { onChange, onUploadImage, onError, maxImageSize, debounce };
 
@@ -171,6 +175,7 @@ export const EmailEditor = forwardRef(
       () =>
         createExtensions({
           format,
+          direction: dir,
           placeholder,
           imageTypes,
           resizableImages,
@@ -270,7 +275,7 @@ export const EmailEditor = forwardRef(
     else if (fields?.length) toolbarEnd = <FieldsMenu fields={fields} onInsert={insertMarker} disabled={!editable} />;
 
     return (
-      <div className={`lee-editor ${className}`.trim()} style={style} data-disabled={!editable || undefined}>
+      <div className={`lee-editor ${className}`.trim()} dir={dir} style={style} data-disabled={!editable || undefined}>
         <Toolbar
           editor={editor}
           items={toolbar ?? (format === 'markdown' ? DEFAULT_MARKDOWN_TOOLBAR : DEFAULT_TOOLBAR)}

@@ -15,6 +15,7 @@ import {
   ImageIcon,
   Italic,
   LinkIcon,
+  LtrIcon,
   MoreIcon,
   OrderedListIcon,
   QuoteIcon,
@@ -44,10 +45,22 @@ const ALIGNMENTS = [
   { value: 'justify', label: 'Justify', Icon: AlignJustifyIcon },
 ];
 
+const DIRECTIONS = [
+  { value: 'auto', label: 'Text direction: automatic' },
+  { value: 'ltr', label: 'Left-to-right text', Icon: LtrIcon },
+  { value: 'rtl', label: 'Right-to-left text', Icon: RtlIcon },
+];
+
 const selectEditorState = ({ editor }) => {
   const level = [1, 2, 3, 4].find((value) => editor.isActive('heading', { level: value })) ?? 0;
-  const align = ALIGNMENTS.find(({ value }) => editor.isActive({ textAlign: value }))?.value ?? 'left';
-  const { dir } = editor.getAttributes(editor.isActive('heading') ? 'heading' : 'paragraph');
+  const block = editor.state.selection.$from.parent;
+  const base = editor.view.dom.closest('[dir]')?.getAttribute('dir') === 'rtl' ? 'rtl' : 'ltr';
+  const rtl = (block.attrs.dir ?? base) === 'rtl';
+  // An unset alignment follows the text: right in a right-to-left paragraph
+  const natural = rtl ? 'right' : 'left';
+  const align = ALIGNMENTS.find(({ value }) => editor.isActive({ textAlign: value }))?.value ?? natural;
+  let direction = 'auto';
+  if (block.attrs.dirAuto === false) direction = rtl ? 'rtl' : 'ltr';
   const textStyle = editor.getAttributes('textStyle');
   return {
     editable: editor.isEditable,
@@ -63,7 +76,9 @@ const selectEditorState = ({ editor }) => {
     orderedList: editor.isActive('orderedList'),
     bulletList: editor.isActive('bulletList'),
     align,
-    rtl: dir === 'rtl',
+    naturalAlign: natural,
+    rtl,
+    direction,
     color: textStyle.color ?? '',
     backgroundColor: textStyle.backgroundColor ?? '',
     canUndo: editor.can().undo(),
@@ -85,13 +100,13 @@ const MENU_ENTRIES = {
   rtl: {
     label: 'Right-to-left text',
     Icon: RtlIcon,
-    isActive: (s) => s.rtl,
-    command: (c, s) => (s.rtl ? c.unsetTextDirection() : c.setTextDirection('rtl')),
+    isActive: (s) => s.direction === 'rtl',
+    command: (c, s) => c.setDirection(s.direction === 'rtl' ? 'auto' : 'rtl'),
   },
   clear: {
     label: 'Clear formatting',
     Icon: ClearIcon,
-    command: (c) => c.unsetAllMarks().clearNodes().unsetTextAlign().unsetTextDirection(),
+    command: (c) => c.unsetAllMarks().clearNodes().unsetTextAlign().setDirection('auto'),
   },
 };
 
@@ -490,29 +505,28 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
                     isActive={state.align === value}
                     onClick={() => {
                       const chain = editor.chain().focus();
-                      (value === 'left' ? chain.unsetTextAlign() : chain.setTextAlign(value)).run();
+                      (value === state.naturalAlign ? chain.unsetTextAlign() : chain.setTextAlign(value)).run();
                       close();
                     }}
                   >
                     <ItemIcon />
                   </Button>
                 ))}
-                {!items.flat().includes('rtl') && (
-                  <>
-                    <span className='lee-divider' aria-hidden='true' />
-                    <Button
-                      label='Right-to-left text'
-                      isActive={state.rtl}
-                      onClick={() => {
-                        const chain = editor.chain().focus();
-                        (state.rtl ? chain.unsetTextDirection() : chain.setTextDirection('rtl')).run();
-                        close();
-                      }}
-                    >
-                      <RtlIcon />
-                    </Button>
-                  </>
-                )}
+                <span className='lee-divider' aria-hidden='true' />
+                {DIRECTIONS.map(({ value, label, Icon: DirIcon }) => (
+                  <Button
+                    key={value}
+                    label={label}
+                    className={DirIcon ? 'lee-button' : 'lee-button lee-button-text'}
+                    isActive={state.direction === value}
+                    onClick={() => {
+                      editor.chain().focus().setDirection(value).run();
+                      close();
+                    }}
+                  >
+                    {DirIcon ? <DirIcon /> : 'Auto'}
+                  </Button>
+                ))}
               </div>
             )}
           </Popover>
@@ -523,9 +537,9 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Right-to-left text'
-            isActive={state.rtl}
+            isActive={state.direction === 'rtl'}
             disabled={disabled}
-            onClick={run((c) => (state.rtl ? c.unsetTextDirection() : c.setTextDirection('rtl')))}
+            onClick={run((c) => c.setDirection(state.direction === 'rtl' ? 'auto' : 'rtl'))}
           >
             <RtlIcon />
           </Button>
@@ -536,7 +550,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
             key={id}
             label='Clear formatting'
             disabled={disabled}
-            onClick={run((c) => c.unsetAllMarks().clearNodes().unsetTextAlign().unsetTextDirection())}
+            onClick={run((c) => c.unsetAllMarks().clearNodes().unsetTextAlign().setDirection('auto'))}
           >
             <ClearIcon />
           </Button>
@@ -544,6 +558,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
       case 'undo':
         return (
           <Button
+            className='lee-button lee-flip'
             key={id}
             label='Undo'
             shortcut='Ctrl+Z'
@@ -556,6 +571,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
       case 'redo':
         return (
           <Button
+            className='lee-button lee-flip'
             key={id}
             label='Redo'
             shortcut='Ctrl+Shift+Z'

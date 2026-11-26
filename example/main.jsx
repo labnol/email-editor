@@ -28,16 +28,17 @@ const uploadImage = async (file) => {
   return `${window.location.origin}/sample.png?name=${encodeURIComponent(file.name)}`;
 };
 
-const Demo = ({ id, format, initial }) => {
+const Demo = ({ id, format, dir, title, fields = FIELDS, initial }) => {
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState([]);
   const [source, setSource] = useState(initial);
 
   return (
     <section data-testid={id} style={{ marginBottom: 32 }}>
-      <h2 style={{ font: '600 16px system-ui' }}>{format === 'markdown' ? 'Markdown' : 'HTML'}</h2>
+      <h2 style={{ font: '600 16px system-ui' }}>{title}</h2>
       <EmailEditor
         format={format}
+        dir={dir}
         value={value}
         onChange={(next) => {
           setValue(next);
@@ -46,7 +47,7 @@ const Demo = ({ id, format, initial }) => {
         debounce={100}
         onUploadImage={uploadImage}
         onError={(message) => setErrors((list) => [...list, message])}
-        fields={FIELDS}
+        fields={fields}
         placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
       />
       <p style={{ font: '12px system-ui', color: '#6b7280' }}>Source: edit and press Load to send a new value in</p>
@@ -78,10 +79,24 @@ createRoot(document.getElementById('root')).render(
     <main style={{ maxWidth: 760, margin: '24px auto', fontFamily: 'system-ui' }}>
       <Demo
         id='html'
+        title='HTML'
         format='html'
         initial='<p>Dear <<First Name>>,</p><p>Your order from <strong>{{Company}}</strong> is ready.</p>'
       />
-      <Demo id='markdown' format='markdown' initial={'Dear {{First Name}},\n\nYour order is **ready**.'} />
+      <Demo
+        id='markdown'
+        title='Markdown'
+        format='markdown'
+        initial={'Dear {{First Name}},\n\nYour order is **ready**.'}
+      />
+      <Demo
+        id='rtl'
+        title='Right to left (Arabic)'
+        format='html'
+        dir='rtl'
+        fields={['الاسم', 'البريد الإلكتروني', 'الشركة', 'First Name']}
+        initial='<p>عزيزي {{الاسم}}،</p><p>طلبك من <strong>{{الشركة}}</strong> جاهز للشحن.</p>'
+      />
     </main>
   </StrictMode>
 );
