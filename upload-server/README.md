@@ -50,11 +50,19 @@ gcloud iam roles create emailImages --project=PROJECT --title="Email images" --p
 gcloud storage buckets add-iam-policy-binding gs://BUCKET --member=serviceAccount:email-images@PROJECT.iam.gserviceaccount.com --role=projects/PROJECT/roles/emailImages
 ```
 
-Deploy from this folder. `--allow-unauthenticated` lets browsers reach the service; the service then checks each caller's token itself.
+Deploy. Copy the settings file, fill it in (it isn't committed), and run the script:
 
 ```bash
-gcloud run deploy email-images --source . --project=PROJECT --region=REGION --service-account=email-images@PROJECT.iam.gserviceaccount.com --allow-unauthenticated --set-env-vars='^;^BUCKET=BUCKET;ALLOWED_ORIGINS=https://app.example.com;OAUTH_CLIENT_IDS=1234567890-abc.apps.googleusercontent.com'
+cp deploy.env.example deploy.env
 ```
+
+```bash
+./deploy.sh
+```
+
+`deploy.sh` runs `gcloud run deploy --source .`, so Cloud Build builds the `Dockerfile` and you don't need Docker. It deploys with `--allow-unauthenticated`, which lets browsers reach the service; the service then checks each caller's token itself. It caps the service at 10 instances (`MAX_INSTANCES`) to limit the cost of a flood, then prints the `/upload` and `/touch` URLs and checks `/healthz`. Run it again to deploy a change. A variable set in the shell wins over the file, as in `REGION=europe-west1 ./deploy.sh`.
+
+The image is Node 22 on Debian slim, with production dependencies only, running as the unprivileged `node` user.
 
 ### Settings
 
@@ -64,6 +72,8 @@ gcloud run deploy email-images --source . --project=PROJECT --region=REGION --se
 | `ALLOWED_ORIGINS`  | `https://app.example.com`                   | Pages allowed to call the service, comma-separated. The exact origin the editor runs on. |
 | `OAUTH_CLIENT_IDS` | `1234567890-abc.apps.googleusercontent.com` | OAuth client IDs whose access tokens are accepted, comma-separated.                      |
 | `PUBLIC_BASE_URL`  | `https://images.example.com`                | Optional: a domain in front of the bucket, such as a load balancer with Cloud CDN.       |
+
+`deploy.sh` also reads `PROJECT` and `REGION`, and optionally `SERVICE` (default `email-images`), `SERVICE_ACCOUNT` and `MAX_INSTANCES`.
 
 ## Call it from the editor
 
@@ -122,3 +132,15 @@ The tests use a stand-in bucket, so they need no Google Cloud account. To run ag
 ```bash
 BUCKET=my-email-images ALLOWED_ORIGINS=http://localhost:5173 OAUTH_CLIENT_IDS=1234567890-abc.apps.googleusercontent.com npm start
 ```
+
+Or build and run the container:
+
+```bash
+docker build -t email-images .
+```
+
+```bash
+docker run --rm -p 8080:8080 -e BUCKET=my-email-images -e ALLOWED_ORIGINS=http://localhost:5173 -e OAUTH_CLIENT_IDS=1234567890-abc.apps.googleusercontent.com email-images
+```
+
+The container has no Google credentials, so `/healthz` and the token check work but saving to the bucket doesn't. On Cloud Run it signs in as the service account.
