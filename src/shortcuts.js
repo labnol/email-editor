@@ -33,6 +33,7 @@ export const SHORTCUTS = {
   orderedList: 'Mod+Shift+7',
   blockquote: 'Mod+Shift+B',
   codeBlock: 'Mod+Alt+C',
+  hardBreak: 'Shift+Enter',
   paragraph: 'Mod+Alt+0',
   heading1: 'Mod+Alt+1',
   heading2: 'Mod+Alt+2',

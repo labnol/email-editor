@@ -5,7 +5,7 @@ export const DEFAULT_TOOLBAR = [
   ['heading'],
   ['bold', 'italic', 'underline'],
   ['color', 'backgroundColor'],
-  ['bulletList', 'orderedList', 'align', 'more'],
+  ['bulletList', 'orderedList', 'align', 'hardBreak', 'more'],
   ['spacer'],
   ['link', 'image'],
 ];
@@ -15,7 +15,7 @@ export const DEFAULT_MARKDOWN_TOOLBAR = [
   ['undo', 'redo'],
   ['heading'],
   ['bold', 'italic'],
-  ['bulletList', 'orderedList', 'more'],
+  ['bulletList', 'orderedList', 'hardBreak', 'more'],
   ['spacer'],
   ['link', 'image'],
 ];
@@ -24,7 +24,7 @@ export const DEFAULT_MARKDOWN_TOOLBAR = [
 export const DEFAULT_MORE_ITEMS = ['strike', 'blockquote', 'codeBlock', 'clear'];
 
 // Items the 'more' menu can show
-export const MORE_MENU_ITEMS = ['blockquote', 'codeBlock', 'strike', 'underline', 'rtl', 'clear'];
+export const MORE_MENU_ITEMS = ['hardBreak', 'blockquote', 'codeBlock', 'strike', 'underline', 'rtl', 'clear'];
 
 // Every toolbar item id; 'rtl' is also inside the 'align' menu
 export const TOOLBAR_ITEMS = [

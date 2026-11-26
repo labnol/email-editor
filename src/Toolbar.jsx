@@ -14,6 +14,7 @@ import {
   CodeBlockIcon,
   ImageIcon,
   Italic,
+  LineBreakIcon,
   LinkIcon,
   LtrIcon,
   MoreIcon,
@@ -90,6 +91,12 @@ const selectEditorState = ({ editor }) => {
 
 // Items that can sit in the 'more' menu
 const MENU_ENTRIES = {
+  hardBreak: {
+    label: 'Line break',
+    Icon: LineBreakIcon,
+    shortcut: SHORTCUTS.hardBreak,
+    command: (c) => c.setHardBreak(),
+  },
   blockquote: {
     label: 'Quote',
     Icon: QuoteIcon,
@@ -246,7 +253,7 @@ const useCompactLevel = (ref) => {
         (child) => !child.classList.contains('lee-spacer') && !child.classList.contains('lee-tooltip')
       );
       const content = children.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
-      const spacing = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 8;
+      const spacing = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 4;
       const width = (selector) =>
         [...bar.querySelectorAll(selector)].reduce((sum, el) => sum + el.getBoundingClientRect().width + 4, 0);
       const fieldLabel = width('.lee-field-label');
@@ -460,6 +467,18 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           >
             {uploading ? <SpinnerIcon /> : <ImageIcon />}
             <span className='lee-button-label'>Image</span>
+          </Button>
+        );
+      case 'hardBreak':
+        return (
+          <Button
+            key={id}
+            label='Line break'
+            shortcut={SHORTCUTS.hardBreak}
+            disabled={disabled}
+            onClick={run((c) => c.setHardBreak())}
+          >
+            <LineBreakIcon />
           </Button>
         );
       case 'blockquote':

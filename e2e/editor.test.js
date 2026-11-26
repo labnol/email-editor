@@ -157,6 +157,15 @@ describe('HTML format', () => {
     assert.equal(value, '<p>Regards,<br>Alex</p>');
   });
 
+  it('breaks a line with the Line break button', async () => {
+    await reset('html', '<p>12 Main Street</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'Line break' }).click();
+    await page.keyboard.type('Springfield');
+    const value = await waitForValue('html', (v) => v.includes('Springfield'), 'line break button');
+    assert.equal(value, '<p>12 Main Street<br>Springfield</p>');
+  });
+
   it('keeps blank lines as <p><br></p>', async () => {
     await reset('html', '<p>One</p>');
     await placeCaretAtEnd('html');
