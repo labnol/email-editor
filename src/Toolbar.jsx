@@ -69,10 +69,10 @@ const selectEditorState = ({ editor }) => {
   };
 };
 
-const Button = ({ label, shortcut, isActive, disabled, onClick, children }) => (
+const Button = ({ label, shortcut, isActive, disabled, onClick, className = 'lee-button', children }) => (
   <button
     type='button'
-    className='lee-button'
+    className={className}
     aria-label={label}
     title={shortcut ? `${label} (${shortcut})` : label}
     aria-pressed={isActive === undefined ? undefined : isActive}
@@ -321,7 +321,13 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             label='Link'
             isActive={state.link}
             disabled={disabled}
-            buttonContent={<LinkIcon />}
+            buttonClassName='lee-button lee-button-text lee-insert'
+            buttonContent={
+              <>
+                <LinkIcon />
+                <span className='lee-button-label'>Link</span>
+              </>
+            }
           >
             {({ close }) => <LinkPanel editor={editor} href={state.linkHref} close={close} />}
           </Popover>
@@ -332,10 +338,12 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
           <Button
             key={id}
             label={uploading ? 'Uploading image' : 'Insert image'}
+            className='lee-button lee-button-text lee-insert'
             disabled={disabled}
             onClick={onPickImage}
           >
             {uploading ? <SpinnerIcon /> : <ImageIcon />}
+            <span className='lee-button-label'>Image</span>
           </Button>
         );
       case 'blockquote':
@@ -493,14 +501,22 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
   return (
     <div className='lee-toolbar' role='toolbar' aria-label='Formatting'>
       {items
-        .map((group) => ({ key: group.join('-'), buttons: group.map(render).filter(Boolean) }))
-        .filter(({ buttons }) => buttons.length)
-        .map(({ key, buttons }, index) => (
-          <div key={key} className='lee-group'>
-            {index > 0 && <span className='lee-divider' aria-hidden='true' />}
-            {buttons}
-          </div>
-        ))}
+        .map((group) => ({
+          key: group.join('-'),
+          spacer: group.includes('spacer'),
+          buttons: group.map(render).filter(Boolean),
+        }))
+        .filter(({ spacer, buttons }) => spacer || buttons.length)
+        .map(({ key, spacer, buttons }, index, groups) =>
+          spacer ? (
+            <span key={key} className='lee-spacer' aria-hidden='true' />
+          ) : (
+            <div key={key} className='lee-group'>
+              {index > 0 && !groups[index - 1].spacer && <span className='lee-divider' aria-hidden='true' />}
+              {buttons}
+            </div>
+          )
+        )}
       {end && <div className='lee-toolbar-end'>{end}</div>}
     </div>
   );
