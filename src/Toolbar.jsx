@@ -28,21 +28,23 @@ import {
   UndoIcon,
 } from './icons';
 import { Popover } from './Popover';
+import { ariaShortcut, formatShortcut, SHORTCUTS } from './shortcuts';
 import { MORE_MENU_ITEMS } from './toolbar-items';
+import { useTooltip } from './Tooltip';
 
 const HEADINGS = [
-  { level: 0, label: 'Normal' },
-  { level: 1, label: 'Heading 1' },
-  { level: 2, label: 'Heading 2' },
-  { level: 3, label: 'Heading 3' },
-  { level: 4, label: 'Heading 4' },
+  { level: 0, label: 'Normal', shortcut: SHORTCUTS.paragraph },
+  { level: 1, label: 'Heading 1', shortcut: SHORTCUTS.heading1 },
+  { level: 2, label: 'Heading 2', shortcut: SHORTCUTS.heading2 },
+  { level: 3, label: 'Heading 3', shortcut: SHORTCUTS.heading3 },
+  { level: 4, label: 'Heading 4', shortcut: SHORTCUTS.heading4 },
 ];
 
 const ALIGNMENTS = [
-  { value: 'left', label: 'Align left', Icon: AlignLeftIcon },
-  { value: 'center', label: 'Align center', Icon: AlignCenterIcon },
-  { value: 'right', label: 'Align right', Icon: AlignRightIcon },
-  { value: 'justify', label: 'Justify', Icon: AlignJustifyIcon },
+  { value: 'left', label: 'Align left', Icon: AlignLeftIcon, shortcut: SHORTCUTS.alignLeft },
+  { value: 'center', label: 'Align center', Icon: AlignCenterIcon, shortcut: SHORTCUTS.alignCenter },
+  { value: 'right', label: 'Align right', Icon: AlignRightIcon, shortcut: SHORTCUTS.alignRight },
+  { value: 'justify', label: 'Justify', Icon: AlignJustifyIcon, shortcut: SHORTCUTS.alignJustify },
 ];
 
 const DIRECTIONS = [
@@ -88,15 +90,34 @@ const selectEditorState = ({ editor }) => {
 
 // Items that can sit in the 'more' menu
 const MENU_ENTRIES = {
-  blockquote: { label: 'Quote', Icon: QuoteIcon, isActive: (s) => s.blockquote, command: (c) => c.toggleBlockquote() },
+  blockquote: {
+    label: 'Quote',
+    Icon: QuoteIcon,
+    shortcut: SHORTCUTS.blockquote,
+    isActive: (s) => s.blockquote,
+    command: (c) => c.toggleBlockquote(),
+  },
   codeBlock: {
     label: 'Code block',
     Icon: CodeBlockIcon,
+    shortcut: SHORTCUTS.codeBlock,
     isActive: (s) => s.codeBlock,
     command: (c) => c.toggleCodeBlock(),
   },
-  strike: { label: 'Strikethrough', Icon: Strike, isActive: (s) => s.strike, command: (c) => c.toggleStrike() },
-  underline: { label: 'Underline', Icon: Underline, isActive: (s) => s.underline, command: (c) => c.toggleUnderline() },
+  strike: {
+    label: 'Strikethrough',
+    Icon: Strike,
+    shortcut: SHORTCUTS.strike,
+    isActive: (s) => s.strike,
+    command: (c) => c.toggleStrike(),
+  },
+  underline: {
+    label: 'Underline',
+    Icon: Underline,
+    shortcut: SHORTCUTS.underline,
+    isActive: (s) => s.underline,
+    command: (c) => c.toggleUnderline(),
+  },
   rtl: {
     label: 'Right-to-left text',
     Icon: RtlIcon,
@@ -115,7 +136,9 @@ const Button = ({ label, shortcut, isActive, disabled, onClick, className = 'lee
     type='button'
     className={className}
     aria-label={label}
-    title={shortcut ? `${label} (${shortcut})` : label}
+    data-tip={label}
+    data-shortcut={shortcut}
+    aria-keyshortcuts={ariaShortcut(shortcut)}
     aria-pressed={isActive === undefined ? undefined : isActive}
     data-active={isActive || undefined}
     disabled={disabled}
@@ -141,7 +164,7 @@ const ColorPanel = ({ colors, value, onPick, onClear, clearLabel }) => (
           className='lee-swatch'
           style={{ backgroundColor: color }}
           aria-label={color}
-          title={color}
+          data-tip={color}
           data-active={value?.toLowerCase() === color.toLowerCase() || undefined}
           onClick={() => onPick(color)}
         />
@@ -220,7 +243,9 @@ const useCompactLevel = (ref) => {
       const current = bar.dataset.compact;
       bar.dataset.compact = '0';
       const style = getComputedStyle(bar);
-      const children = [...bar.children].filter((child) => !child.classList.contains('lee-spacer'));
+      const children = [...bar.children].filter(
+        (child) => !child.classList.contains('lee-spacer') && !child.classList.contains('lee-tooltip')
+      );
       const content = children.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
       const spacing = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 8;
       const width = (selector) =>
@@ -258,6 +283,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
   const state = useEditorState({ editor, selector: selectEditorState });
   const barRef = useRef(null);
   const compact = useCompactLevel(barRef);
+  const tooltip = useTooltip(barRef);
   const disabled = !state.editable;
   const run = (command) => () => command(editor.chain().focus()).run();
 
@@ -280,7 +306,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           >
             {({ close }) => (
               <div className='lee-menu-list' role='menu'>
-                {HEADINGS.map(({ level, label }) => (
+                {HEADINGS.map(({ level, label, shortcut }) => (
                   <button
                     key={level}
                     type='button'
@@ -296,6 +322,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
                     }}
                   >
                     <span className={`lee-heading-preview lee-h${level}`}>{label}</span>
+                    <kbd className='lee-menu-keys'>{formatShortcut(shortcut)}</kbd>
                   </button>
                 ))}
               </div>
@@ -308,7 +335,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Bold'
-            shortcut='Ctrl+B'
+            shortcut={SHORTCUTS.bold}
             isActive={state.bold}
             disabled={disabled}
             onClick={run((c) => c.toggleBold())}
@@ -321,7 +348,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Italic'
-            shortcut='Ctrl+I'
+            shortcut={SHORTCUTS.italic}
             isActive={state.italic}
             disabled={disabled}
             onClick={run((c) => c.toggleItalic())}
@@ -334,7 +361,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Underline'
-            shortcut='Ctrl+U'
+            shortcut={SHORTCUTS.underline}
             isActive={state.underline}
             disabled={disabled}
             onClick={run((c) => c.toggleUnderline())}
@@ -347,6 +374,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Strikethrough'
+            shortcut={SHORTCUTS.strike}
             isActive={state.strike}
             disabled={disabled}
             onClick={run((c) => c.toggleStrike())}
@@ -441,6 +469,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Quote'
+            shortcut={SHORTCUTS.blockquote}
             isActive={state.blockquote}
             disabled={disabled}
             onClick={run((c) => c.toggleBlockquote())}
@@ -453,6 +482,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Code block'
+            shortcut={SHORTCUTS.codeBlock}
             isActive={state.codeBlock}
             disabled={disabled}
             onClick={run((c) => c.toggleCodeBlock())}
@@ -465,6 +495,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Numbered list'
+            shortcut={SHORTCUTS.orderedList}
             isActive={state.orderedList}
             disabled={disabled}
             onClick={run((c) => c.toggleOrderedList())}
@@ -477,6 +508,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           <Button
             key={id}
             label='Bulleted list'
+            shortcut={SHORTCUTS.bulletList}
             isActive={state.bulletList}
             disabled={disabled}
             onClick={run((c) => c.toggleBulletList())}
@@ -501,10 +533,11 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           >
             {({ close }) => (
               <div className='lee-menu'>
-                {ALIGNMENTS.map(({ value, label, Icon: ItemIcon }) => (
+                {ALIGNMENTS.map(({ value, label, Icon: ItemIcon, shortcut }) => (
                   <Button
                     key={value}
                     label={label}
+                    shortcut={shortcut}
                     isActive={state.align === value}
                     onClick={() => {
                       const chain = editor.chain().focus();
@@ -564,7 +597,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
             className='lee-button lee-flip'
             key={id}
             label='Undo'
-            shortcut='Ctrl+Z'
+            shortcut={SHORTCUTS.undo}
             disabled={disabled || !state.canUndo}
             onClick={run((c) => c.undo())}
           >
@@ -577,7 +610,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
             className='lee-button lee-flip'
             key={id}
             label='Redo'
-            shortcut='Ctrl+Shift+Z'
+            shortcut={SHORTCUTS.redo}
             disabled={disabled || !state.canRedo}
             onClick={run((c) => c.redo())}
           >
@@ -598,7 +631,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
             {({ close }) => (
               <div className='lee-menu-list' role='menu'>
                 {entries.map((item) => {
-                  const { label, Icon, isActive, command } = MENU_ENTRIES[item];
+                  const { label, Icon, isActive, command, shortcut } = MENU_ENTRIES[item];
                   const active = isActive?.(state);
                   return (
                     <button
@@ -606,6 +639,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
                       type='button'
                       role={isActive ? 'menuitemcheckbox' : 'menuitem'}
                       aria-checked={isActive ? Boolean(active) : undefined}
+                      aria-keyshortcuts={ariaShortcut(shortcut)}
                       className='lee-menu-item lee-menu-item-icon'
                       data-checked={active || undefined}
                       onMouseDown={(event) => event.preventDefault()}
@@ -616,6 +650,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
                     >
                       <Icon />
                       <span>{label}</span>
+                      {shortcut && <kbd className='lee-menu-keys'>{formatShortcut(shortcut)}</kbd>}
                     </button>
                   );
                 })}
@@ -649,6 +684,7 @@ export const Toolbar = ({ editor, items, moreItems, colors, canUploadImages, upl
           )
         )}
       {end && <div className='lee-toolbar-end'>{end}</div>}
+      {tooltip}
     </div>
   );
 };

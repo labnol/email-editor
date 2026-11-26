@@ -80,6 +80,12 @@ ref.current.focus();
 ref.current.editor; // the Tiptap editor
 ```
 
+## Tooltips and shortcuts
+
+Every toolbar button has a tooltip with its name and keyboard shortcut, written the platform's way: **Bold ⌘B** on a Mac, **Bold Ctrl+B** elsewhere. Tooltips appear after a short pause, move straight to the next button, show on keyboard focus too, and close on click or Escape. The text-style and More menus list their shortcuts, and buttons carry `aria-keyshortcuts`. Shortcuts are Tiptap's own: ⌘B, ⌘I, ⌘U, ⇧⌘S strikethrough, ⇧⌘8 and ⇧⌘7 lists, ⇧⌘B quote, ⌥⌘C code block, ⌥⌘0–4 text styles, ⇧⌘L/E/R/J alignment, ⌘Z and ⇧⌘Z.
+
+Tooltip colours: `--lee-tooltip-bg` and `--lee-tooltip-text`.
+
 ## The HTML it writes
 
 - Colours, background colours and alignment are inline `style` attributes; right-to-left text is `dir="rtl"`. Email clients ignore classes.

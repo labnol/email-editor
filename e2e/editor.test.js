@@ -434,3 +434,62 @@ describe('Right-to-left editor', () => {
     assert.equal(value, '<p dir="rtl">عزيزي {{الاسم}} </p>');
   });
 });
+
+describe('Tooltips', () => {
+  const tooltip = () => section('html').locator('.lee-tooltip');
+
+  it('shows the name and shortcut after a short delay on hover', async () => {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(600);
+    await section('html').getByRole('button', { name: 'Bold' }).hover();
+    assert.equal(await tooltip().count(), 0, 'not shown at once');
+    await tooltip().waitFor({ timeout: 1000 });
+    assert.equal(await tooltip().textContent(), 'BoldCtrl+B');
+    assert.equal(
+      await section('html').getByRole('button', { name: 'Bold' }).getAttribute('aria-keyshortcuts'),
+      'Control+B'
+    );
+  });
+
+  it('moves to the next button at once', async () => {
+    await section('html').getByRole('button', { name: 'Italic' }).hover();
+    await page.waitForTimeout(50);
+    assert.equal(await tooltip().textContent(), 'ItalicCtrl+I');
+  });
+
+  it('hides on click and on Escape', async () => {
+    await section('html').getByRole('button', { name: 'Italic' }).click();
+    assert.equal(await tooltip().count(), 0);
+    await section('html').getByRole('button', { name: 'Underline' }).hover();
+    await tooltip().waitFor({ timeout: 1000 });
+    await page.keyboard.press('Escape');
+    assert.equal(await tooltip().count(), 0);
+    await section('html').getByRole('button', { name: 'Italic' }).click();
+  });
+
+  it('shows on keyboard focus', async () => {
+    await page.mouse.move(0, 0);
+    await section('html').getByRole('button', { name: 'Bulleted list' }).focus();
+    await page.keyboard.press('Tab');
+    await tooltip().waitFor({ timeout: 1000 });
+    assert.equal(await tooltip().textContent(), 'Numbered listCtrl+Shift+7');
+  });
+
+  it('stays inside the editor at the right-hand edge', async () => {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(600);
+    await section('html').getByRole('button', { name: 'Insert field' }).hover();
+    await tooltip().waitFor({ timeout: 1000 });
+    const tip = await tooltip().boundingBox();
+    const bar = await section('html').locator('.lee-toolbar').boundingBox();
+    assert.ok(tip.x + tip.width <= bar.x + bar.width, 'inside the right edge');
+    assert.equal(await tooltip().textContent(), 'Insert field');
+  });
+
+  it('lists shortcuts in the menus', async () => {
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    const quote = section('html').getByRole('menuitemcheckbox', { name: /Quote/ });
+    assert.equal(await quote.locator('.lee-menu-keys').textContent(), 'Ctrl+Shift+B');
+    await page.keyboard.press('Escape');
+  });
+});
