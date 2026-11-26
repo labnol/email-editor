@@ -26,6 +26,21 @@ describe('validateImage', () => {
     );
   });
 
+  it('rejects SVG, which Gmail does not display', () => {
+    assert.equal(
+      validateImage({ type: 'image/svg+xml', size: 10 }),
+      'Please select a valid image file (image/svg+xml)'
+    );
+  });
+
+  it('accepts the types it is given', () => {
+    assert.equal(validateImage({ type: 'image/svg+xml', size: 10 }, { types: ['image/svg+xml'] }), null);
+    assert.equal(
+      validateImage({ type: 'image/png', size: 10 }, { types: ['image/jpeg'] }),
+      'Please select a valid image file (image/png)'
+    );
+  });
+
   it('accepts a file exactly at the limit', () => {
     assert.equal(validateImage({ type: 'image/jpeg', size: 4 * 1024 * 1024 }), null);
   });

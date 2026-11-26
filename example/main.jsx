@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Stands in for a real upload: waits, then returns the URL of a sample image served by this page
 const uploadImage = async (file) => {
-  await sleep(150);
+  await sleep(file.name.startsWith('slow') ? 1500 : 150);
   if (file.name.startsWith('fail')) throw new Error('The server said no');
   return `${window.location.origin}/sample.png?name=${encodeURIComponent(file.name)}`;
 };

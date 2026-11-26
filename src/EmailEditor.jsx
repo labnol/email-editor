@@ -8,6 +8,7 @@ import { markerText, normalizeInput, normalizeOutput } from './html';
 import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, isHttpUrl, validateImage } from './image';
 import { Toolbar } from './Toolbar';
 import { DEFAULT_MARKDOWN_TOOLBAR, DEFAULT_MORE_ITEMS, DEFAULT_TOOLBAR } from './toolbar-items';
+import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
 
 /**
  * Text to insert so a merge field is separated from the words around it.
@@ -110,7 +111,7 @@ export const EmailEditor = forwardRef(
     const format = useRef(initialFormat === 'markdown' ? 'markdown' : 'html').current;
     const dir = useRef(initialDir === 'rtl' ? 'rtl' : 'ltr').current;
     const props = useRef({});
-    props.current = { onChange, onUploadImage, onError, maxImageSize, debounce };
+    props.current = { onChange, onUploadImage, onError, maxImageSize, imageTypes, debounce };
 
     const fileInputRef = useRef(null);
     const timerRef = useRef(null);
@@ -136,34 +137,44 @@ export const EmailEditor = forwardRef(
     const uploadFiles = useCallback(
       async (files, pos) => {
         const upload = props.current.onUploadImage;
-        if (!upload) return;
-        let insertAt = pos;
-        for (const file of files) {
-          const problem = validateImage(file, { maxSize: props.current.maxImageSize });
-          if (problem) {
-            report(problem);
-            continue;
-          }
+        const editor = editorRef.current;
+        if (!upload || !editor) return;
+
+        // Check every file first, then show a placeholder for each where its image will go
+        const accepted = [];
+        files.forEach((file) => {
+          const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: props.current.imageTypes });
+          if (problem) report(problem);
+          else accepted.push(file);
+        });
+        const at = Math.min(typeof pos === 'number' ? pos : editor.state.selection.from, editor.state.doc.content.size);
+        const pending = accepted.map((file) => {
+          const preview = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
+          return { file, preview, id: addPlaceholder(editor, at, preview) };
+        });
+
+        for (const { file, preview, id } of pending) {
           setUploading((count) => count + 1);
           try {
             const url = await upload(file);
-            const editor = editorRef.current;
-            if (!editor || editor.isDestroyed || !url) continue;
+            const { current } = editorRef;
+            if (!current || current.isDestroyed) continue;
+            const where = findPlaceholder(current, id);
+            removePlaceholder(current, id);
+            if (!url) continue;
             if (!isHttpUrl(url)) {
               report('Sorry the file could not be uploaded!');
               continue;
             }
-            const image = { type: 'image', attrs: { src: url.trim(), alt: file.name } };
-            if (typeof insertAt === 'number') {
-              const at = Math.min(insertAt, editor.state.doc.content.size);
-              editor.chain().focus().insertContentAt(at, image).run();
-              insertAt = at + 1;
-            } else {
-              editor.chain().focus().insertContent(image).run();
-            }
+            // Alt text starts empty, not the file name, which means nothing to a reader
+            const image = { type: 'image', attrs: { src: url.trim(), alt: '' } };
+            current.commands.insertContentAt(where ?? current.state.selection.from, image, { updateSelection: false });
           } catch (error) {
+            const { current } = editorRef;
+            if (current && !current.isDestroyed) removePlaceholder(current, id);
             report(`Sorry the file could not be uploaded! ${error?.message ?? ''}`.trim());
           } finally {
+            if (preview) URL.revokeObjectURL(preview);
             setUploading((count) => count - 1);
           }
         }

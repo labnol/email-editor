@@ -7,6 +7,7 @@ import { Markdown } from '@tiptap/markdown';
 import { StarterKit } from '@tiptap/starter-kit';
 
 import { TextDirection } from './textDirection';
+import { UploadPlaceholder } from './uploadPlaceholder';
 
 /**
  * The editor's extensions. Every mark writes inline styles or plain tags, because email clients ignore classes.
@@ -57,6 +58,7 @@ export const createExtensions = ({
   }),
   ...(onFiles
     ? [
+        UploadPlaceholder,
         FileHandler.configure({
           allowedMimeTypes: imageTypes,
           consumePasteEvent: true,

@@ -687,6 +687,42 @@ button.lee-color-default {
   white-space: pre-line;
 }
 
+/* An image while it uploads: a faded preview with a spinner */
+
+.lee-upload {
+  position: relative;
+  display: inline-block;
+  min-width: 48px;
+  min-height: 48px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--lee-subtle);
+  vertical-align: bottom;
+}
+
+.lee-upload img {
+  display: block;
+  width: auto;
+  max-width: 320px;
+  height: auto;
+  max-height: 200px;
+  opacity: 0.45;
+}
+
+.lee-upload-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2.5px solid rgb(0 0 0 / 0.15);
+  border-top-color: var(--lee-text);
+  border-radius: 50%;
+  animation: lee-spin 0.8s linear infinite;
+}
+
 /* Image resize handles */
 
 .lee-content [data-resize-handle] {

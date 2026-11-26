@@ -213,7 +213,71 @@ describe('HTML format', () => {
       .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
     const value = await waitForValue('html', (v) => v.includes('<img'), 'upload');
     assert.match(value, /<img[^>]+src="http:\/\/127\.0\.0\.1:\d+\/sample\.png\?name=logo\.png"/);
-    assert.match(value, /alt="logo\.png"/);
+    assert.match(value, /alt=""/);
+  });
+
+  it('shows a placeholder where the image will go while it uploads', async () => {
+    await reset('html', '<p>Before</p><p>After</p>');
+    await content('html').locator('p').first().click();
+    await page.keyboard.press('End');
+    await section('html')
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'slow.png', mimeType: 'image/png', buffer: PNG });
+    const placeholder = content('html').locator('.lee-upload');
+    await placeholder.waitFor({ timeout: 1000 });
+    assert.equal(await placeholder.count(), 1);
+    assert.match(await placeholder.locator('img').getAttribute('src'), /^blob:/);
+    // It is not part of the document: the value does not change and never holds the preview
+    await content('html').locator('p').nth(1).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    const typed = await waitForValue('html', (v) => v.includes('typed'), 'typing during upload');
+    assert.doesNotMatch(typed, /blob:|lee-upload/);
+    await placeholder.waitFor({ state: 'detached', timeout: 3000 });
+    const value = await waitForValue('html', (v) => v.includes('<img'), 'placeholder replaced');
+    assert.match(
+      value,
+      /^<p>Before<img [^>]*src="http:\/\/127\.0\.0\.1:\d+\/sample\.png\?name=slow\.png"[^>]*><\/p><p>After typed<\/p>$/
+    );
+  });
+
+  it('keeps several uploads in order', async () => {
+    await reset('html', '<p>Gallery:</p>');
+    await placeCaretAtEnd('html');
+    await section('html')
+      .locator('input[type=file]')
+      .setInputFiles([
+        { name: 'one.png', mimeType: 'image/png', buffer: PNG },
+        { name: 'two.png', mimeType: 'image/png', buffer: PNG },
+        { name: 'three.png', mimeType: 'image/png', buffer: PNG },
+      ]);
+    const value = await waitForValue('html', (v) => (v.match(/<img/g) || []).length === 3, 'three images');
+    const names = [...value.matchAll(/name=(\w+)\.png/g)].map(([, name]) => name);
+    assert.deepEqual(names, ['one', 'two', 'three']);
+  });
+
+  it('removes the placeholder when an upload fails', async () => {
+    await reset('html', '<p>Oops</p>');
+    await placeCaretAtEnd('html');
+    await section('html')
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'fail.png', mimeType: 'image/png', buffer: PNG });
+    await page.waitForTimeout(400);
+    assert.equal(await content('html').locator('.lee-upload').count(), 0);
+    assert.equal(await content('html').locator('img').count(), 0);
+  });
+
+  it('refuses SVG images, which Gmail does not show', async () => {
+    await section('html')
+      .locator('input[type=file]')
+      .setInputFiles({
+        name: 'logo.svg',
+        mimeType: 'image/svg+xml',
+        buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+      });
+    await page.waitForTimeout(100);
+    const errors = await section('html').getByTestId('errors').locator('li').allTextContents();
+    assert.equal(errors.at(-1), 'Please select a valid image file (image/svg+xml)');
   });
 
   it('reports a file that is not an image and an upload that fails', async () => {
@@ -334,7 +398,7 @@ describe('Markdown format', () => {
       .locator('input[type=file]')
       .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
     const value = await waitForValue('markdown', (v) => v.includes('!['), 'markdown image');
-    assert.match(value, /!\[logo\.png\]\(http:\/\/127\.0\.0\.1:\d+\/sample\.png\?name=logo\.png\)/);
+    assert.match(value, /!\[\]\(http:\/\/127\.0\.0\.1:\d+\/sample\.png\?name=logo\.png\)/);
   });
 });
 
