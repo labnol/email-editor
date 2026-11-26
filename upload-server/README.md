@@ -5,7 +5,7 @@ A sample service that takes images from the editor's `onUploadImage` and stores 
 - **Who can upload:** callers send a Google OAuth access token. The service checks with Google that the token was issued to one of your OAuth client IDs, so tokens from other apps are refused.
 - **What it stores:** PNG, JPEG, GIF and WebP up to 4 MB. The type comes from the file's first bytes, not the browser's `Content-Type`, so an SVG or script renamed `.png` is refused.
 - **Where:** `uploads/<year-month>/<random id>.<ext>` in the bucket. Random names, and a bucket that can't be listed, mean nobody can find another user's images, and the files are cached for a year because their names never change.
-- **How long:** a bucket rule deletes each image a year after it was uploaded (see below).
+- **How long:** a bucket rule deletes each image a year after it was last used. Each image starts with its upload date, and `POST /touch` moves it forward whenever an email that uses it is saved or sent (see below).
 - **Errors:** every failure answers `{ "error": "…" }` with a message for the user.
 
 This is a starting point, not a hardened service. Add rate limits, quotas per user or a virus scan if you need them.
@@ -26,24 +26,28 @@ gcloud storage buckets add-iam-policy-binding gs://BUCKET --member=allUsers --ro
 
 That role lets anyone open an image by its URL, but not list the bucket. Don't use `roles/storage.objectViewer` here: it also allows listing, so anyone could find every image.
 
-Delete images a year after they were uploaded. `lifecycle.json` holds the rule; change `age` (in days) to keep them for more or less time:
+Delete images a year after they were last used. `lifecycle.json` holds the rule; change `daysSinceCustomTime` to keep them for more or less time:
 
 ```bash
 gcloud storage buckets update gs://BUCKET --lifecycle-file=lifecycle.json
 ```
 
-Cloud Storage applies the rule itself, usually within a day of an image reaching that age; the service does nothing. The rule only touches `uploads/`, so other files in the bucket stay.
+The rule counts from each image's `customTime`, a date stored on the file. The service sets it to the upload time, and `/touch` moves it to now (see [Keep images alive](#keep-images-alive)). Cloud Storage deletes images itself, usually within a day of them reaching the age; the service does nothing. The rule only touches `uploads/`, so other files in the bucket stay.
 
-After that, emails that use a deleted image show a broken image, including emails sent long ago and saved drafts or templates that are still in use. The age counts from the upload, not from the last time an email used the image. Pick a time longer than your users keep reusing a template.
+An image that no email has used for a year is then gone, and old sent emails that showed it show a broken image.
 
-Create a service account for the service, and let it add files to the bucket and nothing else:
+Create a service account for the service. It may add files and change their dates, but not read, list or delete them, so a custom role grants just those two permissions:
 
 ```bash
 gcloud iam service-accounts create email-images --project=PROJECT
 ```
 
 ```bash
-gcloud storage buckets add-iam-policy-binding gs://BUCKET --member=serviceAccount:email-images@PROJECT.iam.gserviceaccount.com --role=roles/storage.objectCreator
+gcloud iam roles create emailImages --project=PROJECT --title="Email images" --permissions=storage.objects.create,storage.objects.update
+```
+
+```bash
+gcloud storage buckets add-iam-policy-binding gs://BUCKET --member=serviceAccount:email-images@PROJECT.iam.gserviceaccount.com --role=projects/PROJECT/roles/emailImages
 ```
 
 Deploy from this folder. `--allow-unauthenticated` lets browsers reach the service; the service then checks each caller's token itself.
@@ -82,6 +86,26 @@ const uploadImage = async (file) => {
 
 <EmailEditor value={html} onChange={setHtml} onUploadImage={uploadImage} onError={showToast} />;
 ```
+
+## Keep images alive
+
+Call `/touch` with an email's image URLs whenever the email is saved or sent, from the browser or your server, with the same token. Each image's date moves to now, so the year starts again. URLs that are not this service's images are skipped, as are images already deleted; it answers `{ "touched": 2 }`. Up to 100 images per call.
+
+```js
+const TOUCH_URL = 'https://email-images-xxxxxxxx.a.run.app/touch';
+
+const keepImages = async (html) => {
+  const urls = [...html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/gi)].map(([, src]) => src.replaceAll('&amp;', '&'));
+  if (!urls.length) return;
+  await fetch(TOUCH_URL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await getAccessToken()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ urls }),
+  });
+};
+```
+
+Cloud Storage only lets a file's `customTime` move forward, never back, so a late or repeated call can't shorten an image's life. Calling it once per save or per sending run is enough; it doesn't need to run for each recipient.
 
 ## Run it locally
 

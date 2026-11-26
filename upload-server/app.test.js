@@ -11,11 +11,16 @@ const ORIGIN = 'https://app.example.com';
 
 // Stands in for a Cloud Storage bucket
 const saved = [];
+const touched = [];
 const bucket = {
   name: 'example-bucket',
   file: (name) => ({
     save: async (bytes, options) => {
       saved.push({ name, bytes, options });
+    },
+    setMetadata: async (metadata) => {
+      if (name.includes('00000000-0000-0000-0000-000000000000')) throw Object.assign(new Error('gone'), { code: 404 });
+      touched.push({ name, metadata });
     },
   }),
 };
@@ -56,6 +61,7 @@ describe('upload server', () => {
     const last = saved.at(-1);
     assert.equal(imageUrl.endsWith(last.name), true);
     assert.equal(last.options.contentType, 'image/png');
+    assert.ok(Math.abs(Date.parse(last.options.metadata.customTime) - Date.now()) < 5000);
     assert.deepEqual(last.bytes, PNG);
   });
 
@@ -89,5 +95,42 @@ describe('upload server', () => {
     const response = await upload(big);
     assert.equal(response.status, 413);
     assert.deepEqual(await response.json(), { error: 'Please upload a file that is 4MB or smaller.' });
+  });
+
+  it('moves the date of our images forward and skips other URLs', async () => {
+    const ours =
+      'https://storage.googleapis.com/example-bucket/uploads/2026-01/3f9c1e2a-1b2c-4d5e-8f90-123456789abc.png';
+    const gone =
+      'https://storage.googleapis.com/example-bucket/uploads/2025-01/00000000-0000-0000-0000-000000000000.jpg';
+    const response = await fetch(`${url}/touch`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer good', 'Content-Type': 'application/json', Origin: ORIGIN },
+      body: JSON.stringify({
+        urls: [
+          ours,
+          `${ours}?v=2`, // the same image
+          gone, // already deleted
+          'https://storage.googleapis.com/other-bucket/uploads/2026-01/3f9c1e2a-1b2c-4d5e-8f90-123456789abc.png',
+          'https://storage.googleapis.com/example-bucket/private/secret.png',
+          'https://example.com/photo.png',
+        ],
+      }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { touched: 1 });
+    assert.deepEqual(
+      touched.map(({ name }) => name),
+      ['uploads/2026-01/3f9c1e2a-1b2c-4d5e-8f90-123456789abc.png']
+    );
+    assert.ok(Math.abs(Date.parse(touched[0].metadata.customTime) - Date.now()) < 5000);
+  });
+
+  it('refuses /touch without a valid token', async () => {
+    const response = await fetch(`${url}/touch`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer bad', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ urls: [] }),
+    });
+    assert.equal(response.status, 401);
   });
 });

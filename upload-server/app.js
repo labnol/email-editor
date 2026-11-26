@@ -5,10 +5,12 @@ import express from 'express';
 import { detectImage } from './images.js';
 
 export const MAX_IMAGE_SIZE = 4 * 1024 * 1024; // 4 MB, the editor's default maxImageSize
+export const MAX_TOUCH = 100; // images per /touch call
 
 /**
- * The upload service. The editor's onUploadImage sends the file as the raw request body; the service stores it
- * and answers { url }, which the editor puts in the email. Errors answer { error }, which onUploadImage can throw.
+ * The upload service. POST /upload: the editor's onUploadImage sends the file as the raw request body; the service
+ * stores it and answers { url }, which the editor puts in the email. POST /touch keeps an email's images from being
+ * deleted. Errors answer { error }, which onUploadImage can throw.
  *
  * @param {object} options
  * @param {import('@google-cloud/storage').Bucket} options.bucket Where images go. Its objects must be publicly
@@ -39,20 +41,30 @@ export const createApp = ({ bucket, allowedOrigins, authorize, prefix = 'uploads
     return next();
   });
 
+  const signedIn = async (request, response, next) => {
+    try {
+      request.user = await authorize(request);
+    } catch {
+      request.user = null;
+    }
+    if (!request.user) return response.status(401).json({ error: 'Please sign in again.' });
+    return next();
+  };
+
+  // The object name for one of our image URLs, or null for any other URL
+  const namePattern = new RegExp(`^${prefix}/\\d{4}-\\d{2}/[0-9a-f-]{36}\\.(png|jpg|gif|webp)$`);
+  const nameOf = (url) => {
+    if (typeof url !== 'string' || !url.startsWith(`${base}/`)) return null;
+    const name = url.slice(base.length + 1).split(/[?#]/)[0];
+    return namePattern.test(name) ? name : null;
+  };
+
   app.get('/healthz', (_request, response) => response.send('ok'));
 
   app.post(
     '/upload',
     // Check who is calling before reading the body
-    async (request, response, next) => {
-      try {
-        request.user = await authorize(request);
-      } catch {
-        request.user = null;
-      }
-      if (!request.user) return response.status(401).json({ error: 'Please sign in again.' });
-      return next();
-    },
+    signedIn,
     express.raw({ type: () => true, limit: MAX_IMAGE_SIZE }),
     async (request, response) => {
       const bytes = request.body;
@@ -66,6 +78,8 @@ export const createApp = ({ bucket, allowedOrigins, authorize, prefix = 'uploads
         resumable: false,
         contentType: image.type,
         metadata: {
+          // The bucket deletes images a while after this date; /touch moves it forward when an email uses them
+          customTime: new Date().toISOString(),
           // The name never changes, so email clients and proxies can cache it for good
           cacheControl: 'public, max-age=31536000, immutable',
           contentDisposition: 'inline',
@@ -74,6 +88,20 @@ export const createApp = ({ bucket, allowedOrigins, authorize, prefix = 'uploads
       return response.json({ url: `${base}/${name}` });
     }
   );
+
+  // Keep images alive: call with the image URLs of an email whenever it is saved or sent. Each image's date
+  // moves to now, so the bucket's lifecycle rule counts from its last use, not its upload.
+  // Answers { touched } with how many were updated; other URLs, and images already deleted, are skipped.
+  app.post('/touch', signedIn, express.json({ limit: '64kb' }), async (request, response) => {
+    const urls = Array.isArray(request.body?.urls) ? request.body.urls : [];
+    const names = [...new Set(urls.map(nameOf).filter(Boolean))].slice(0, MAX_TOUCH);
+    const customTime = new Date().toISOString();
+    const results = await Promise.allSettled(names.map((name) => bucket.file(name).setMetadata({ customTime })));
+    results
+      .filter((result) => result.status === 'rejected' && result.reason?.code !== 404)
+      .forEach((result) => console.error(result.reason));
+    return response.json({ touched: results.filter((result) => result.status === 'fulfilled').length });
+  });
 
   // Too large, or anything else that went wrong: answer in the same { error } shape
   app.use((error, _request, response, _next) => {
