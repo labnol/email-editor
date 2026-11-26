@@ -131,16 +131,12 @@ A stored email gets its `dir` attributes the first time it is edited and saved. 
 
 The stylesheet is plain CSS and the editor does not need Tailwind. It is not in a cascade layer, so in an app that does use Tailwind it wins over Tailwind's preflight. Every class starts with `lee-`. The toolbar measures itself as the editor resizes, so it stays on one row as long as it can: when space runs short, **Link** and **Image** show only their icons first (they are familiar), and **Fields** keeps its label longest. When the toolbar has to wrap anyway, as in a narrow sidebar, every label comes back and the group dividers go.
 
-The editor draws no outer border, shadow or focus ring: put it in a container that does, and its corners follow the container's `border-radius`. For example:
+The editor draws no outer border, shadow or focus ring, and nothing around it lights up while typing. Put it in a container that draws the frame you want; its corners follow the container's `border-radius`. For example:
 
 ```css
 .email-body {
   border: 1px solid #e5e5e5;
   border-radius: 10px;
-}
-
-.email-body:focus-within {
-  border-color: #a3a3a3;
 }
 ```
 
