@@ -192,6 +192,23 @@ describe('HTML format', () => {
     assert.equal(value, '<p>12 Main Street<br>Springfield</p>');
   });
 
+  it('highlights merge fields on screen only', async () => {
+    await reset('html', '<p>Dear {{First Name}}, from <strong>{{Company}}</strong> and <<City>>, not {{ this</p>');
+    const tokens = content('html').locator('[data-field]');
+    assert.deepEqual(await tokens.evaluateAll((elements) => elements.map((element) => element.dataset.field)), [
+      '{{First Name}}',
+      '{{Company}}',
+      '<<City>>',
+    ]);
+    await placeCaretAtEnd('html');
+    await page.keyboard.type(' {{Pho');
+    assert.equal(await tokens.count(), 3, 'not until the field is closed');
+    await page.keyboard.type('ne}}');
+    assert.equal(await tokens.count(), 4);
+    const value = await waitForValue('html', (v) => v.includes('Phone'), 'highlight');
+    assert.doesNotMatch(value, /lee-token|data-field/);
+  });
+
   it('keeps blank lines as <p><br></p>', async () => {
     await reset('html', '<p>One</p>');
     await placeCaretAtEnd('html');

@@ -72,6 +72,8 @@ const toContent = (value, format) =>
  * @param {number} [props.maxImageSize] Largest image in bytes; 4MB by default
  * @param {string[]} [props.imageTypes] MIME types accepted for images
  * @param {boolean} [props.resizableImages=true] Show drag handles on images; the size is saved as width and height attributes
+ * @param {boolean} [props.highlightFields=true] Show {{merge fields}} as light chips in the editor. Only on screen:
+ *   the HTML and Markdown stay plain text. Read once.
  * @param {boolean} [props.autofocus=false]
  * @param {import('@tiptap/core').AnyExtension[]} [props.extensions] Extra Tiptap extensions. Read once, when the editor is created.
  * @param {string} [props.className]
@@ -98,6 +100,7 @@ export const EmailEditor = forwardRef(
       maxImageSize = DEFAULT_MAX_IMAGE_SIZE,
       imageTypes = DEFAULT_IMAGE_TYPES,
       resizableImages = true,
+      highlightFields = true,
       autofocus = false,
       extensions,
       className = '',
@@ -186,6 +189,7 @@ export const EmailEditor = forwardRef(
       () =>
         createExtensions({
           format,
+          highlightFields,
           direction: dir,
           placeholder,
           imageTypes,

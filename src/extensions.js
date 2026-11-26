@@ -6,6 +6,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { StarterKit } from '@tiptap/starter-kit';
 
+import { FieldHighlight } from './fieldHighlight';
 import { TextDirection } from './textDirection';
 import { UploadPlaceholder } from './uploadPlaceholder';
 
@@ -15,6 +16,7 @@ import { UploadPlaceholder } from './uploadPlaceholder';
  * @param {'html' | 'markdown'} options.format
  * @param {'ltr' | 'rtl'} options.direction The editor's direction, for blocks with no letters
  * @param {string} [options.placeholder]
+ * @param {boolean} [options.highlightFields] Show {{merge fields}} as chips in the editor
  * @param {string[]} options.imageTypes MIME types accepted on paste and drop
  * @param {boolean} options.resizableImages
  * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped images; omit to ignore them
@@ -24,6 +26,7 @@ export const createExtensions = ({
   format,
   direction,
   placeholder,
+  highlightFields = true,
   imageTypes,
   resizableImages,
   onFiles,
@@ -68,6 +71,7 @@ export const createExtensions = ({
       ]
     : []),
   ...(format === 'markdown' ? [Markdown] : []),
+  ...(highlightFields ? [FieldHighlight] : []),
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
   ...extensions,
 ];
