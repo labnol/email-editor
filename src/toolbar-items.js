@@ -1,25 +1,23 @@
 // Toolbar item ids, in display order and groups.
 export const DEFAULT_TOOLBAR = [
+  ['undo', 'redo'],
   ['heading'],
   ['bold', 'italic', 'underline', 'strike'],
   ['color', 'backgroundColor'],
-  ['link', 'image'],
+  ['bulletList', 'orderedList', 'align'],
   ['blockquote', 'codeBlock'],
-  ['orderedList', 'bulletList'],
-  ['align', 'rtl'],
-  ['clear'],
-  ['undo', 'redo'],
+  ['link', 'image', 'clear'],
 ];
 
 // Markdown has no colours, underline, alignment or text direction
 export const DEFAULT_MARKDOWN_TOOLBAR = [
+  ['undo', 'redo'],
   ['heading'],
   ['bold', 'italic', 'strike'],
-  ['link', 'image'],
+  ['bulletList', 'orderedList'],
   ['blockquote', 'codeBlock'],
-  ['orderedList', 'bulletList'],
-  ['clear'],
-  ['undo', 'redo'],
+  ['link', 'image', 'clear'],
 ];
 
-export const TOOLBAR_ITEMS = [...new Set(DEFAULT_TOOLBAR.flat())];
+// 'rtl' is also offered inside the 'align' menu, so it is not in the default toolbar
+export const TOOLBAR_ITEMS = [...new Set([...DEFAULT_TOOLBAR.flat(), 'rtl'])];

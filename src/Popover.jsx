@@ -8,9 +8,11 @@ export const Popover = ({
   label,
   title,
   className = '',
+  buttonClassName = 'lee-button',
   buttonContent,
   isActive = false,
   disabled = false,
+  align = 'start',
   children,
 }) => {
   const [open, setOpen] = useState(false);
@@ -40,17 +42,17 @@ export const Popover = ({
   const close = () => setOpen(false);
 
   return (
-    <div className={`lee-popover ${className}`} ref={rootRef}>
+    <div className={`lee-popover ${className}`.trim()} ref={rootRef}>
       <button
         ref={buttonRef}
         type='button'
-        className='lee-button'
+        className={buttonClassName}
         aria-label={label}
         title={title ?? label}
         aria-haspopup='true'
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        data-active={isActive || undefined}
+        data-active={isActive || open || undefined}
         disabled={disabled}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => setOpen((value) => !value)}
@@ -58,7 +60,7 @@ export const Popover = ({
         {buttonContent}
       </button>
       {open && (
-        <div id={panelId} className='lee-panel' role='dialog' aria-label={label}>
+        <div id={panelId} className='lee-panel' data-align={align} role='dialog' aria-label={label}>
           {typeof children === 'function' ? children({ close }) : children}
         </div>
       )}

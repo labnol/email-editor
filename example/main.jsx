@@ -4,7 +4,20 @@ import { EmailEditor } from '@labnol/email-editor';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-const MARKERS = ['First Name', 'Email', 'Company'];
+const FIELDS = [
+  'First Name',
+  'Last Name',
+  'Email',
+  'Company',
+  'Job Title',
+  'Phone',
+  'City',
+  'Country',
+  'Order Number',
+  'Invoice Amount',
+  'What is your first name?',
+  'Which of our products are you most interested in, and what would you like to use it for?',
+];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -14,22 +27,6 @@ const uploadImage = async (file) => {
   if (file.name.startsWith('fail')) throw new Error('The server said no');
   return `${window.location.origin}/sample.png?name=${encodeURIComponent(file.name)}`;
 };
-
-const Markers = ({ insertMarker }) => (
-  <div style={{ display: 'flex', gap: 4 }}>
-    {MARKERS.map((name) => (
-      <button
-        key={name}
-        type='button'
-        data-marker={name}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => insertMarker(name)}
-      >
-        {name}
-      </button>
-    ))}
-  </div>
-);
 
 const Demo = ({ id, format, initial }) => {
   const [value, setValue] = useState(initial);
@@ -49,7 +46,7 @@ const Demo = ({ id, format, initial }) => {
         debounce={100}
         onUploadImage={uploadImage}
         onError={(message) => setErrors((list) => [...list, message])}
-        renderMarkers={({ insertMarker }) => <Markers insertMarker={insertMarker} />}
+        fields={FIELDS}
         placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
       />
       <p style={{ font: '12px system-ui', color: '#6b7280' }}>Source: edit and press Load to send a new value in</p>

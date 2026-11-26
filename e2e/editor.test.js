@@ -35,6 +35,13 @@ const reset = async (id, value) => {
   await section(id).getByTestId('load').click();
 };
 
+const insertField = async (id, name) => {
+  await section(id).getByRole('button', { name: 'Insert field' }).click();
+  await section(id)
+    .getByRole('option', { name: new RegExp(`^${name}`) })
+    .click();
+};
+
 const placeCaretAtEnd = async (id) => {
   await content(id).click();
   await page.keyboard.press('Control+End');
@@ -84,10 +91,44 @@ describe('HTML format', () => {
   it('inserts a merge field with spaces around it', async () => {
     await reset('html', '<p>Hi</p>');
     await placeCaretAtEnd('html');
-    await section('html').locator('[data-marker="Email"]').click();
+    await insertField('html', 'Email');
     await page.keyboard.type('there');
     const value = await waitForValue('html', (v) => v.includes('there'), 'marker');
     assert.equal(value, '<p>Hi {{Email}} there</p>');
+  });
+
+  it('finds a field by search and inserts it with Enter', async () => {
+    await reset('html', '<p>Total</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'Insert field' }).click();
+    const options = section('html').getByRole('option');
+    assert.equal(await options.count(), 12);
+    await section('html').getByLabel('Search fields').fill('inv');
+    assert.deepEqual(await options.locator('.lee-field-name').allTextContents(), ['Invoice Amount']);
+    await page.keyboard.press('Enter');
+    const value = await waitForValue('html', (v) => v.includes('Invoice'), 'search');
+    assert.equal(value, '<p>Total {{Invoice Amount}} </p>');
+    assert.equal(await section('html').getByRole('option').count(), 0);
+  });
+
+  it('inserts a long question-style field', async () => {
+    await reset('html', '<p>Name:</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'Insert field' }).click();
+    await section('html').getByLabel('Search fields').fill('first name?');
+    await page.keyboard.press('Enter');
+    const value = await waitForValue('html', (v) => v.includes('?}}'), 'long field');
+    assert.equal(value, '<p>Name: {{What is your first name?}} </p>');
+  });
+
+  it('changes the text style from the menu', async () => {
+    await reset('html', '<p>Title</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'Text style' }).click();
+    await section('html').getByRole('menuitemradio', { name: 'Heading 2' }).click();
+    const value = await waitForValue('html', (v) => v.includes('<h2'), 'heading');
+    assert.equal(value, '<h2>Title</h2>');
+    assert.equal(await section('html').getByRole('button', { name: 'Text style' }).textContent(), 'Heading 2');
   });
 
   it('keeps blank lines as <p><br></p>', async () => {
@@ -109,6 +150,7 @@ describe('HTML format', () => {
     await waitForValue('html', (v) => v.includes('color'), 'colour');
     await section('html').getByRole('button', { name: 'Alignment' }).click();
     await section('html').getByRole('button', { name: 'Align center' }).click();
+    await section('html').getByRole('button', { name: 'Alignment' }).click();
     await section('html').getByRole('button', { name: 'Right-to-left text' }).click();
     const value = await waitForValue('html', (v) => v.includes('rtl') && v.includes('center'), 'align');
     assert.match(value, /<span style="color: (#e60000|rgb\(230, 0, 0\));?">Colour me<\/span>/);
@@ -233,8 +275,8 @@ describe('Markdown format', () => {
     await page.keyboard.press('Control+B');
     await page.keyboard.type('Thanks');
     await page.keyboard.press('Control+B');
-    await section('markdown').locator('[data-marker="First Name"]').click();
-    const value = await waitForValue('markdown', (v) => v.includes('Thanks'), 'markdown');
+    await insertField('markdown', 'First Name');
+    const value = await waitForValue('markdown', (v) => v.includes('Thanks** {{'), 'markdown');
     assert.match(
       value,
       /^Dear \{\{First Name\}\},\n\nYour order is \*\*ready\*\*\.\n\n\*\*Thanks\*\* \{\{First Name\}\}\s*$/

@@ -6,7 +6,7 @@ A rich-text editor for composing email bodies in React, built on [Tiptap](https:
 npm install @labnol/email-editor
 ```
 
-React 18 or 19 is a peer dependency. Tiptap comes with the package.
+React 18 or 19 is a peer dependency. Tiptap and the [Lucide](https://lucide.dev) icons come with the package.
 
 ## Usage
 
@@ -35,7 +35,7 @@ export const Editor = ({ html, onChange }) => (
     onChange={onChange}
     onUploadImage={uploadImage}
     onError={(message) => toast.error(message)}
-    renderMarkers={({ insertMarker }) => <MarkersPopover onPick={insertMarker} />}
+    fields={['First Name', 'Email', 'Company', 'What is your first name?']}
     placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
   />
 );
@@ -43,25 +43,26 @@ export const Editor = ({ html, onChange }) => (
 
 ### Props
 
-| Prop                                                  | Default                   |                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`                                               | `''`                      | The HTML (or Markdown) to show. When it changes to something the editor did not send, the editor loads it, so an HTML source view can edit the same value.                                                                                          |
-| `onChange(value)`                                     |                           | Called with the content after the user stops typing for `debounce` ms, and right away on blur and unmount.                                                                                                                                          |
-| `format`                                              | `'html'`                  | `'html'` or `'markdown'`. Read once, when the editor is created.                                                                                                                                                                                    |
-| `debounce`                                            | `300`                     | Milliseconds.                                                                                                                                                                                                                                       |
-| `onUploadImage(file)`                                 |                           | Upload an image and resolve to its public `http(s)` URL, or to `null` when you have already told the user why it failed. If it throws, `onError` gets the message. Without it, the image button is hidden and pasted or dropped images are ignored. |
-| `onError(message)`                                    |                           | Show a message to the user. Gets the image checks and upload failures.                                                                                                                                                                              |
-| `renderMarkers({ insertMarker, insertText, editor })` |                           | Render your merge-field picker at the end of the toolbar. `insertMarker('First Name')` inserts `{{First Name}}` with spaces around it.                                                                                                              |
-| `placeholder`                                         |                           | Shown while the editor is empty.                                                                                                                                                                                                                    |
-| `editable`                                            | `true`                    |                                                                                                                                                                                                                                                     |
-| `toolbar`                                             | `DEFAULT_TOOLBAR`         | Groups of item ids: `heading`, `bold`, `italic`, `underline`, `strike`, `color`, `backgroundColor`, `link`, `image`, `blockquote`, `codeBlock`, `orderedList`, `bulletList`, `align`, `rtl`, `clear`, `undo`, `redo`.                               |
-| `colors`                                              | `DEFAULT_COLORS`          | Swatches for text and background colour.                                                                                                                                                                                                            |
-| `maxImageSize`                                        | 4 MB                      | In bytes.                                                                                                                                                                                                                                           |
-| `imageTypes`                                          | PNG, JPEG, GIF, WebP, SVG | MIME types accepted for images.                                                                                                                                                                                                                     |
-| `resizableImages`                                     | `true`                    | Drag handles on images. The size is saved as `width` and `height` attributes, which Outlook reads.                                                                                                                                                  |
-| `autofocus`                                           | `false`                   |                                                                                                                                                                                                                                                     |
-| `extensions`                                          |                           | Extra Tiptap extensions. Read once.                                                                                                                                                                                                                 |
-| `className`, `style`, `ariaLabel`                     |                           | On the outer element and the editable area.                                                                                                                                                                                                         |
+| Prop                                                  | Default                   |                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`                                               | `''`                      | The HTML (or Markdown) to show. When it changes to something the editor did not send, the editor loads it, so an HTML source view can edit the same value.                                                                                                                                     |
+| `onChange(value)`                                     |                           | Called with the content after the user stops typing for `debounce` ms, and right away on blur and unmount.                                                                                                                                                                                     |
+| `format`                                              | `'html'`                  | `'html'` or `'markdown'`. Read once, when the editor is created.                                                                                                                                                                                                                               |
+| `debounce`                                            | `300`                     | Milliseconds.                                                                                                                                                                                                                                                                                  |
+| `onUploadImage(file)`                                 |                           | Upload an image and resolve to its public `http(s)` URL, or to `null` when you have already told the user why it failed. If it throws, `onError` gets the message. Without it, the image button is hidden and pasted or dropped images are ignored.                                            |
+| `onError(message)`                                    |                           | Show a message to the user. Gets the image checks and upload failures.                                                                                                                                                                                                                         |
+| `fields`                                              |                           | Merge fields for the built-in **Insert field** menu: strings, or `{ label, value }` when the inserted name differs from the label. One toolbar button however many there are; past six it adds a search box, and long names wrap to two lines.                                                 |
+| `renderMarkers({ insertMarker, insertText, editor })` |                           | Render your own merge-field picker at the end of the toolbar instead of the built-in menu. `insertMarker('First Name')` inserts `{{First Name}}` with spaces around it.                                                                                                                        |
+| `placeholder`                                         |                           | Shown while the editor is empty.                                                                                                                                                                                                                                                               |
+| `editable`                                            | `true`                    |                                                                                                                                                                                                                                                                                                |
+| `toolbar`                                             | `DEFAULT_TOOLBAR`         | Groups of item ids: `undo`, `redo`, `heading`, `bold`, `italic`, `underline`, `strike`, `color`, `backgroundColor`, `bulletList`, `orderedList`, `align`, `rtl`, `blockquote`, `codeBlock`, `link`, `image`, `clear`. Right-to-left sits inside the `align` menu unless you list `rtl` itself. |
+| `colors`                                              | `DEFAULT_COLORS`          | Swatches for text and background colour.                                                                                                                                                                                                                                                       |
+| `maxImageSize`                                        | 4 MB                      | In bytes.                                                                                                                                                                                                                                                                                      |
+| `imageTypes`                                          | PNG, JPEG, GIF, WebP, SVG | MIME types accepted for images.                                                                                                                                                                                                                                                                |
+| `resizableImages`                                     | `true`                    | Drag handles on images. The size is saved as `width` and `height` attributes, which Outlook reads.                                                                                                                                                                                             |
+| `autofocus`                                           | `false`                   |                                                                                                                                                                                                                                                                                                |
+| `extensions`                                          |                           | Extra Tiptap extensions. Read once.                                                                                                                                                                                                                                                            |
+| `className`, `style`, `ariaLabel`                     |                           | On the outer element and the editable area.                                                                                                                                                                                                                                                    |
 
 ### Ref
 
@@ -100,15 +101,20 @@ The editor keeps only what its toolbar can make. When it loads stored HTML, it d
 
 ## Theming
 
-The stylesheet is plain CSS, not in a cascade layer, so it wins over Tailwind's preflight. Every class starts with `lee-`. Override the custom properties on `.lee-editor`:
+The stylesheet is plain CSS, not in a cascade layer, so it wins over Tailwind's preflight. Every class starts with `lee-`. The toolbar adapts to the editor's own width with container queries: below 880px the **Insert field** button shows only its icon, and below 560px the group dividers go as the toolbar wraps.
+
+Override the custom properties on `.lee-editor`:
 
 ```css
 .lee-editor {
-  --lee-border: #d1d5db;
-  --lee-focus: #3b82f6;
-  --lee-font-size: 14px;
-  --lee-min-height: 12rem;
-  --lee-max-height: 24rem; /* the content scrolls past this */
+  --lee-border: #e2e8f0;
+  --lee-focus: #6366f1; /* focus ring, primary button */
+  --lee-active: #eef2ff; /* pressed toolbar button */
+  --lee-active-text: #4338ca;
+  --lee-radius: 10px;
+  --lee-font-size: 15px;
+  --lee-min-height: 14rem;
+  --lee-max-height: 28rem; /* the content scrolls past this */
 }
 ```
 

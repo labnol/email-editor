@@ -3,6 +3,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 
 import { DEFAULT_COLORS } from './colors';
 import { createExtensions } from './extensions';
+import { FieldsMenu } from './FieldsMenu';
 import { markerText, normalizeInput, normalizeOutput } from './html';
 import { DEFAULT_IMAGE_TYPES, DEFAULT_MAX_IMAGE_SIZE, isHttpUrl, validateImage } from './image';
 import { Toolbar } from './Toolbar';
@@ -55,8 +56,10 @@ const toContent = (value, format) =>
  *   http(s) URL. Resolve to null when you have already told the user why it failed. Without it the image button is hidden
  *   and pasted or dropped images are ignored.
  * @param {(message: string) => void} [props.onError] Show a message to the user, for example with a toast
+ * @param {Array<string | { label: string, value?: string }>} [props.fields] Merge fields for the built-in "Insert field"
+ *   menu, such as column names. One toolbar button however many there are; a search box appears past six.
  * @param {(api: { insertMarker: (name: string) => void, insertText: (text: string) => void, editor: import('@tiptap/core').Editor }) => import('react').ReactNode} [props.renderMarkers]
- *   Render a merge-field picker at the end of the toolbar
+ *   Render your own merge-field picker at the end of the toolbar instead of the built-in menu
  * @param {string} [props.placeholder]
  * @param {boolean} [props.editable=true]
  * @param {string[][]} [props.toolbar] Groups of toolbar item ids; see DEFAULT_TOOLBAR and DEFAULT_MARKDOWN_TOOLBAR
@@ -79,6 +82,7 @@ export const EmailEditor = forwardRef(
       debounce = 300,
       onUploadImage,
       onError,
+      fields,
       renderMarkers,
       placeholder,
       editable = true,
@@ -224,6 +228,8 @@ export const EmailEditor = forwardRef(
       (text) => {
         if (!editor || !text) return;
         editor.chain().focus().insertContent(spaced(editor, text)).run();
+        // focus() above waits a frame; a picker with its own input (the field search) needs the editor back now
+        editor.view.focus();
       },
       [editor]
     );
@@ -256,6 +262,10 @@ export const EmailEditor = forwardRef(
 
     if (!editor) return null;
 
+    let toolbarEnd = null;
+    if (renderMarkers) toolbarEnd = renderMarkers({ insertMarker, insertText, editor });
+    else if (fields?.length) toolbarEnd = <FieldsMenu fields={fields} onInsert={insertMarker} disabled={!editable} />;
+
     return (
       <div className={`lee-editor ${className}`.trim()} style={style} data-disabled={!editable || undefined}>
         <Toolbar
@@ -265,7 +275,7 @@ export const EmailEditor = forwardRef(
           canUploadImages={Boolean(onUploadImage)}
           uploading={uploading > 0}
           onPickImage={pickImage}
-          end={renderMarkers ? renderMarkers({ insertMarker, insertText, editor }) : null}
+          end={toolbarEnd}
         />
         {onUploadImage && (
           <input

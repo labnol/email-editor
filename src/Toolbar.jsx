@@ -7,28 +7,32 @@ import {
   AlignLeftIcon,
   AlignRightIcon,
   BackgroundColorIcon,
+  Bold,
   BulletListIcon,
   ChevronIcon,
   ClearIcon,
   CodeBlockIcon,
   ImageIcon,
+  Italic,
   LinkIcon,
   OrderedListIcon,
   QuoteIcon,
   RedoIcon,
   RtlIcon,
   SpinnerIcon,
+  Strike,
   TextColorIcon,
+  Underline,
   UndoIcon,
 } from './icons';
 import { Popover } from './Popover';
 
 const HEADINGS = [
-  { value: '0', label: 'Normal' },
-  { value: '1', label: 'Heading 1' },
-  { value: '2', label: 'Heading 2' },
-  { value: '3', label: 'Heading 3' },
-  { value: '4', label: 'Heading 4' },
+  { level: 0, label: 'Normal text' },
+  { level: 1, label: 'Heading 1' },
+  { level: 2, label: 'Heading 2' },
+  { level: 3, label: 'Heading 3' },
+  { level: 4, label: 'Heading 4' },
 ];
 
 const ALIGNMENTS = [
@@ -45,7 +49,7 @@ const selectEditorState = ({ editor }) => {
   const textStyle = editor.getAttributes('textStyle');
   return {
     editable: editor.isEditable,
-    heading: String(level),
+    heading: level,
     bold: editor.isActive('bold'),
     italic: editor.isActive('italic'),
     underline: editor.isActive('underline'),
@@ -84,8 +88,9 @@ const Button = ({ label, shortcut, isActive, disabled, onClick, children }) => (
 
 const ColorPanel = ({ colors, value, onPick, onClear, clearLabel }) => (
   <div className='lee-colors'>
-    <button type='button' className='lee-color-clear' onClick={onClear}>
-      {clearLabel}
+    <button type='button' className='lee-menu-item lee-color-default' onClick={onClear}>
+      <span className='lee-swatch lee-swatch-none' aria-hidden='true' />
+      <span>{clearLabel}</span>
     </button>
     <div className='lee-swatches'>
       {colors.map((color) => (
@@ -168,28 +173,46 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
 
   const render = (id) => {
     switch (id) {
-      case 'heading':
+      case 'heading': {
+        const current = HEADINGS.find(({ level }) => level === state.heading) ?? HEADINGS[0];
         return (
-          <select
+          <Popover
             key={id}
-            className='lee-select'
-            aria-label='Text style'
-            title='Text style'
+            label='Text style'
             disabled={disabled}
-            value={state.heading}
-            onChange={(event) => {
-              const level = Number(event.target.value);
-              const chain = editor.chain().focus();
-              (level ? chain.setHeading({ level }) : chain.setParagraph()).run();
-            }}
+            buttonClassName='lee-button lee-button-text lee-heading-button'
+            buttonContent={
+              <>
+                <span>{current.label}</span>
+                <ChevronIcon />
+              </>
+            }
           >
-            {HEADINGS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            {({ close }) => (
+              <div className='lee-menu-list' role='menu'>
+                {HEADINGS.map(({ level, label }) => (
+                  <button
+                    key={level}
+                    type='button'
+                    role='menuitemradio'
+                    aria-checked={level === state.heading}
+                    className='lee-menu-item'
+                    data-active={level === state.heading || undefined}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      const chain = editor.chain().focus();
+                      (level ? chain.setHeading({ level }) : chain.setParagraph()).run();
+                      close();
+                    }}
+                  >
+                    <span className={`lee-heading-preview lee-h${level}`}>{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Popover>
         );
+      }
       case 'bold':
         return (
           <Button
@@ -200,7 +223,7 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             disabled={disabled}
             onClick={run((c) => c.toggleBold())}
           >
-            <span className='lee-glyph lee-bold'>B</span>
+            <Bold />
           </Button>
         );
       case 'italic':
@@ -213,7 +236,7 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             disabled={disabled}
             onClick={run((c) => c.toggleItalic())}
           >
-            <span className='lee-glyph lee-italic'>I</span>
+            <Italic />
           </Button>
         );
       case 'underline':
@@ -226,7 +249,7 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             disabled={disabled}
             onClick={run((c) => c.toggleUnderline())}
           >
-            <span className='lee-glyph lee-underline'>U</span>
+            <Underline />
           </Button>
         );
       case 'strike':
@@ -238,7 +261,7 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             disabled={disabled}
             onClick={run((c) => c.toggleStrike())}
           >
-            <span className='lee-glyph lee-strike'>S</span>
+            <Strike />
           </Button>
         );
       case 'color':
@@ -312,13 +335,7 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             disabled={disabled}
             onClick={onPickImage}
           >
-            {uploading ? (
-              <span className='lee-spin'>
-                <SpinnerIcon />
-              </span>
-            ) : (
-              <ImageIcon />
-            )}
+            {uploading ? <SpinnerIcon /> : <ImageIcon />}
           </Button>
         );
       case 'blockquote':
@@ -376,12 +393,11 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
             key={id}
             label='Alignment'
             disabled={disabled}
+            buttonClassName='lee-button lee-button-text'
             buttonContent={
               <>
                 <Icon />
-                <span className='lee-chevron'>
-                  <ChevronIcon />
-                </span>
+                <ChevronIcon />
               </>
             }
           >
@@ -401,6 +417,22 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
                     <ItemIcon />
                   </Button>
                 ))}
+                {!items.flat().includes('rtl') && (
+                  <>
+                    <span className='lee-divider' aria-hidden='true' />
+                    <Button
+                      label='Right-to-left text'
+                      isActive={state.rtl}
+                      onClick={() => {
+                        const chain = editor.chain().focus();
+                        (state.rtl ? chain.unsetTextDirection() : chain.setTextDirection('rtl')).run();
+                        close();
+                      }}
+                    >
+                      <RtlIcon />
+                    </Button>
+                  </>
+                )}
               </div>
             )}
           </Popover>
@@ -460,14 +492,15 @@ export const Toolbar = ({ editor, items, colors, canUploadImages, uploading, onP
 
   return (
     <div className='lee-toolbar' role='toolbar' aria-label='Formatting'>
-      {items.map((group) => {
-        const buttons = group.map(render).filter(Boolean);
-        return buttons.length ? (
-          <div key={group.join('-')} className='lee-group'>
+      {items
+        .map((group) => ({ key: group.join('-'), buttons: group.map(render).filter(Boolean) }))
+        .filter(({ buttons }) => buttons.length)
+        .map(({ key, buttons }, index) => (
+          <div key={key} className='lee-group'>
+            {index > 0 && <span className='lee-divider' aria-hidden='true' />}
             {buttons}
           </div>
-        ) : null;
-      })}
+        ))}
       {end && <div className='lee-toolbar-end'>{end}</div>}
     </div>
   );
