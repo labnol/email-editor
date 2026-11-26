@@ -96,10 +96,11 @@ const uploadImage = async (file) => {
     headers: { Authorization: `Bearer ${await getIdToken()}`, 'Content-Type': file.type },
     body: file,
   });
-  const { url, error } = await response.json().catch(() => ({}));
+  const { url, width, height, error } = await response.json().catch(() => ({}));
   // The editor shows "Sorry the file could not be uploaded! <message>" through onError
   if (!response.ok || !url) throw new Error(error ?? `Upload failed (${response.status})`);
-  return url;
+  // With the stored size, the editor writes width and height attributes, at most 600 wide, which Outlook needs
+  return { url, width, height };
 };
 
 // Match the server's limit, so a file that is too big is caught before it uploads

@@ -25,7 +25,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const uploadImage = async (file) => {
   await sleep(file.name.startsWith('slow') ? 1500 : 150);
   if (file.name.startsWith('fail')) throw new Error('The server said no');
-  return `${window.location.origin}/sample.png?name=${encodeURIComponent(file.name)}`;
+  const url = `${window.location.origin}/sample.png?name=${encodeURIComponent(file.name)}`;
+  // A server that resizes can report the stored size, which the editor writes as width and height
+  if (file.name.startsWith('wide')) return { url, width: 1200, height: 400 };
+  return url;
 };
 
 const Demo = ({ id, format, dir, title, fields = FIELDS, initial, upload = uploadImage }) => {

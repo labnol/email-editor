@@ -303,6 +303,17 @@ describe('HTML format', () => {
     assert.match(value, /alt=""/);
   });
 
+  it('writes the size the server reports, scaled to fit an email', async () => {
+    await reset('html', '<p>Banner:</p>');
+    await placeCaretAtEnd('html');
+    await section('html')
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: PNG });
+    const value = await waitForValue('html', (v) => v.includes('name=wide.png'), 'sized upload');
+    assert.match(value, /<img[^>]*width="600"/);
+    assert.match(value, /<img[^>]*height="200"/);
+  });
+
   it('shows a placeholder where the image will go while it uploads', async () => {
     await reset('html', '<p>Before</p><p>After</p>');
     await caretAtEndOf(content('html').locator('p').first());

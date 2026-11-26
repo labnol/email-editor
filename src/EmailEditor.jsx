@@ -9,7 +9,7 @@ import {
   DEFAULT_IMAGE_TYPES,
   DEFAULT_MAX_IMAGE_SIZE,
   isDataImage,
-  isHttpUrl,
+  readUpload,
   validateImage,
 } from './image';
 import { Toolbar } from './Toolbar';
@@ -70,8 +70,9 @@ const toContent = (value, format, keepDataImages) => {
  * @param {string} [props.value] The HTML or Markdown to show. When it changes to something the editor did not send, the editor loads it.
  * @param {(value: string) => void} [props.onChange] Called with email-safe HTML (or Markdown) after the user stops typing for 300ms,
  *   and right away when the editor loses focus or unmounts
- * @param {(file: File) => Promise<string | null | undefined>} [props.onUploadImage] Upload an image and resolve to its public
- *   http(s) URL. Resolve to null when you have already told the user why it failed. Without it the image button is hidden
+ * @param {(file: File) => Promise<string | { url: string, width?: number, height?: number } | null | undefined>} [props.onUploadImage]
+ *   Upload an image and resolve to its public http(s) URL, or to `{ url, width, height }` with the stored image's size,
+ *   which becomes its width and height attributes (at most 600 wide). Resolve to null when you have already told the user why it failed. Without it the image button is hidden
  *   and pasted or dropped images are ignored. Base64 images in pasted HTML are uploaded too, or removed without it.
  * @param {(message: string) => void} [props.onError] Show a message to the user, for example with a toast
  * @param {Array<string | { label: string, value?: string }>} [props.fields] Merge fields for the built-in "Insert field"
@@ -141,20 +142,20 @@ export const EmailEditor = forwardRef(
             const file = await getFile();
             const problem =
               file && validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
-            const url = file && !problem ? await upload(file) : null;
+            const uploaded = file && !problem ? readUpload(await upload(file)) : null;
             const { current } = editorRef;
             if (!current || current.isDestroyed) continue;
             const where = findPlaceholder(current, id);
             removePlaceholder(current, id);
             if (!file) notCopied += 1;
             if (problem) report(problem);
-            if (!url) continue;
-            if (!isHttpUrl(url)) {
+            if (uploaded === null) continue;
+            if (!uploaded) {
               report('Sorry the file could not be uploaded!');
               continue;
             }
             // Alt text starts empty, not the file name, which means nothing to a reader
-            const image = { type: 'image', attrs: { src: url.trim(), alt: '' } };
+            const image = { type: 'image', attrs: { ...uploaded, alt: '' } };
             current.commands.insertContentAt(where ?? current.state.selection.from, image, { updateSelection: false });
           } catch (error) {
             const { current } = editorRef;
@@ -226,18 +227,20 @@ export const EmailEditor = forwardRef(
         }
         setUploading((count) => count + 1);
         try {
-          const url = await upload(file);
+          const uploaded = readUpload(await upload(file));
           const { current } = editorRef;
           if (!current || current.isDestroyed) return;
-          if (!url) continue;
-          if (!isHttpUrl(url)) {
+          if (uploaded === null) continue;
+          if (!uploaded) {
             report('Sorry the file could not be uploaded!');
             continue;
           }
           const { tr } = current.state;
           current.state.doc.descendants((node, pos) => {
             if (node.type.name === 'image' && node.attrs.src === src) {
-              tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: url.trim() });
+              // A size the stored HTML already had, or the user set, stays
+              const size = node.attrs.width ? {} : { width: uploaded.width ?? null, height: uploaded.height ?? null };
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...size, src: uploaded.src });
             }
           });
           // Not an undo step: undoing it would bring the base64 image back

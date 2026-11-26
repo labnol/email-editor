@@ -68,3 +68,29 @@ export const dataImageToFile = (url) => {
     return null;
   }
 };
+
+// The width most email layouts and Gmail's reading pane give a message. An image's width attribute is capped at it,
+// because Outlook on Windows ignores max-width and shows an image at its width attribute or its full size.
+export const EMAIL_WIDTH = 600;
+
+/**
+ * Read what onUploadImage resolved to: a URL, or `{ url, width, height }` with the stored image's size in pixels.
+ * The size becomes the image's width and height attributes, scaled to fit EMAIL_WIDTH.
+ * @param {unknown} result
+ * @returns {{ src: string, width?: number, height?: number } | null | false} null for nothing (the uploader
+ *   already told the user), false for something that is not an http(s) URL
+ */
+export const readUpload = (result) => {
+  if (result === null || result === undefined || result === '') return null;
+  const url = typeof result === 'string' ? result : result?.url;
+  if (!isHttpUrl(url)) return false;
+  const image = { src: url.trim() };
+  const width = Number(result?.width);
+  const height = Number(result?.height);
+  if (Number.isFinite(width) && width > 0) {
+    const scale = Math.min(1, EMAIL_WIDTH / width);
+    image.width = Math.round(width * scale);
+    if (Number.isFinite(height) && height > 0) image.height = Math.max(1, Math.round(height * scale));
+  }
+  return image;
+};

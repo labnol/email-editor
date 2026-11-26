@@ -29,6 +29,12 @@ These exports are removed with them: `DEFAULT_TOOLBAR`, `DEFAULT_MARKDOWN_TOOLBA
 - New helpers: `isDataImage(url)`, `dataImageToFile(url)`, `hasDataImage(value)` and `removeDataImages(value, format)`.
 - `@tiptap/extension-file-handler` is no longer a dependency.
 
+### Image sizes
+
+- `onUploadImage` can resolve to `{ url, width, height }` instead of a URL. The editor writes the size as `width` and `height` attributes, scaled down to at most 600 pixels wide (`EMAIL_WIDTH`), because Outlook on Windows ignores `max-width`. A size the user sets with the handles still wins.
+- New helper: `readUpload(result)`.
+- `upload-server/` is a sample Cloud Run service that stores uploads in Cloud Storage, scales wide images down to 1200 pixels and reports their size.
+
 ## 1.2.0
 
 ### Merge fields are formatted as a whole

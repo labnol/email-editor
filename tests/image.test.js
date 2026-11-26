@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { dataImageToFile, isDataImage, isHttpUrl, validateImage } from '../src/image.js';
+import { dataImageToFile, isDataImage, isHttpUrl, readUpload, validateImage } from '../src/image.js';
 
 describe('validateImage', () => {
   it('accepts an image within the limit', () => {
@@ -90,5 +90,35 @@ describe('dataImageToFile', () => {
     assert.equal(dataImageToFile('data:image/jpeg;base64,/9j/').name, 'image.jpg');
     assert.equal(dataImageToFile('https://example.com/a.png'), null);
     assert.equal(dataImageToFile('data:image/png;base64,***'), null);
+  });
+});
+
+describe('readUpload', () => {
+  it('takes a URL', () => {
+    assert.deepEqual(readUpload(' https://a.com/b.png '), { src: 'https://a.com/b.png' });
+  });
+
+  it('takes the stored size and scales it to fit an email', () => {
+    assert.deepEqual(readUpload({ url: 'https://a.com/b.png', width: 1200, height: 400 }), {
+      src: 'https://a.com/b.png',
+      width: 600,
+      height: 200,
+    });
+    assert.deepEqual(readUpload({ url: 'https://a.com/b.png', width: 300, height: 150 }), {
+      src: 'https://a.com/b.png',
+      width: 300,
+      height: 150,
+    });
+  });
+
+  it('ignores a size that is not a number', () => {
+    assert.deepEqual(readUpload({ url: 'https://a.com/b.png', width: 'wide' }), { src: 'https://a.com/b.png' });
+  });
+
+  it('tells nothing from a bad URL', () => {
+    assert.equal(readUpload(null), null);
+    assert.equal(readUpload(''), null);
+    assert.equal(readUpload('data:image/png;base64,AAAA'), false);
+    assert.equal(readUpload({ width: 100 }), false);
   });
 });
