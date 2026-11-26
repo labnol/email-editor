@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { isEmptyHtml, markerText, normalizeInput, normalizeOutput } from '../src/html.js';
+import {
+  hasDataImage,
+  isEmptyHtml,
+  markerText,
+  normalizeInput,
+  normalizeOutput,
+  removeDataImages,
+} from '../src/html.js';
 
 describe('normalizeInput', () => {
   it('returns an empty string for empty values', () => {
@@ -21,13 +28,6 @@ describe('normalizeInput', () => {
 
   it('does not touch angle brackets that wrap real tags', () => {
     assert.equal(normalizeInput('<<b>bold</b>>'), '<<b>bold</b>>');
-  });
-
-  it('removes base64 images from stored HTML', () => {
-    assert.equal(
-      normalizeInput('<p>Logo <img alt="x" src="data:image/png;base64,AAAA"> and <img src="https://a.com/b.png"></p>'),
-      '<p>Logo  and <img src="https://a.com/b.png"></p>'
-    );
   });
 });
 
@@ -122,5 +122,18 @@ describe('markerText', () => {
   it('returns an empty string for an empty name', () => {
     assert.equal(markerText(''), '');
     assert.equal(markerText(null), '');
+  });
+});
+
+describe('removeDataImages', () => {
+  it('removes base64 images from HTML and keeps linked ones', () => {
+    const html = '<p>Logo <img alt="x" src="data:image/png;base64,AAAA"> and <img src="https://a.com/b.png"></p>';
+    assert.equal(hasDataImage(html), true);
+    assert.equal(removeDataImages(html), '<p>Logo  and <img src="https://a.com/b.png"></p>');
+  });
+
+  it('removes them from Markdown', () => {
+    assert.equal(removeDataImages('Hi ![chart](data:image/png;base64,AAAA) there', 'markdown'), 'Hi  there');
+    assert.equal(hasDataImage('![a](https://a.com/b.png)'), false);
   });
 });

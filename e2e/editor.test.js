@@ -476,11 +476,15 @@ describe('HTML format', () => {
     assert.deepEqual((await errorsOf('html')).slice(before), [NOT_COPIED]);
   });
 
-  it('drops base64 images in stored HTML', async () => {
-    await reset('html', '<p>Inline <img src="data:image/png;base64,AAAA"> image</p>');
+  it('uploads base64 images in stored HTML once the user edits', async () => {
+    const data = `data:image/png;base64,${PNG.toString('base64')}`;
+    await reset('html', `<p>Old email <img src="${data}"> image</p>`);
+    await page.waitForTimeout(500);
+    assert.match(await content('html').innerHTML(), /src="data:image\/png/);
+    assert.match(await valueOf('html'), /data:image\/png/);
     await placeCaretAtEnd('html');
     await page.keyboard.type('!');
-    const value = await waitForValue('html', (v) => v.includes('!'), 'base64');
+    const value = await waitForValue('html', (v) => v.includes('name=image.png') && v.includes('!'), 'stored base64');
     assert.doesNotMatch(value, /data:image/);
   });
 
@@ -795,5 +799,14 @@ describe('Without image uploads', () => {
     assert.doesNotMatch(await valueOf('plain'), /<img/);
     assert.ok(value);
     assert.deepEqual(await errorsOf('plain'), []);
+  });
+
+  it('removes base64 images from stored HTML', async () => {
+    const data = `data:image/png;base64,${PNG.toString('base64')}`;
+    await reset('plain', `<p>Old <img src="${data}"> email</p>`);
+    await placeCaretAtEnd('plain');
+    await page.keyboard.type('!');
+    const value = await waitForValue('plain', (v) => v.includes('!'), 'plain stored base64');
+    assert.doesNotMatch(value, /<img/);
   });
 });

@@ -3,7 +3,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 
 import { createExtensions } from './extensions';
 import { FieldsMenu } from './FieldsMenu';
-import { markerText, normalizeInput, normalizeOutput } from './html';
+import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from './html';
 import {
   dataImageToFile,
   DEFAULT_IMAGE_TYPES,
@@ -50,11 +50,14 @@ const read = (editor, format) => {
  * Content and options for loading a stored value into the editor.
  * @param {string} value
  * @param {'html' | 'markdown'} format
+ * @param {boolean} keepDataImages Keep base64 images, to upload them once the user edits. Without uploads they are removed.
  */
-const toContent = (value, format) =>
-  format === 'markdown'
-    ? [String(value ?? '').replace(/!\[[^\]]*\]\(\s*<?data:[^)]*\)/gi, ''), { contentType: 'markdown' }]
-    : [normalizeInput(value), { contentType: 'html' }];
+const toContent = (value, format, keepDataImages) => {
+  const stored = keepDataImages ? String(value ?? '') : removeDataImages(value, format);
+  return format === 'markdown'
+    ? [stored, { contentType: 'markdown' }]
+    : [normalizeInput(stored), { contentType: 'html' }];
+};
 
 /**
  * A rich-text editor for email bodies, stored as HTML or Markdown.
@@ -203,6 +206,53 @@ export const EmailEditor = forwardRef(
       [runUploads]
     );
 
+    // Base64 images in stored content stay on screen and are uploaded once the user edits, so opening an email
+    // never uploads anything. If an upload fails, the image stays as it was.
+    const uploadStored = useCallback(async () => {
+      const editor = editorRef.current;
+      const upload = props.current.onUploadImage;
+      if (!upload || !editor || editor.isDestroyed) return;
+      const sources = new Set();
+      editor.state.doc.descendants((node) => {
+        if (node.type.name === 'image' && isDataImage(node.attrs.src)) sources.add(node.attrs.src);
+      });
+      for (const src of sources) {
+        const file = dataImageToFile(src);
+        if (!file) continue;
+        const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
+        if (problem) {
+          report(problem);
+          continue;
+        }
+        setUploading((count) => count + 1);
+        try {
+          const url = await upload(file);
+          const { current } = editorRef;
+          if (!current || current.isDestroyed) return;
+          if (!url) continue;
+          if (!isHttpUrl(url)) {
+            report('Sorry the file could not be uploaded!');
+            continue;
+          }
+          const { tr } = current.state;
+          current.state.doc.descendants((node, pos) => {
+            if (node.type.name === 'image' && node.attrs.src === src) {
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: url.trim() });
+            }
+          });
+          // Not an undo step: undoing it would bring the base64 image back
+          current.view.dispatch(tr.setMeta('addToHistory', false));
+        } catch (error) {
+          report(`Sorry the file could not be uploaded! ${error?.message ?? ''}`.trim());
+        } finally {
+          setUploading((count) => count - 1);
+        }
+      }
+    }, [report]);
+
+    // True while stored content has base64 images that wait for the user's first edit
+    const storedImagesRef = useRef(null);
+
     const allExtensions = useMemo(
       () =>
         createExtensions({
@@ -217,7 +267,9 @@ export const EmailEditor = forwardRef(
       []
     );
 
-    const [initialContent, { contentType }] = toContent(value, format);
+    const [initialContent, { contentType }] = toContent(value, format, Boolean(onUploadImage));
+    if (storedImagesRef.current === null)
+      storedImagesRef.current = Boolean(onUploadImage) && hasDataImage(initialContent);
 
     const editor = useEditor({
       extensions: allExtensions,
@@ -230,6 +282,10 @@ export const EmailEditor = forwardRef(
         attributes: { class: 'lee-content', 'aria-label': ariaLabel, 'aria-multiline': 'true', role: 'textbox' },
       },
       onUpdate: ({ editor: current }) => {
+        if (storedImagesRef.current) {
+          storedImagesRef.current = false;
+          uploadStored();
+        }
         const next = read(current, format);
         lastSentRef.current = next;
         pendingRef.current = next;
@@ -253,8 +309,10 @@ export const EmailEditor = forwardRef(
       if (format === 'html' && read(editor, format) === normalizeOutput(next)) return;
       clearTimeout(timerRef.current);
       pendingRef.current = null;
-      const [content, options] = toContent(next, format);
+      const uploads = Boolean(props.current.onUploadImage);
+      const [content, options] = toContent(next, format, uploads);
       editor.commands.setContent(content, { ...options, emitUpdate: false });
+      storedImagesRef.current = uploads && hasDataImage(content);
     }, [editor, value, format]);
 
     useEffect(() => {

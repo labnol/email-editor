@@ -8,17 +8,14 @@
 // <<First Name>> would be parsed as an unknown <First Name> tag and dropped, so pass angle markers as text
 const ANGLE_MARKER = /<<([^<>]+)>>/g;
 
-// Email clients block data: images. The editor takes them in only when pasted, to upload them.
-const DATA_IMAGE = /<img\b[^>]*\ssrc\s*=\s*["']?\s*data:[^>]*>/gi;
-
 /**
- * Prepare stored HTML for the editor. Removes data: images, which email clients block.
+ * Prepare stored HTML for the editor.
  * @param {string | null | undefined} html
  * @returns {string}
  */
 export const normalizeInput = (html) => {
   if (!html) return '';
-  return String(html).replace(DATA_IMAGE, '').replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;');
+  return String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;');
 };
 
 /**
@@ -94,3 +91,17 @@ export const markerText = (marker) => {
     .trim();
   return name ? `{{${name}}}` : '';
 };
+
+const DATA_IMAGE_HTML = /<img\b[^>]*\ssrc\s*=\s*["']?\s*data:[^>]*>/gi;
+const DATA_IMAGE_MARKDOWN = /!\[[^\]]*\]\(\s*<?data:[^)]*\)/gi;
+
+/**
+ * Remove base64 data: images, which email clients block, from stored HTML or Markdown.
+ * @param {string} value
+ * @param {'html' | 'markdown'} [format='html']
+ */
+export const removeDataImages = (value, format = 'html') =>
+  String(value ?? '').replace(format === 'markdown' ? DATA_IMAGE_MARKDOWN : DATA_IMAGE_HTML, '');
+
+/** True when stored HTML or Markdown may hold a base64 image. */
+export const hasDataImage = (value) => /data:image\//i.test(String(value ?? ''));

@@ -96,11 +96,12 @@ Tooltip colours: `--lee-tooltip-bg` and `--lee-tooltip-text`.
 - **Base64 images inside pasted content**, which some apps put on the clipboard, are uploaded through `onUploadImage`, because email clients block `data:` images.
 - **Images from files on the computer** (`file:` paths, which Word and other desktop apps paste) are removed, since no one else can open them. `onError` gets one message: "Some pasted images could not be copied. Save them to your computer and add them with the image button."
 - **Text with a picture of itself.** Word and Excel put both on the clipboard; the editor pastes the text.
-- **Without `onUploadImage`**, pasted and dropped files are ignored and base64 images in pasted content are removed.
+- **Base64 images in stored content**, such as emails written in an editor that saved pasted images inline, stay on screen when the content loads and are uploaded the first time the user edits, so opening an email never uploads anything. Each `src` is then replaced with the uploaded URL, and the next `onChange` sends it. If an upload fails, the image stays as it was and `onError` gets the message.
+- **Without `onUploadImage`**, pasted and dropped files are ignored, and base64 images are removed from pasted and stored content.
 
 ### What it drops
 
-The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: tables, `<div>` layouts, `<font>` tags, classes, and `data:` images (email clients block those; pasted ones are uploaded instead). Keep a separate HTML source view for full email templates.
+The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: tables, `<div>` layouts, `<font>` tags, and classes. Base64 `data:` images are uploaded (see above), or removed when there is no `onUploadImage`. Keep a separate HTML source view for full email templates.
 
 ## Right-to-left languages
 
@@ -166,7 +167,7 @@ The colours are neutral greys with a graphite accent. Override the custom proper
 
 ## Helpers
 
-`normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)`, `dataImageToFile(url)`, `isDataImage(url)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
+`normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `hasDataImage(value)`, `removeDataImages(value, format)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)`, `dataImageToFile(url)`, `isDataImage(url)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
 
 ## Developing
 

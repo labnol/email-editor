@@ -2,7 +2,7 @@ import './style.css';
 
 export { EmailEditor } from './EmailEditor';
 export { FieldsMenu } from './FieldsMenu';
-export { isEmptyHtml, markerText, normalizeInput, normalizeOutput } from './html';
+export { hasDataImage, isEmptyHtml, markerText, normalizeInput, normalizeOutput, removeDataImages } from './html';
 export {
   dataImageToFile,
   DEFAULT_IMAGE_TYPES,
