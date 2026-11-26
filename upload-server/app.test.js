@@ -10,7 +10,6 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64'
 );
-const ORIGIN = 'https://app.example.com';
 
 // Stands in for a Cloud Storage bucket
 const saved = [];
@@ -34,7 +33,6 @@ let url;
 before(async () => {
   const app = createApp({
     bucket,
-    allowedOrigins: [ORIGIN],
     authorize: async (request) => (request.get('authorization') === 'Bearer good' ? { email: 'a@example.com' } : null),
   });
   server = app.listen(0);
@@ -47,7 +45,7 @@ after(() => server.close());
 const upload = (body, { token = 'good', type = 'image/png' } = {}) =>
   fetch(`${url}/upload`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': type, Origin: ORIGIN },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
     body,
   });
 
@@ -55,7 +53,8 @@ describe('upload server', () => {
   it('stores an image and answers its public URL', async () => {
     const response = await upload(PNG);
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
+    // Browsers can't call it: no CORS headers
+    assert.equal(response.headers.get('access-control-allow-origin'), null);
     const { url: imageUrl } = await response.json();
     assert.match(
       imageUrl,
@@ -84,23 +83,10 @@ describe('upload server', () => {
     assert.deepEqual(await response.json(), { error: 'This image could not be read. Please try another one.' });
   });
 
-  it('answers the CORS preflight for allowed origins only', async () => {
-    const preflight = (origin) =>
-      fetch(`${url}/upload`, {
-        method: 'OPTIONS',
-        headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' },
-      });
-    const allowed = await preflight(ORIGIN);
-    assert.equal(allowed.status, 204);
-    assert.match(allowed.headers.get('access-control-allow-headers'), /Authorization/);
-    const other = await preflight('https://evil.example.com');
-    assert.equal(other.headers.get('access-control-allow-origin'), null);
-  });
-
   it('refuses a caller without a valid token', async () => {
     const response = await upload(PNG, { token: 'bad' });
     assert.equal(response.status, 401);
-    assert.deepEqual(await response.json(), { error: 'Please sign in again.' });
+    assert.deepEqual(await response.json(), { error: 'The upload service refused the request.' });
   });
 
   it('checks the bytes, not the Content-Type', async () => {
@@ -135,7 +121,7 @@ describe('upload server', () => {
       'https://storage.googleapis.com/example-bucket/uploads/2025-01/00000000-0000-0000-0000-000000000000.jpg';
     const response = await fetch(`${url}/touch`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer good', 'Content-Type': 'application/json', Origin: ORIGIN },
+      headers: { Authorization: 'Bearer good', 'Content-Type': 'application/json' },
       body: JSON.stringify({
         urls: [
           ours,

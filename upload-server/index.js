@@ -1,7 +1,7 @@
 import { Storage } from '@google-cloud/storage';
 
 import { createApp } from './app.js';
-import { googleIdTokenAuth } from './auth.js';
+import { sharedSecretAuth } from './auth.js';
 
 const list = (value) =>
   (value ?? '')
@@ -10,11 +10,11 @@ const list = (value) =>
     .filter(Boolean);
 
 const { BUCKET, PUBLIC_BASE_URL, MAX_WIDTH, MAX_UPLOAD_MB, PORT = '8080' } = process.env;
-const allowedOrigins = list(process.env.ALLOWED_ORIGINS);
-const clientIds = list(process.env.OAUTH_CLIENT_IDS);
+// One secret, or several separated by commas while one replaces another. On Cloud Run it comes from Secret Manager.
+const secrets = list(process.env.UPLOAD_SECRET);
 
-if (!BUCKET || !allowedOrigins.length || !clientIds.length) {
-  console.error('Set BUCKET, ALLOWED_ORIGINS and OAUTH_CLIENT_IDS');
+if (!BUCKET || !secrets.length) {
+  console.error('Set BUCKET and UPLOAD_SECRET');
   process.exit(1);
 }
 
@@ -23,8 +23,7 @@ const bucket = new Storage().bucket(BUCKET);
 
 const app = createApp({
   bucket,
-  allowedOrigins,
-  authorize: googleIdTokenAuth(clientIds),
+  authorize: sharedSecretAuth(secrets),
   publicBaseUrl: PUBLIC_BASE_URL,
   maxWidth: MAX_WIDTH ? Number(MAX_WIDTH) : undefined,
   maxSize: MAX_UPLOAD_MB ? Number(MAX_UPLOAD_MB) * 1024 * 1024 : undefined,

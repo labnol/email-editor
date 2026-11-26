@@ -10,14 +10,13 @@ export const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 export const MAX_TOUCH = 100; // images per /touch call
 
 /**
- * The upload service. POST /upload: the editor's onUploadImage sends the file as the raw request body; the service
- * stores it and answers { url }, which the editor puts in the email. POST /touch keeps an email's images from being
- * deleted. Errors answer { error }, which onUploadImage can throw.
+ * The upload service, called by your server, not the browser. POST /upload takes an image as the raw request body,
+ * stores it and answers { url, width, height }, which the editor puts in the email. POST /touch keeps an email's
+ * images from being deleted. Errors answer { error }, with a message the editor can show the user.
  *
  * @param {object} options
  * @param {import('@google-cloud/storage').Bucket} options.bucket Where images go. Its objects must be publicly
  *   readable, because email clients load them without signing in.
- * @param {string[]} options.allowedOrigins Pages allowed to call the service from the browser
  * @param {(request: import('express').Request) => Promise<object | null>} options.authorize The caller, or null to refuse
  * @param {string} [options.prefix='uploads'] Folder in the bucket
  * @param {string} [options.publicBaseUrl] Base of the returned URLs; by default https://storage.googleapis.com/<bucket>
@@ -26,7 +25,6 @@ export const MAX_TOUCH = 100; // images per /touch call
  */
 export const createApp = ({
   bucket,
-  allowedOrigins,
   authorize,
   prefix = 'uploads',
   publicBaseUrl,
@@ -37,29 +35,15 @@ export const createApp = ({
   app.disable('x-powered-by');
   const base = (publicBaseUrl ?? `https://storage.googleapis.com/${bucket.name}`).replace(/\/+$/, '');
 
-  // CORS: the editor runs on another origin, and the Authorization header needs a preflight
-  app.use((request, response, next) => {
-    const origin = request.get('origin');
-    if (origin && allowedOrigins.includes(origin)) {
-      response.set({
-        'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Methods': 'POST',
-        'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-        'Access-Control-Max-Age': '3600',
-        Vary: 'Origin',
-      });
-    }
-    if (request.method === 'OPTIONS') return response.status(204).end();
-    return next();
-  });
+  // No CORS headers: browsers can't call the service, only your server can
 
-  const signedIn = async (request, response, next) => {
+  const allowed = async (request, response, next) => {
     try {
       request.user = await authorize(request);
     } catch {
       request.user = null;
     }
-    if (!request.user) return response.status(401).json({ error: 'Please sign in again.' });
+    if (!request.user) return response.status(401).json({ error: 'The upload service refused the request.' });
     return next();
   };
 
@@ -76,7 +60,7 @@ export const createApp = ({
   app.post(
     '/upload',
     // Check who is calling before reading the body
-    signedIn,
+    allowed,
     express.raw({ type: () => true, limit: maxSize }),
     async (request, response) => {
       const detected = detectImage(request.body);
@@ -111,7 +95,7 @@ export const createApp = ({
   // Keep images alive: call with the image URLs of an email whenever it is saved or sent. Each image's date
   // moves to now, so the bucket's lifecycle rule counts from its last use, not its upload.
   // Answers { touched } with how many were updated; other URLs, and images already deleted, are skipped.
-  app.post('/touch', signedIn, express.json({ limit: '64kb' }), async (request, response) => {
+  app.post('/touch', allowed, express.json({ limit: '64kb' }), async (request, response) => {
     const urls = Array.isArray(request.body?.urls) ? request.body.urls : [];
     const names = [...new Set(urls.map(nameOf).filter(Boolean))].slice(0, MAX_TOUCH);
     const customTime = new Date().toISOString();

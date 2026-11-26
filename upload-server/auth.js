@@ -1,29 +1,26 @@
-import { OAuth2Client } from 'google-auth-library';
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+// Comparing hashes keeps the comparison the same length, and timingSafeEqual the same speed, whatever was sent
+const digest = (value) => createHash('sha256').update(value).digest();
 
 /**
- * Checks a Google ID token, sent as "Authorization: Bearer <token>". An ID token only says who the user is; unlike an
- * access token it cannot call Gmail or any other API, so a leaked one gives nothing away.
+ * Checks a shared secret, sent as "Authorization: Bearer <secret>" by your own server (such as a Google Apps Script
+ * project), never by a browser. Several secrets can be accepted at once, so one can be replaced without downtime.
  *
- * The token's signature is checked against Google's public keys, which the library fetches and caches, so there is
- * no call to Google per upload. It must be issued to one of your OAuth client IDs, not expired, and for a verified
- * email address.
- *
- * @param {string[]} clientIds OAuth client IDs whose ID tokens are accepted
- * @param {OAuth2Client} [client] For tests
- * @returns {(request: import('express').Request) => Promise<{ email: string, id: string } | null>} The caller, or null
+ * @param {string[]} secrets The secrets accepted. Each must be at least 32 characters.
+ * @returns {(request: import('express').Request) => Promise<{ caller: 'server' } | null>} The caller, or null
  */
-export const googleIdTokenAuth =
-  (clientIds, client = new OAuth2Client()) =>
-  async (request) => {
-    const idToken = /^Bearer\s+(\S+)$/i.exec(request.get('authorization') ?? '')?.[1];
-    if (!idToken) return null;
-    try {
-      const ticket = await client.verifyIdToken({ idToken, audience: clientIds });
-      const payload = ticket.getPayload();
-      if (!payload?.email || !payload.email_verified) return null;
-      return { email: payload.email, id: payload.sub };
-    } catch {
-      // Bad signature, wrong audience, expired or not a token at all
-      return null;
-    }
+export const sharedSecretAuth = (secrets) => {
+  if (!secrets.length || secrets.some((secret) => secret.length < 32)) {
+    throw new Error('Each upload secret must be at least 32 characters');
+  }
+  const accepted = secrets.map(digest);
+  return async (request) => {
+    const sent = /^Bearer\s+(\S+)$/i.exec(request.get('authorization') ?? '')?.[1];
+    if (!sent) return null;
+    const hash = digest(sent);
+    // Every secret is compared, so the time taken doesn't reveal which one matched
+    const matches = accepted.map((secret) => timingSafeEqual(secret, hash));
+    return matches.includes(true) ? { caller: 'server' } : null;
   };
+};
