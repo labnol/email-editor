@@ -205,8 +205,8 @@ const LinkPanel = ({ editor, href, close }) => {
 };
 
 /**
- * How many labels the toolbar can show at its current width: 0 shows all, 1 hides the Insert field label,
- * 2 hides the Link and Image labels too. Measured, so it is exact whatever fonts the system uses.
+ * How many labels the toolbar can show at its current width: 0 shows all, 1 hides the Link and Image labels,
+ * 2 hides the Fields label too. Measured, so it is exact whatever fonts the system uses.
  * @param {import('react').RefObject<HTMLElement>} ref
  */
 const useCompactLevel = (ref) => {
@@ -229,12 +229,15 @@ const useCompactLevel = (ref) => {
       const otherLabels = width('.lee-button-label:not(.lee-field-label)');
       bar.dataset.compact = current;
 
+      // Link and Image lose their labels first: their icons are familiar, the field icon is not.
+      // When even icons alone need a second row, the extra row has room, so every label comes back.
       const needed = content + spacing;
       const available = bar.clientWidth;
-      let next = 2;
-      if (needed <= available) next = 0;
-      else if (needed - fieldLabel <= available) next = 1;
-      else if (needed - fieldLabel - otherLabels <= available) next = 2;
+      let next = 0;
+      if (needed > available) {
+        if (needed - otherLabels <= available) next = 1;
+        else if (needed - otherLabels - fieldLabel <= available) next = 2;
+      }
       setLevel(next);
     };
 

@@ -82,7 +82,7 @@ const FieldList = ({ fields, onPick }) => {
 /**
  * The built-in merge-field picker: one toolbar button, however many fields there are.
  */
-export const FieldsMenu = ({ fields, onInsert, disabled, label = 'Insert field' }) => {
+export const FieldsMenu = ({ fields, onInsert, disabled, label = 'Insert field', shortLabel = 'Fields' }) => {
   const list = useMemo(() => fields.map(toField).filter(({ label: name }) => name), [fields]);
   if (!list.length) return null;
   return (
@@ -94,7 +94,7 @@ export const FieldsMenu = ({ fields, onInsert, disabled, label = 'Insert field' 
       buttonContent={
         <>
           <FieldIcon />
-          <span className='lee-button-label lee-field-label'>{label}</span>
+          <span className='lee-button-label lee-field-label'>{shortLabel}</span>
           <ChevronIcon />
         </>
       }

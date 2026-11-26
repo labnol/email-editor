@@ -182,7 +182,7 @@
 
 /* Narrower editors: the toolbar measures itself and drops labels in steps; dividers go once it wraps */
 
-.lee-toolbar[data-compact='1'] .lee-field-label,
+.lee-toolbar[data-compact='1'] .lee-button-label:not(.lee-field-label),
 .lee-toolbar[data-compact='2'] .lee-button-label {
   display: none;
 }
