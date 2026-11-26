@@ -347,24 +347,83 @@
 
 /* Merge fields */
 
+.lee-panel-flush {
+  padding: 0;
+  overflow: hidden;
+}
+
 .lee-fields {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: 300px;
+  width: 280px;
   max-width: calc(100cqi - 16px);
 }
 
-.lee-fields-search {
-  flex: none;
-  height: 34px;
+.lee-fields-searchbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--lee-border);
+  color: var(--lee-muted);
+  cursor: text;
+}
+
+/* Specific enough to undo app-wide input styles such as Tailwind's forms plugin */
+.lee-editor .lee-fields-search {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lee-text);
+  font: inherit;
+  font-size: 14px;
+  appearance: none;
+}
+
+.lee-editor .lee-fields-search:focus,
+.lee-editor .lee-fields-search:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.lee-editor .lee-fields-search::placeholder {
+  color: var(--lee-muted);
+  opacity: 1;
 }
 
 .lee-fields-list {
   display: flex;
   flex-direction: column;
-  max-height: 260px;
+  gap: 1px;
+  max-height: 264px;
+  padding: 4px;
   overflow-y: auto;
+  scroll-padding: 4px;
+}
+
+.lee-fields-list:empty {
+  display: none;
+}
+
+.lee-menu-item.lee-field {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.lee-match {
+  background: none;
+  color: inherit;
+  font-weight: 600;
 }
 
 .lee-field-name {
@@ -389,7 +448,7 @@
 
 .lee-empty {
   margin: 0;
-  padding: 10px;
+  padding: 16px 12px;
   color: var(--lee-muted);
   font-size: 13px;
   text-align: center;
@@ -457,10 +516,11 @@ button.lee-color-default {
   margin: 0;
 }
 
-.lee-input {
+.lee-editor .lee-input {
   flex: 1;
   min-width: 0;
   height: 32px;
+  margin: 0;
   padding: 0 10px;
   border: 1px solid var(--lee-border-strong);
   border-radius: 6px;
@@ -470,7 +530,8 @@ button.lee-color-default {
   font-size: 14px;
 }
 
-.lee-input:focus {
+.lee-editor .lee-input:focus,
+.lee-editor .lee-input:focus-visible {
   border-color: var(--lee-focus);
   outline: none;
   box-shadow: 0 0 0 3px var(--lee-focus-ring);

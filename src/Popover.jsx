@@ -13,6 +13,7 @@ export const Popover = ({
   isActive = false,
   disabled = false,
   align = 'start',
+  panelClassName = '',
   children,
 }) => {
   const [open, setOpen] = useState(false);
@@ -60,7 +61,13 @@ export const Popover = ({
         {buttonContent}
       </button>
       {open && (
-        <div id={panelId} className='lee-panel' data-align={align} role='dialog' aria-label={label}>
+        <div
+          id={panelId}
+          className={`lee-panel ${panelClassName}`.trim()}
+          data-align={align}
+          role='dialog'
+          aria-label={label}
+        >
           {typeof children === 'function' ? children({ close }) : children}
         </div>
       )}
