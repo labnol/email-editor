@@ -200,6 +200,17 @@ describe('HTML format', () => {
     assert.doesNotMatch(value, /data:image/);
   });
 
+  it('writes list items without a <p> inside', async () => {
+    await reset('html', '<p>List</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('- one');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('two');
+    const value = await waitForValue('html', (v) => v.includes('two'), 'list');
+    assert.equal(value, '<p>List</p><ul><li>one</li><li>two</li></ul>');
+  });
+
   it('loads a value changed outside the editor', async () => {
     await reset('html', '<h2>From the HTML view</h2>');
     assert.equal(await content('html').locator('h2').textContent(), 'From the HTML view');

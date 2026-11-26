@@ -37,10 +37,28 @@ export const isEmptyHtml = (html) => {
 };
 
 /**
+ * Merge two attribute strings, joining their style attributes.
+ * @param {string} outer Attributes of the <li>, with a leading space or empty
+ * @param {string} inner Attributes of the <p>, with a leading space or empty
+ */
+const mergeAttributes = (outer, inner) => {
+  const style = (attrs) => attrs.match(/\sstyle="([^"]*)"/)?.[1] ?? '';
+  const rest = (attrs) => attrs.replace(/\sstyle="[^"]*"/, '');
+  const styles = [style(outer), style(inner)].filter(Boolean).join(' ');
+  return `${rest(outer)}${rest(inner)}${styles ? ` style="${styles}"` : ''}`;
+};
+
+// A list item's text sits in a <p>; the first one, when followed by the end of the item or a nested list
+const LIST_ITEM_PARAGRAPH = /<li([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p>(?=<\/li>|<ul|<ol)/g;
+
+/**
  * Turn the editor's HTML into email-safe HTML.
  * - Empty paragraphs and headings get a <br>, or email clients collapse them and blank lines disappear.
  * - A single &nbsp; becomes a space so lines can wrap. Runs of &nbsp; and one at the end of a block are kept,
  *   because a plain space there would collapse.
+ * - The <p> inside each list item is removed, or Gmail and other clients give every item paragraph margins.
+ *   Its alignment and direction move to the <li>.
+ * - Empty paragraphs at the end are removed, so the email does not end in blank lines.
  * - An editor with no text returns an empty string instead of "<p></p>".
  * @param {string | null | undefined} html
  * @returns {string}
@@ -49,6 +67,9 @@ export const normalizeOutput = (html) => {
   if (!html) return '';
   const output = String(html)
     .replace(/<(p|h[1-6])([^>]*)><\/\1>/g, '<$1$2><br></$1>')
+    .replace(LIST_ITEM_PARAGRAPH, (_match, li, para, text) => `<li${mergeAttributes(li, para)}>${text}`)
+    // The editor keeps an empty paragraph after a final list, quote or code block; it would be a blank line in the email
+    .replace(/(?:<p[^>]*><br><\/p>)+$/, '')
     .replace(/(?<!&nbsp;)&nbsp;(?!&nbsp;|$|<\/(?:p|h[1-6]|li|blockquote|pre)>)/g, ' ');
   return isEmptyHtml(output) ? '' : output;
 };

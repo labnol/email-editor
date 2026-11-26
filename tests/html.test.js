@@ -37,8 +37,8 @@ describe('normalizeOutput', () => {
 
   it('keeps attributes on empty paragraphs', () => {
     assert.equal(
-      normalizeOutput('<p>a</p><p style="text-align: center"></p>'),
-      '<p>a</p><p style="text-align: center"><br></p>'
+      normalizeOutput('<p>a</p><p style="text-align: center"></p><p>b</p>'),
+      '<p>a</p><p style="text-align: center"><br></p><p>b</p>'
     );
   });
 
@@ -47,6 +47,44 @@ describe('normalizeOutput', () => {
     assert.equal(normalizeOutput('<p>a&nbsp;&nbsp;b</p>'), '<p>a&nbsp;&nbsp;b</p>');
     assert.equal(normalizeOutput('<p>a&nbsp;</p>'), '<p>a&nbsp;</p>');
     assert.equal(normalizeOutput('<p>a&nbsp;<strong>b</strong></p>'), '<p>a <strong>b</strong></p>');
+  });
+
+  it('removes the paragraph inside list items', () => {
+    assert.equal(
+      normalizeOutput('<ul><li><p>One</p></li><li><p>Two</p></li></ul>'),
+      '<ul><li>One</li><li>Two</li></ul>'
+    );
+  });
+
+  it('removes it in nested lists, keeping the nested list', () => {
+    assert.equal(
+      normalizeOutput('<ol><li><p>One</p><ul><li><p>A</p></li></ul></li></ol>'),
+      '<ol><li>One<ul><li>A</li></ul></li></ol>'
+    );
+  });
+
+  it('moves the paragraph alignment and direction to the list item', () => {
+    assert.equal(
+      normalizeOutput('<ul><li><p dir="rtl" style="text-align: right;">x</p></li></ul>'),
+      '<ul><li dir="rtl" style="text-align: right;">x</li></ul>'
+    );
+  });
+
+  it('keeps an empty list item visible', () => {
+    assert.equal(normalizeOutput('<ul><li><p>a</p></li><li><p></p></li></ul>'), '<ul><li>a</li><li><br></li></ul>');
+  });
+
+  it('leaves list items with several paragraphs alone after the first', () => {
+    assert.equal(normalizeOutput('<ul><li><p>a</p><p>b</p></li></ul>'), '<ul><li><p>a</p><p>b</p></li></ul>');
+  });
+
+  it('removes empty paragraphs at the end', () => {
+    assert.equal(normalizeOutput('<ul><li><p>a</p></li></ul><p></p>'), '<ul><li>a</li></ul>');
+    assert.equal(normalizeOutput('<p>a</p><p></p><p></p>'), '<p>a</p>');
+  });
+
+  it('keeps empty paragraphs between text', () => {
+    assert.equal(normalizeOutput('<p>a</p><p></p><p>b</p>'), '<p>a</p><p><br></p><p>b</p>');
   });
 
   it('keeps an image-only body', () => {
