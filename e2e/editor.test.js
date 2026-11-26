@@ -11,6 +11,16 @@ const PNG = Buffer.from(
   'base64'
 );
 
+// Keys differ on macOS: ⌘ instead of Ctrl, and End scrolls the page instead of moving the caret
+const MAC = process.platform === 'darwin';
+const KEYS = {
+  selectAll: 'ControlOrMeta+A',
+  bold: 'ControlOrMeta+B',
+  documentEnd: MAC ? 'Meta+ArrowDown' : 'Control+End',
+  lineEnd: MAC ? 'Meta+ArrowRight' : 'End',
+  selectWordBack: MAC ? 'Alt+Shift+ArrowLeft' : 'Control+Shift+ArrowLeft',
+};
+
 let server;
 let browser;
 let page;
@@ -44,7 +54,7 @@ const insertField = async (id, name) => {
 
 const placeCaretAtEnd = async (id) => {
   await content(id).click();
-  await page.keyboard.press('Control+End');
+  await page.keyboard.press(KEYS.documentEnd);
 };
 
 before(async () => {
@@ -82,7 +92,7 @@ describe('HTML format', () => {
     await reset('html', '<p>Hello</p>');
     await placeCaretAtEnd('html');
     await page.keyboard.type(' ');
-    await page.keyboard.press('Control+B');
+    await page.keyboard.press(KEYS.bold);
     await page.keyboard.type('world');
     const value = await waitForValue('html', (v) => v.includes('<strong>'), 'bold');
     assert.equal(value, '<p>Hello <strong>world</strong></p>');
@@ -131,7 +141,7 @@ describe('HTML format', () => {
 
     await reset('html', '<p><strong><em>Loud</em></strong></p>');
     await content('html').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(KEYS.selectAll);
     await section('html').getByRole('button', { name: 'More formatting' }).click();
     await section('html').getByRole('menuitem', { name: 'Clear formatting' }).click();
     value = await waitForValue('html', (v) => !v.includes('<strong>'), 'clear');
@@ -180,7 +190,7 @@ describe('HTML format', () => {
   it('sets text colour, alignment and direction as inline HTML', async () => {
     await reset('html', '<p>Colour me</p>');
     await content('html').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(KEYS.selectAll);
     await section('html').getByRole('button', { name: 'Text color' }).click();
     await section('html').getByRole('button', { name: '#e60000' }).click();
     await waitForValue('html', (v) => v.includes('color'), 'colour');
@@ -197,7 +207,7 @@ describe('HTML format', () => {
   it('adds a link to the selected text', async () => {
     await reset('html', '<p>Visit us</p>');
     await placeCaretAtEnd('html');
-    await page.keyboard.press('Control+Shift+ArrowLeft');
+    await page.keyboard.press(KEYS.selectWordBack);
     await section('html').getByRole('button', { name: 'Insert hyperlink' }).click();
     await section('html').getByLabel('Link URL').fill('example.com');
     await section('html').getByRole('button', { name: 'Apply' }).click();
@@ -219,7 +229,7 @@ describe('HTML format', () => {
   it('shows a placeholder where the image will go while it uploads', async () => {
     await reset('html', '<p>Before</p><p>After</p>');
     await content('html').locator('p').first().click();
-    await page.keyboard.press('End');
+    await page.keyboard.press(KEYS.lineEnd);
     await section('html')
       .locator('input[type=file]')
       .setInputFiles({ name: 'slow.png', mimeType: 'image/png', buffer: PNG });
@@ -229,7 +239,7 @@ describe('HTML format', () => {
     assert.match(await placeholder.locator('img').getAttribute('src'), /^blob:/);
     // It is not part of the document: the value does not change and never holds the preview
     await content('html').locator('p').nth(1).click();
-    await page.keyboard.press('End');
+    await page.keyboard.press(KEYS.lineEnd);
     await page.keyboard.type(' typed');
     const typed = await waitForValue('html', (v) => v.includes('typed'), 'typing during upload');
     assert.doesNotMatch(typed, /blob:|lee-upload/);
@@ -372,9 +382,9 @@ describe('Markdown format', () => {
     assert.equal(await content('markdown').locator('strong').textContent(), 'ready');
     await placeCaretAtEnd('markdown');
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Control+B');
+    await page.keyboard.press(KEYS.bold);
     await page.keyboard.type('Thanks');
-    await page.keyboard.press('Control+B');
+    await page.keyboard.press(KEYS.bold);
     await insertField('markdown', 'First Name');
     const value = await waitForValue('markdown', (v) => v.includes('Thanks** {{'), 'markdown');
     assert.match(
@@ -415,7 +425,7 @@ describe('Right-to-left text', () => {
   it('skips a merge field at the start when choosing the direction', async () => {
     await reset('html', '<p>x</p>');
     await content('html').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(KEYS.selectAll);
     await page.keyboard.type('{{First Name}} عزيزي');
     const value = await waitForValue('html', (v) => v.includes('عزيزي'), 'field first');
     assert.equal(value, '<p dir="rtl">{{First Name}} عزيزي</p>');
@@ -430,7 +440,7 @@ describe('Right-to-left text', () => {
 
     await reset('html', '<p>مرحبا</p>');
     await content('html').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(KEYS.selectAll);
     await page.keyboard.type('Hello again');
     value = await waitForValue('html', (v) => v.includes('again'), 'back to ltr');
     assert.equal(value, '<p>Hello again</p>');
@@ -462,7 +472,7 @@ describe('Right-to-left text', () => {
   it('puts Arabic lists and quotes on the right', async () => {
     await reset('html', '<ul><li><p>واحد</p></li><li><p>اثنان</p></li></ul><blockquote><p>اقتباس</p></blockquote>');
     await content('html').locator('blockquote p').click();
-    await page.keyboard.press('End');
+    await page.keyboard.press(KEYS.lineEnd);
     await page.keyboard.type('!');
     const value = await waitForValue('html', (v) => v.includes('!'), 'list');
     assert.equal(
@@ -499,7 +509,7 @@ describe('Right-to-left editor', () => {
   it('writes dir on every block, following each one', async () => {
     await reset('rtl', '<p>x</p>');
     await content('rtl').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(KEYS.selectAll);
     await page.keyboard.type('مرحبا');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Hello');
@@ -530,7 +540,7 @@ describe('Tooltips', () => {
     assert.equal(await tooltip().textContent(), 'Bold');
     assert.equal(
       await section('html').getByRole('button', { name: 'Bold' }).getAttribute('aria-keyshortcuts'),
-      'Control+B'
+      MAC ? 'Meta+B' : 'Control+B'
     );
   });
 
