@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import sharp from 'sharp';
 
-import { detectImage, prepareImage } from './images.js';
+import { detectImage, prepareImage } from '../app/images.js';
 
 const solid = (width, height) => sharp({ create: { width, height, channels: 3, background: '#888' } });
 
