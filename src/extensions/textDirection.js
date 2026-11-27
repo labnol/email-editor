@@ -1,7 +1,7 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 
-import { detectDirection } from './direction';
+import { detectDirection } from '../helpers/direction';
 
 const TEXT_BLOCKS = ['paragraph', 'heading'];
 const CONTAINERS = ['blockquote', 'bulletList', 'orderedList', 'table'];

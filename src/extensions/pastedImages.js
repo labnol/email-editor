@@ -1,7 +1,7 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 
-import { isHttpUrl } from './image';
+import { isHttpUrl } from '../helpers/image';
 
 const filesKey = new PluginKey('emailImageFiles');
 const pastedKey = new PluginKey('emailPastedImages');

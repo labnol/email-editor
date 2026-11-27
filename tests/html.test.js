@@ -8,7 +8,7 @@ import {
   normalizeInput,
   normalizeOutput,
   removeDataImages,
-} from '../src/html.js';
+} from '../src/helpers/html.js';
 
 describe('normalizeInput', () => {
   it('returns an empty string for empty values', () => {

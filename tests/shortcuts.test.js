@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ariaShortcut } from '../src/shortcuts.js';
+import { ariaShortcut } from '../src/helpers/shortcuts.js';
 
 describe('ariaShortcut', () => {
   it('uses the key names aria-keyshortcuts expects', () => {

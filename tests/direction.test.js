@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { detectDirection } from '../src/direction.js';
+import { detectDirection } from '../src/helpers/direction.js';
 
 describe('detectDirection', () => {
   it('reads right-to-left scripts', () => {
