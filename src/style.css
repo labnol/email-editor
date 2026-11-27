@@ -22,16 +22,18 @@
   --lee-active: #ededed;
   --lee-active-text: #171717;
   --lee-on-accent: #ffffff;
-  --lee-field-bg: #f1f1f1; /* merge field chips in the editor */
-  --lee-field-border: transparent;
+  --lee-field-bg: #f3f3f3; /* merge field chips in the editor */
+  --lee-field-border: #e2e2e2; /* keeps the chip visible on a grey, read-only background */
   --lee-field-text: inherit;
-  --lee-field-mark: #a3a3a3; /* the {{ and }} around a field name */
+  --lee-field-mark: #8a8a8a; /* the {{ and }} around a field name */
   --lee-tooltip-bg: #171717;
   --lee-tooltip-text: #ffffff;
   --lee-link: #1155cc; /* Gmail's link colour, which recipients see */
+  --lee-caret: var(--lee-text); /* the same in coloured text, so it never disappears into a highlight */
 
   --lee-font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --lee-font-size: 15px;
+  --lee-ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* panels, tooltips and button presses */
   --lee-min-height: 14rem;
   --lee-max-height: 28rem;
 
@@ -123,11 +125,25 @@
   white-space: nowrap;
   transition:
     background-color 0.12s,
-    color 0.12s;
+    color 0.12s,
+    transform 160ms var(--lee-ease-out);
 }
 
 .lee-button svg {
   flex: none;
+}
+
+/* Press feedback, left out for people who ask for less motion */
+@media (prefers-reduced-motion: no-preference) {
+  .lee-button:active:not(:disabled),
+  .lee-text-button:active,
+  .lee-swatch:active {
+    transform: scale(0.97);
+  }
+
+  .lee-menu-item:active:not(:disabled) {
+    transform: scale(0.98);
+  }
 }
 
 .lee-button:hover:not(:disabled) {
@@ -179,7 +195,7 @@
 }
 
 .lee-spin {
-  animation: lee-spin 0.8s linear infinite;
+  animation: lee-spin 0.6s linear infinite;
 }
 
 @keyframes lee-spin {
@@ -226,7 +242,12 @@
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
-  animation: lee-fade 0.1s ease-out;
+  animation: lee-fade 125ms var(--lee-ease-out);
+}
+
+/* Moving between buttons once one tooltip is showing: no fade, so the toolbar feels quick */
+.lee-tooltip[data-instant] {
+  animation: none;
 }
 
 @keyframes lee-fade {
@@ -253,7 +274,8 @@
   box-shadow:
     0 10px 30px -8px rgb(0 0 0 / 0.18),
     0 2px 6px rgb(0 0 0 / 0.06);
-  animation: lee-pop 0.12s ease-out;
+  transform-origin: top left;
+  animation: lee-pop 150ms var(--lee-ease-out);
 }
 
 .lee-panel[data-align='end'] {
@@ -261,10 +283,26 @@
   inset-inline-start: auto;
 }
 
+/* Grows out of the corner under its button */
+.lee-panel[data-align='end'],
+.lee-editor[dir='rtl'] .lee-panel {
+  transform-origin: top right;
+}
+
+.lee-editor[dir='rtl'] .lee-panel[data-align='end'] {
+  transform-origin: top left;
+}
+
 @keyframes lee-pop {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lee-panel {
+    animation-name: lee-fade;
   }
 }
 
@@ -299,6 +337,7 @@
   font: inherit;
   font-size: 14px;
   text-align: start;
+  transition: transform 160ms var(--lee-ease-out);
 }
 
 .lee-menu-item:hover,
@@ -492,11 +531,14 @@
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
   cursor: pointer;
-  transition: transform 0.1s;
+  transition: transform 150ms var(--lee-ease-out);
 }
 
-.lee-swatch:hover {
-  transform: scale(1.12);
+/* Touch screens keep :hover after a tap */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lee-swatch:hover:not(:active) {
+    transform: scale(1.08);
+  }
 }
 
 .lee-swatch[data-active] {
@@ -519,7 +561,7 @@ button.lee-color-default {
   background: linear-gradient(135deg, transparent 45%, #ef4444 45%, #ef4444 55%, transparent 55%), #ffffff;
 }
 
-.lee-swatch-none:hover {
+.lee-swatch-none.lee-swatch:is(:hover, :active) {
   transform: none;
 }
 
@@ -564,6 +606,10 @@ button.lee-color-default {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color 0.12s,
+    opacity 0.12s,
+    transform 160ms var(--lee-ease-out);
 }
 
 .lee-text-button:hover {
@@ -598,6 +644,34 @@ button.lee-color-default {
   line-height: 1.6;
   overflow-wrap: break-word;
   white-space: pre-wrap;
+  caret-color: var(--lee-caret);
+}
+
+/* A caret that fades instead of flashing. Browsers without caret-animation keep their own blink. */
+@supports (caret-animation: manual) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lee-content:focus {
+      caret-animation: manual;
+      animation: lee-caret 1.2s ease-in-out infinite;
+    }
+  }
+}
+
+/* Starts solid, so the caret is fully visible right after a keystroke (CaretBlink restarts it) */
+@keyframes lee-caret {
+  0%,
+  45% {
+    caret-color: var(--lee-caret);
+  }
+
+  70%,
+  85% {
+    caret-color: transparent;
+  }
+
+  100% {
+    caret-color: var(--lee-caret);
+  }
 }
 
 .lee-content > * + * {
@@ -782,7 +856,7 @@ button.lee-color-default {
   border: 2.5px solid rgb(0 0 0 / 0.15);
   border-top-color: var(--lee-text);
   border-radius: 50%;
-  animation: lee-spin 0.8s linear infinite;
+  animation: lee-spin 0.6s linear infinite;
 }
 
 /* Merge fields: a light chip, on screen only. Each field is drawn as touching pieces (start, middle, end), so only
@@ -810,18 +884,16 @@ button.lee-color-default {
     inset 0 -1px 0 var(--lee-token-edge);
 }
 
+/* The last character only. Its end space is letter-spacing, not padding: the caret after a field is drawn at the end
+   of that character, which with padding would put it inside the chip. */
 .lee-content .lee-token-end {
-  padding-inline-end: 3px;
+  letter-spacing: 3px;
   border-start-end-radius: 4px;
   border-end-end-radius: 4px;
   box-shadow:
     inset -1px 0 0 var(--lee-token-edge),
     inset 0 1px 0 var(--lee-token-edge),
     inset 0 -1px 0 var(--lee-token-edge);
-}
-
-.lee-content .lee-token-start.lee-token-end {
-  box-shadow: inset 0 0 0 1px var(--lee-token-edge);
 }
 
 .lee-content [dir='rtl'] .lee-token-start,
@@ -832,8 +904,11 @@ button.lee-color-default {
     inset 0 -1px 0 var(--lee-token-edge);
 }
 
+/* Chrome adds letter-spacing on a glyph's right even in right-to-left text, which would open a gap between the braces */
 .lee-content [dir='rtl'] .lee-token-end,
 .lee-content[dir='rtl'] .lee-token-end {
+  padding-inline-end: 3px;
+  letter-spacing: normal;
   box-shadow:
     inset 1px 0 0 var(--lee-token-edge),
     inset 0 1px 0 var(--lee-token-edge),
@@ -855,6 +930,7 @@ button.lee-color-default {
   border-radius: 2px;
   background: var(--lee-focus);
   opacity: 0;
+  transition: opacity 150ms ease;
 }
 
 .lee-content [data-resize-container]:hover [data-resize-handle],

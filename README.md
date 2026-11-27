@@ -178,9 +178,11 @@ The colours are neutral greys with a graphite accent. Override the custom proper
   --lee-active-text: #171717;
   --lee-focus: #171717; /* keyboard focus outline, Apply button */
   --lee-link: #1155cc; /* Gmail's link colour, which recipients see */
-  --lee-field-bg: #f1f1f1; /* merge field chips */
-  --lee-field-border: transparent;
-  --lee-field-mark: #a3a3a3; /* the {{ and }} around a field name */
+  --lee-caret: #171717; /* the same in coloured text */
+  --lee-field-bg: #f3f3f3; /* merge field chips */
+  --lee-field-border: #e2e2e2;
+  --lee-field-mark: #8a8a8a; /* the {{ and }} around a field name */
+  --lee-ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* menus, tooltips and button presses */
   --lee-font-size: 15px;
   --lee-min-height: 14rem;
   --lee-max-height: 28rem; /* the content scrolls past this */

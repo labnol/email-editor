@@ -372,6 +372,7 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
           <Popover
             key={`${id}-${state.linkHref}`}
             label='Insert hyperlink'
+            align='end'
             isActive={state.link}
             disabled={disabled}
             buttonClassName='lee-button lee-button-text lee-insert'

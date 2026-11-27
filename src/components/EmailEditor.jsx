@@ -140,7 +140,10 @@ export const EmailEditor = forwardRef(
             }
             // Alt text starts empty, not the file name, which means nothing to a reader
             const image = { type: 'image', attrs: { ...uploaded, alt: '' } };
-            current.commands.insertContentAt(where ?? current.state.selection.from, image, { updateSelection: false });
+            const at = where ?? current.state.selection.from;
+            current.commands.insertContentAt(at, image, { updateSelection: false });
+            // Picks up from the placeholder's faded preview, so the upload reads as one image arriving
+            current.view.nodeDOM(at)?.animate?.([{ opacity: 0.45 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
           } catch (error) {
             const { current } = editorRef;
             if (current && !current.isDestroyed) removePlaceholder(current, id);
