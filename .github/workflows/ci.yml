@@ -1,8 +1,7 @@
 name: CI
 
+# Pull requests only: the merge waits for this check, so main gets exactly the code it tested
 on:
-  push:
-    branches: [main]
   pull_request:
 
 jobs:
