@@ -31,7 +31,7 @@ const uploadImage = async (file) => {
   return url;
 };
 
-const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage }) => {
+const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, minHeight, maxHeight }) => {
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState([]);
   const [source, setSource] = useState(initial);
@@ -51,6 +51,8 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage }
           onUploadImage={upload ?? undefined}
           onError={(message) => setErrors((list) => [...list, message])}
           fields={fields}
+          minHeight={minHeight}
+          maxHeight={maxHeight}
           placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
         />
       </div>
@@ -93,7 +95,14 @@ createRoot(document.getElementById('root')).render(
         fields={['الاسم', 'البريد الإلكتروني', 'الشركة', 'First Name']}
         initial='<p>عزيزي {{الاسم}}،</p><p>طلبك من <strong>{{الشركة}}</strong> جاهز للشحن.</p>'
       />
-      <Demo id='plain' title='Without image uploads' upload={null} initial='<p>No images here.</p>' />
+      <Demo
+        id='plain'
+        title='Without image uploads, and shorter'
+        upload={null}
+        initial='<p>No images here.</p>'
+        minHeight={120}
+        maxHeight='12rem'
+      />
     </main>
   </StrictMode>
 );

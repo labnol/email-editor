@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.0.0
+
+### A fixed look, with height as props
+
+- New props `minHeight` and `maxHeight` (`'14rem'` and `'28rem'` by default): a CSS length, or a number of pixels. They replace the `--lee-min-height` and `--lee-max-height` custom properties.
+- Colours and font are fixed. These custom properties are removed: `--lee-focus`, `--lee-toolbar-bg`, `--lee-active-text`, `--lee-on-accent`, `--lee-focus-ring`, `--lee-tooltip-bg`, `--lee-tooltip-text`, `--lee-field-bg`, `--lee-field-border`, `--lee-field-text`, `--lee-field-mark`, `--lee-link`, `--lee-caret`, `--lee-font` and `--lee-font-size`.
+- The `--lee-` properties left in the stylesheet are internal and can change in any release.
+
+### Feel
+
+- The Link panel opens under its button instead of running off the right edge.
+- Buttons, menu items and colour swatches respond to a press. Menus grow out of their button.
+- Once one tooltip is showing, the next appears at once, without a fade.
+- An uploaded image fades in from its faded preview. Spinners turn faster.
+- The caret fades in and out instead of flashing, and stays solid while you type. This uses `caret-animation`, which only Chrome supports so far; other browsers keep their own caret.
+- Merge field chips have a thin edge and darker braces, so they stay visible in a read-only editor. In left-to-right text, the caret after a field is drawn outside the chip.
+- With reduced motion turned on, nothing scales and menus only fade.
+
+### Other
+
+- Tiptap 3.35.1 or later.
+- The sample Cloud Run service moved from `upload-server/` to `cloud-run/`. Uploads are stored as `uploads/<id>.<ext>`, without a month folder.
+- `apps-script/` is a sample Apps Script relay for uploads, with the Script Properties `UPLOAD_SERVICE_URL` and `IMAGE_BASE_URL`.
+
 ## 2.1.0
 
 ### Tables

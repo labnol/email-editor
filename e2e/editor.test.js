@@ -764,6 +764,15 @@ describe('Formatting merge fields', () => {
 });
 
 describe('Without image uploads', () => {
+  it('takes its height from minHeight and maxHeight, numbers as pixels', async () => {
+    const heights = (id) =>
+      section(id)
+        .locator('.lee-scroll')
+        .evaluate((element) => [getComputedStyle(element).minHeight, getComputedStyle(element).maxHeight]);
+    assert.deepEqual(await heights('plain'), ['120px', '192px']);
+    assert.deepEqual(await heights('html'), ['224px', '448px'], 'the defaults, 14rem and 28rem');
+  });
+
   it('hides the image button', async () => {
     assert.equal(await section('html').getByRole('button', { name: 'Insert image' }).count(), 1);
     assert.equal(await section('plain').getByRole('button', { name: 'Insert image' }).count(), 0);
