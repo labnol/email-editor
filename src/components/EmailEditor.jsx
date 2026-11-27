@@ -19,6 +19,9 @@ import { Toolbar } from './Toolbar';
 // How long after the last keystroke onChange is called, in ms
 const DEBOUNCE = 300;
 
+// Pixels for a number, as React does for style; it leaves custom properties as they are
+const toLength = (value) => (typeof value === 'number' ? `${value}px` : value);
+
 const NOT_COPIED =
   'Some pasted images could not be copied. Save them to your computer and add them with the image button.';
 
@@ -67,6 +70,8 @@ const toContent = (value, keepDataImages) =>
  * @param {string} [props.placeholder]
  * @param {boolean} [props.editable=true]
  * @param {number} [props.maxImageSize] Largest image in bytes; 4MB by default
+ * @param {number | string} [props.minHeight='14rem'] Height of the empty editor, below the toolbar. A number is pixels.
+ * @param {number | string} [props.maxHeight='28rem'] The content scrolls past this. A number is pixels.
  * @param {string} [props.className]
  * @param {import('react').CSSProperties} [props.style]
  * @param {string} [props.ariaLabel='Email body']
@@ -83,6 +88,8 @@ export const EmailEditor = forwardRef(
       placeholder,
       editable = true,
       maxImageSize = DEFAULT_MAX_IMAGE_SIZE,
+      minHeight,
+      maxHeight,
       className = '',
       style,
       ariaLabel = 'Email body',
@@ -349,8 +356,16 @@ export const EmailEditor = forwardRef(
       <FieldsMenu fields={fields} onInsert={insertMarker} disabled={!editable} />
     ) : null;
 
+    // Unset heights are left out, so the stylesheet's defaults apply
+    const sizes = { '--lee-min-height': toLength(minHeight), '--lee-max-height': toLength(maxHeight) };
+
     return (
-      <div className={`lee-editor ${className}`.trim()} dir={dir} style={style} data-disabled={!editable || undefined}>
+      <div
+        className={`lee-editor ${className}`.trim()}
+        dir={dir}
+        style={{ ...sizes, ...style }}
+        data-disabled={!editable || undefined}
+      >
         <Toolbar
           editor={editor}
           canUploadImages={Boolean(onUploadImage)}

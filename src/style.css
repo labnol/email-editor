@@ -1,41 +1,25 @@
 /*
  * @labnol/email-editor
  * Plain, unlayered CSS so it wins over Tailwind's preflight. Every class starts with "lee-".
- * Theme it with the custom properties on .lee-editor.
+ * The look is fixed. The editor's minHeight and maxHeight props set the two height properties below.
  */
 
 .lee-editor {
-  /* Neutrals */
+  /* Set by the minHeight and maxHeight props */
+  --lee-min-height: 14rem;
+  --lee-max-height: 28rem; /* the content scrolls past this */
+
+  /* Internal: each value written once, and free to change in any release */
   --lee-bg: #ffffff;
-  --lee-toolbar-bg: #ffffff;
   --lee-subtle: #f5f5f5;
   --lee-hover: #f0f0f0;
+  --lee-active: #ededed; /* pressed toolbar button, checked menu item */
   --lee-border: #e5e5e5;
   --lee-border-strong: #d4d4d4;
-  --lee-text: #171717;
+  --lee-text: #171717; /* also the accent (focus, Apply button, selections) and the caret */
   --lee-icon: #525252;
   --lee-muted: #a3a3a3;
-
-  /* Accent: pressed buttons, selected items, keyboard focus, the Apply button */
-  --lee-focus: #171717;
-  --lee-focus-ring: rgb(23 23 23 / 0.08); /* around inputs in the link and field menus */
-  --lee-active: #ededed;
-  --lee-active-text: #171717;
-  --lee-on-accent: #ffffff;
-  --lee-field-bg: #f3f3f3; /* merge field chips in the editor */
-  --lee-field-border: #e2e2e2; /* keeps the chip visible on a grey, read-only background */
-  --lee-field-text: inherit;
-  --lee-field-mark: #8a8a8a; /* the {{ and }} around a field name */
-  --lee-tooltip-bg: #171717;
-  --lee-tooltip-text: #ffffff;
-  --lee-link: #1155cc; /* Gmail's link colour, which recipients see */
-  --lee-caret: var(--lee-text); /* the same in coloured text, so it never disappears into a highlight */
-
-  --lee-font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --lee-font-size: 15px;
   --lee-ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* panels, tooltips and button presses */
-  --lee-min-height: 14rem;
-  --lee-max-height: 28rem;
 
   position: relative;
   display: flex;
@@ -47,8 +31,16 @@
   border-radius: inherit;
   background: var(--lee-bg);
   color: var(--lee-text);
-  font-family: var(--lee-font);
-  font-size: var(--lee-font-size);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+  font-size: 15px;
 }
 
 .lee-editor[data-disabled] {
@@ -73,7 +65,7 @@
   border-bottom: 1px solid var(--lee-border);
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
-  background: var(--lee-toolbar-bg);
+  background: var(--lee-bg);
 }
 
 .lee-group {
@@ -153,7 +145,7 @@
 
 .lee-button[data-active] {
   background: var(--lee-active);
-  color: var(--lee-active-text);
+  color: var(--lee-text);
 }
 
 .lee-button:disabled {
@@ -185,7 +177,7 @@
 .lee-menu-item:focus-visible,
 .lee-swatch:focus-visible,
 .lee-text-button:focus-visible {
-  outline: 2px solid var(--lee-focus);
+  outline: 2px solid var(--lee-text);
   outline-offset: 1px;
 }
 
@@ -234,9 +226,9 @@
   z-index: 70;
   padding: 4px 8px;
   border-radius: 6px;
-  background: var(--lee-tooltip-bg);
+  background: var(--lee-text);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
-  color: var(--lee-tooltip-text);
+  color: var(--lee-bg);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
@@ -373,7 +365,7 @@
 
 .lee-menu-item[data-checked] svg,
 .lee-menu-item[aria-checked='true'] {
-  color: var(--lee-active-text);
+  color: var(--lee-text);
 }
 
 .lee-heading-preview {
@@ -544,7 +536,7 @@
 .lee-swatch[data-active] {
   box-shadow:
     0 0 0 2px var(--lee-bg),
-    0 0 0 4px var(--lee-focus);
+    0 0 0 4px var(--lee-text);
 }
 
 button.lee-color-default {
@@ -590,9 +582,9 @@ button.lee-color-default {
 
 .lee-editor .lee-input:focus,
 .lee-editor .lee-input:focus-visible {
-  border-color: var(--lee-focus);
+  border-color: var(--lee-text);
   outline: none;
-  box-shadow: 0 0 0 3px var(--lee-focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lee-text) 8%, transparent);
 }
 
 .lee-text-button {
@@ -617,9 +609,9 @@ button.lee-color-default {
 }
 
 .lee-text-button.lee-primary {
-  border-color: var(--lee-focus);
-  background: var(--lee-focus);
-  color: var(--lee-on-accent);
+  border-color: var(--lee-text);
+  background: var(--lee-text);
+  color: #ffffff;
 }
 
 .lee-text-button.lee-primary:hover {
@@ -644,7 +636,7 @@ button.lee-color-default {
   line-height: 1.6;
   overflow-wrap: break-word;
   white-space: pre-wrap;
-  caret-color: var(--lee-caret);
+  caret-color: var(--lee-text);
 }
 
 /* A caret that fades instead of flashing. Browsers without caret-animation keep their own blink. */
@@ -661,7 +653,7 @@ button.lee-color-default {
 @keyframes lee-caret {
   0%,
   45% {
-    caret-color: var(--lee-caret);
+    caret-color: var(--lee-text);
   }
 
   70%,
@@ -670,7 +662,7 @@ button.lee-color-default {
   }
 
   100% {
-    caret-color: var(--lee-caret);
+    caret-color: var(--lee-text);
   }
 }
 
@@ -793,7 +785,7 @@ button.lee-color-default {
 }
 
 .lee-content a {
-  color: var(--lee-link);
+  color: #1155cc; /* Gmail's link colour, which recipients see */
   text-decoration: underline;
   cursor: text;
 }
@@ -807,7 +799,7 @@ button.lee-color-default {
 
 .lee-content img.ProseMirror-selectednode,
 .lee-content [data-resize-container].ProseMirror-selectednode img {
-  outline: 2px solid var(--lee-focus);
+  outline: 2px solid var(--lee-text);
 }
 
 .lee-content strong {
@@ -863,12 +855,11 @@ button.lee-color-default {
    the ends carry the rounded corners, padding and side edges. */
 
 .lee-content .lee-token {
-  --lee-token-edge: var(--lee-field-border);
-  background: var(--lee-field-bg);
+  --lee-token-edge: #e2e2e2; /* keeps the chip visible on a grey, read-only background */
+  background: #f3f3f3;
   box-shadow:
     inset 0 1px 0 var(--lee-token-edge),
     inset 0 -1px 0 var(--lee-token-edge);
-  color: var(--lee-field-text);
   padding-block: 1px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -916,7 +907,7 @@ button.lee-color-default {
 }
 
 .lee-content .lee-token-mark {
-  color: var(--lee-field-mark, inherit);
+  color: #8a8a8a;
 }
 
 /* Image resize handles */
@@ -928,7 +919,7 @@ button.lee-color-default {
   height: 10px;
   border: 1px solid #ffffff;
   border-radius: 2px;
-  background: var(--lee-focus);
+  background: var(--lee-text);
   opacity: 0;
   transition: opacity 150ms ease;
 }
