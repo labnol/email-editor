@@ -8,11 +8,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY app.js auth.js images.js index.js ./
+COPY app ./app
 
 # Run as the image's unprivileged user, not root
 USER node
 
-# Cloud Run sets PORT (8080 by default); index.js listens on it
+# Cloud Run sets PORT (8080 by default); app/index.js listens on it
 EXPOSE 8080
-CMD ["node", "index.js"]
+CMD ["node", "app/index.js"]

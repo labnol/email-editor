@@ -18,8 +18,8 @@ jobs:
       - run: npm run lint
       - run: npx prettier --check .
       - run: npm test
-      - name: Upload server tests
-        working-directory: upload-server
+      - name: Cloud Run service tests
+        working-directory: cloud-run
         run: npm ci && npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser

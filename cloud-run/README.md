@@ -1,15 +1,48 @@
-# Image upload server for Cloud Run
+# Image upload service for Cloud Run
 
-A sample service that stores the editor's images in a Google Cloud Storage bucket and answers each upload with the image's public URL, which the editor puts in the email. Your server calls it, not the browser: the page hands the image to a Google Apps Script function with `google.script.run`, and that function sends it here. The service's URL and secret never reach the page.
+A sample **upload service** that stores the editor's images in a Google Cloud Storage bucket and answers each upload with the image's public URL, which the editor puts in the email. The browser never calls it. The editor page hands the image to the **upload relay**, the Apps Script functions in [`apps-script/`](../apps-script), with `google.script.run`, and the relay sends it here with the **upload secret**. The service's URL and the secret never reach the page.
 
-- **Who can call it:** only your server, with a shared secret in `Authorization: Bearer <secret>`. The service compares it in constant time and accepts nothing else. It sends no CORS headers, so a web page can't call it even with the URL.
+```mermaid
+sequenceDiagram
+    participant Page as Editor page (HTML dialog)
+    participant Relay as Upload relay (Apps Script)
+    participant Service as Upload service (Cloud Run)
+    participant Bucket as Cloud Storage bucket
+    participant Reader as Recipient's email client
+
+    Page->>Relay: uploadImage({ type, data }) with google.script.run
+    Relay->>Service: POST /upload, with the upload secret
+    Service->>Service: Check the type, scale down, remove photo metadata
+    Service->>Bucket: Save uploads/ID.png
+    Service-->>Relay: { url, width, height }
+    Relay-->>Page: { url, width, height }
+    Note over Page: The editor inserts the image
+
+    Note over Relay,Service: Each time the email is saved or sent
+    Relay->>Service: POST /touch with the email's image URLs
+    Service->>Bucket: Move each image's date to now
+
+    Reader->>Bucket: Load the image by its public URL
+```
+
+- **Who can call it:** only the upload relay, with the upload secret in `Authorization: Bearer <secret>`. The service compares it in constant time and accepts nothing else. It sends no CORS headers, so a web page can't call it even with the URL.
 - **What it stores:** PNG, JPEG, GIF and WebP up to 10 MB, more than the editor's 4 MB default, since wide images are scaled down before they are stored. The type comes from the file's first bytes, not the browser's `Content-Type`, so an SVG or script renamed `.png` is refused.
 - **Fits it to an email:** an image wider than 1200 px, twice the width Gmail shows a message at, is scaled down to 1200 px, keeping its proportions and, for GIF and WebP, its animation. Phone photos are turned upright and lose their metadata, including the GPS location. Anything else is stored byte for byte. The answer is `{ url, width, height }` with the stored size. Images with more than 40 million pixels are refused before they are decoded, since a small file can unpack to gigabytes.
-- **Where:** `uploads/<year-month>/<random id>.<ext>` in the bucket. Random names, and a bucket that can't be listed, mean nobody can find another user's images, and the files are cached for a year because their names never change.
+- **Where:** `uploads/<random id>.<ext>` in the bucket. Random names, and a bucket that can't be listed, mean nobody can find another user's images, and the files are cached for a year because their names never change.
 - **How long:** a bucket rule deletes each image a year after it was last used. Each image starts with its upload date, and `POST /touch` moves it forward whenever an email that uses it is saved or sent (see below).
 - **Errors:** every failure answers `{ "error": "…" }` with a message for the user.
 
 This is a starting point, not a hardened service. Add rate limits, quotas per user or a virus scan if you need them.
+
+## Why a Cloud Run service, not Apps Script alone?
+
+Apps Script could write to the bucket itself, with a service account key and the Cloud Storage JSON API, and there would be nothing to deploy. It can't decode images, though, so it would lose:
+
+- **Resizing.** Retina screenshots, often 2880 px wide and several MB, would go to every recipient at full size.
+- **Photo clean-up.** Photos would keep their EXIF data, including the GPS location, or show sideways once it is removed.
+- **A narrow credential.** A long-lived service account key, which many Google Cloud organizations block by default, would replace a secret that only this service accepts and that can be changed without downtime.
+
+Checking the file type, reading the width and height, and the lifecycle rule would all work from Apps Script. They weren't the reason.
 
 ## Set up
 
@@ -61,7 +94,7 @@ openssl rand -hex 32 | tr -d '\n' | gcloud secrets create email-images-upload-se
 gcloud secrets add-iam-policy-binding email-images-upload-secret --project=PROJECT --member=serviceAccount:email-images@PROJECT.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
 ```
 
-Copy it into your Apps Script project's Script Properties as `UPLOAD_SECRET` (Project Settings > Script Properties), and keep it nowhere else:
+Copy it into your Apps Script project's Script Properties as `UPLOAD_SECRET` (Project Settings > Script Properties), and keep it nowhere else. After deploying, add the service URL there too, as `UPLOAD_SERVICE_URL` (see [Call it from Google Apps Script](#call-it-from-google-apps-script)):
 
 ```bash
 gcloud secrets versions access latest --secret=email-images-upload-secret --project=PROJECT
@@ -122,42 +155,18 @@ const uploadImage = async (file) => {
 />;
 ```
 
-**On the server,** in Apps Script, `uploadImage` sends it on with the secret:
+**On the server,** copy [`apps-script/`](../apps-script) into your Apps Script project: `upload.js` has `uploadImage`, `service.js` sends the image on with the secret, and `touch.js` keeps images alive (see below). In Script Properties (Project Settings > Script Properties), set `UPLOAD_SERVICE_URL` to the service URL `deploy.sh` prints, without `/upload`, and `UPLOAD_SECRET` as above.
 
-```js
-const UPLOAD_SERVICE = 'https://email-images-xxxxxxxx.a.run.app';
-
-const callUploadService = (path, options) => {
-  const secret = PropertiesService.getScriptProperties().getProperty('UPLOAD_SECRET');
-  const response = UrlFetchApp.fetch(`${UPLOAD_SERVICE}${path}`, {
-    ...options,
-    method: 'post',
-    headers: { Authorization: `Bearer ${secret}` },
-    muteHttpExceptions: true,
-  });
-  const body = JSON.parse(response.getContentText() || '{}');
-  if (response.getResponseCode() !== 200) throw new Error(body.error || 'The image could not be uploaded.');
-  return body;
-};
-
-const uploadImage = ({ type, data }) =>
-  callUploadService('/upload', { contentType: type, payload: Utilities.base64Decode(data) });
-```
-
+- `uploadImage` is the only function the page can call. `google.script.run` can't call the helpers, since their names end in `_`, so the page can't send anything else to the service.
+- If your manifest lists `oauthScopes`, add `https://www.googleapis.com/auth/script.external_request`, which `UrlFetchApp` needs.
+- To check the setup, run `uploadImage({ type: 'image/png', data: '…' })` once from the script editor with a small image's base64. It returns `{ url, width, height }`, or the service's error message.
 - Base64 makes each upload about a third larger, and `google.script.run` adds a second or so; the editor shows its placeholder meanwhile.
 - Each image uses one `UrlFetchApp` call from the script's daily quota.
 - Anyone who can run the script can upload through it, so it is as open as the script itself. Check the user's license or plan in `uploadImage` if uploads are a paid feature.
 
 ## Keep images alive
 
-Call `/touch` with an email's image URLs whenever the email is saved or sent. Each image's date moves to now, so the year starts again. URLs that are not this service's images are skipped, as are images already deleted; it answers `{ "touched": 2 }`. Up to 100 images per call. In Apps Script, with `callUploadService` from above:
-
-```js
-const keepImages = (html) => {
-  const urls = [...html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/gi)].map(([, src]) => src.replaceAll('&amp;', '&'));
-  if (urls.length) callUploadService('/touch', { contentType: 'application/json', payload: JSON.stringify({ urls }) });
-};
-```
+Call `/touch` with an email's image URLs whenever the email is saved or sent. Each image's date moves to now, so the year starts again. URLs that are not this service's images are skipped, as are images already deleted; it answers `{ "touched": 2 }`. Up to 100 images per call. In Apps Script, call `keepImages_(html)` from [`apps-script/touch.js`](../apps-script/touch.js) in your own save and send code, with the email's HTML. It sends only your bucket's images, so set `IMAGE_BASE_URL` in Script Properties to the start of their URLs: `https://storage.googleapis.com/BUCKET`, or your `PUBLIC_BASE_URL` if you set one.
 
 Cloud Storage only lets a file's `customTime` move forward, never back, so a late or repeated call can't shorten an image's life. Calling it once per save or per sending run is enough; it doesn't need to run for each recipient.
 

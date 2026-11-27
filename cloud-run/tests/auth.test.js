@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { sharedSecretAuth } from './auth.js';
+import { sharedSecretAuth } from '../app/auth.js';
 
 const SECRET = 'a'.repeat(64);
 const NEXT = 'b'.repeat(64);

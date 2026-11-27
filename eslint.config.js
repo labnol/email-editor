@@ -1,14 +1,23 @@
 import react from '@labnol/js-config/eslint/react';
 
 export default [
-  { ignores: ['dist/**', 'example/dist/**', 'upload-server/node_modules/**'] },
+  { ignores: ['dist/**', 'example/dist/**', 'cloud-run/node_modules/**'] },
   ...react,
   // The sample upload server runs on Node, not in the browser
   {
-    files: ['upload-server/**/*.js'],
+    files: ['cloud-run/**/*.js'],
     languageOptions: { globals: { Buffer: 'readonly', console: 'readonly', process: 'readonly' } },
     // A server logs to the console; Cloud Run collects it
     rules: { 'no-console': 'off' },
+  },
+  // Apps Script has no modules: its globals are built in, and the page calls uploadImage through google.script.run
+  {
+    files: ['apps-script/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { PropertiesService: 'readonly', UrlFetchApp: 'readonly', Utilities: 'readonly' },
+    },
+    rules: { 'no-unused-vars': 'off' },
   },
   { files: ['**/*.{js,jsx}'], rules: { 'import-x/no-default-export': 'error' } },
   // Tool configs must default-export
