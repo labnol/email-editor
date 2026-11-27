@@ -5,6 +5,7 @@ import { BackgroundColor, Color, TextStyle } from '@tiptap/extension-text-style'
 import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
 
+import { CaretBlink } from './caretBlink';
 import { FieldFormatting } from './fieldFormatting';
 import { FieldHighlight } from './fieldHighlight';
 import { ImageFiles, PastedImages } from './pastedImages';
@@ -60,5 +61,6 @@ export const createExtensions = ({ direction, placeholder, onFiles, onPastedImag
   PastedImages.configure({ onImages: onPastedImages }),
   FieldFormatting,
   FieldHighlight,
+  CaretBlink,
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
 ];

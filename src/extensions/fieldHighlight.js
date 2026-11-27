@@ -53,19 +53,20 @@ export const fieldRanges = (doc) => {
 const findFields = (doc) => {
   const decorations = [];
   for (const { from, to, text } of fieldRanges(doc)) {
-    // Three touching pieces drawn as one chip: the opening braces, the name and the closing braces.
+    // Touching pieces drawn as one chip: the opening braces, the name and the closing braces.
     // Separate pieces let a theme quieten the braces without splitting the chip into boxes.
+    // The last character is a piece of its own, the chip's end: see .lee-token-end for why.
     const mark = text.startsWith('<') ? 0 : 2;
     if (mark) {
       decorations.push(Decoration.inline(from, from + mark, { class: 'lee-token lee-token-start lee-token-mark' }));
       decorations.push(
         Decoration.inline(from + mark, to - mark, { class: 'lee-token lee-token-middle', 'data-field': text })
       );
-      decorations.push(Decoration.inline(to - mark, to, { class: 'lee-token lee-token-end lee-token-mark' }));
+      decorations.push(Decoration.inline(to - mark, to - 1, { class: 'lee-token lee-token-mark' }));
+      decorations.push(Decoration.inline(to - 1, to, { class: 'lee-token lee-token-end lee-token-mark' }));
     } else {
-      decorations.push(
-        Decoration.inline(from, to, { class: 'lee-token lee-token-start lee-token-end', 'data-field': text })
-      );
+      decorations.push(Decoration.inline(from, to - 1, { class: 'lee-token lee-token-start', 'data-field': text }));
+      decorations.push(Decoration.inline(to - 1, to, { class: 'lee-token lee-token-end' }));
     }
   }
   return DecorationSet.create(doc, decorations);

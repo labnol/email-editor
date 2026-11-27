@@ -27,12 +27,12 @@ export const useTooltip = (rootRef) => {
 
   const show = useCallback((target) => {
     clearTimeout(timer.current);
-    const open = () => {
+    const open = (instant) => {
       current.current = target;
-      setTip({ target, text: target.dataset.tip });
+      setTip({ target, text: target.dataset.tip, instant });
     };
-    if (current.current || Date.now() - hiddenAt.current < WARM_FOR) open();
-    else timer.current = setTimeout(open, SHOW_DELAY);
+    if (current.current || Date.now() - hiddenAt.current < WARM_FOR) open(true);
+    else timer.current = setTimeout(open, SHOW_DELAY, false);
   }, []);
 
   useEffect(() => {
@@ -99,6 +99,7 @@ export const useTooltip = (rootRef) => {
       ref={tipRef}
       className='lee-tooltip'
       aria-hidden='true'
+      data-instant={tip.instant || undefined}
       style={position ?? { visibility: 'hidden', left: 0, top: 0 }}
     >
       {tip.text}
