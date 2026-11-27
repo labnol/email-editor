@@ -1,9 +1,9 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
-import { createExtensions } from './extensions';
-import { FieldsMenu } from './FieldsMenu';
-import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from './html';
+import { createExtensions } from '../extensions/extensions';
+import { addPlaceholder, findPlaceholder, removePlaceholder } from '../extensions/uploadPlaceholder';
+import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from '../helpers/html';
 import {
   dataImageToFile,
   DEFAULT_IMAGE_TYPES,
@@ -11,10 +11,10 @@ import {
   isDataImage,
   readUpload,
   validateImage,
-} from './image';
+} from '../helpers/image';
+import { FieldsMenu } from './FieldsMenu';
 import { TableMenu } from './TableMenu';
 import { Toolbar } from './Toolbar';
-import { addPlaceholder, findPlaceholder, removePlaceholder } from './uploadPlaceholder';
 
 // How long after the last keystroke onChange is called, in ms
 const DEBOUNCE = 300;

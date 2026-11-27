@@ -1,7 +1,10 @@
 import { useEditorState } from '@tiptap/react';
 import { useRef, useState } from 'react';
 
-import { DEFAULT_COLORS } from './colors';
+import { DEFAULT_COLORS } from '../helpers/colors';
+import { ariaShortcut, SHORTCUTS } from '../helpers/shortcuts';
+import { DEFAULT_TOOLBAR, MORE_ITEMS } from '../helpers/toolbar-items';
+import { useCompactLevel, withProtocol } from '../helpers/toolbarHelpers';
 import {
   AlignCenterIcon,
   AlignJustifyIcon,
@@ -31,9 +34,6 @@ import {
   UndoIcon,
 } from './icons';
 import { Popover } from './Popover';
-import { ariaShortcut, SHORTCUTS } from './shortcuts';
-import { DEFAULT_TOOLBAR, MORE_ITEMS } from './toolbar-items';
-import { useCompactLevel, withProtocol } from './toolbarHelpers';
 import { useTooltip } from './Tooltip';
 
 const HEADINGS = [

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { dataImageToFile, isDataImage, isHttpUrl, readUpload, validateImage } from '../src/image.js';
+import { dataImageToFile, isDataImage, isHttpUrl, readUpload, validateImage } from '../src/helpers/image.js';
 
 describe('validateImage', () => {
   it('accepts an image within the limit', () => {

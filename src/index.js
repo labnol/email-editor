@@ -1,8 +1,15 @@
 import './style.css';
 
-export { EmailEditor } from './EmailEditor';
-export { FieldsMenu } from './FieldsMenu';
-export { hasDataImage, isEmptyHtml, markerText, normalizeInput, normalizeOutput, removeDataImages } from './html';
+export { EmailEditor } from './components/EmailEditor';
+export { FieldsMenu } from './components/FieldsMenu';
+export {
+  hasDataImage,
+  isEmptyHtml,
+  markerText,
+  normalizeInput,
+  normalizeOutput,
+  removeDataImages,
+} from './helpers/html';
 export {
   dataImageToFile,
   DEFAULT_IMAGE_TYPES,
@@ -13,4 +20,4 @@ export {
   readAsDataURL,
   readUpload,
   validateImage,
-} from './image';
+} from './helpers/image';
