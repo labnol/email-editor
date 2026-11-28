@@ -1,10 +1,10 @@
 import { useEditorState } from '@tiptap/react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 import { DEFAULT_COLORS } from '../helpers/colors';
 import { ariaShortcut, SHORTCUTS } from '../helpers/shortcuts';
 import { DEFAULT_TOOLBAR, MORE_ITEMS } from '../helpers/toolbar-items';
-import { useCompactLevel, withProtocol } from '../helpers/toolbarHelpers';
+import { useCompactLevel } from '../helpers/toolbarHelpers';
 import {
   AlignCenterIcon,
   AlignJustifyIcon,
@@ -16,6 +16,7 @@ import {
   ChevronIcon,
   ClearIcon,
   CodeBlockIcon,
+  DividerIcon,
   ImageIcon,
   Italic,
   LineBreakIcon,
@@ -33,6 +34,7 @@ import {
   Underline,
   UndoIcon,
 } from './icons';
+import { LinkPanel } from './LinkPanel';
 import { Popover } from './Popover';
 import { useTooltip } from './Tooltip';
 
@@ -108,6 +110,11 @@ const MENU_ENTRIES = {
     isActive: (s) => s.blockquote,
     command: (c) => c.toggleBlockquote(),
   },
+  horizontalRule: {
+    label: 'Divider',
+    Icon: DividerIcon,
+    command: (c) => c.setHorizontalRule(),
+  },
   codeBlock: {
     label: 'Code block',
     Icon: CodeBlockIcon,
@@ -176,52 +183,6 @@ const ColorPanel = ({ colors, value, onPick, onClear, clearLabel }) => (
     </div>
   </div>
 );
-
-const LinkPanel = ({ editor, href, close }) => {
-  const [value, setValue] = useState(href);
-
-  const apply = (event) => {
-    event.preventDefault();
-    const url = withProtocol(value);
-    const chain = editor.chain().focus().extendMarkRange('link');
-    if (!url) {
-      chain.unsetLink().run();
-    } else if (editor.state.selection.empty && !editor.isActive('link')) {
-      chain.insertContent({ type: 'text', text: value.trim(), marks: [{ type: 'link', attrs: { href: url } }] }).run();
-    } else {
-      chain.setLink({ href: url }).run();
-    }
-    close();
-  };
-
-  const remove = () => {
-    editor.chain().focus().extendMarkRange('link').unsetLink().run();
-    close();
-  };
-
-  return (
-    <form className='lee-link' onSubmit={apply}>
-      <input
-        autoFocus
-        type='text'
-        inputMode='url'
-        className='lee-input'
-        placeholder='https://example.com'
-        aria-label='Link URL'
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-      />
-      <button type='submit' className='lee-text-button lee-primary'>
-        Apply
-      </button>
-      {href && (
-        <button type='button' className='lee-text-button' onClick={remove}>
-          Remove
-        </button>
-      )}
-    </form>
-  );
-};
 
 /**
  * The formatting toolbar.
@@ -383,7 +344,7 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
               </>
             }
           >
-            {({ close }) => <LinkPanel editor={editor} href={state.linkHref} close={close} />}
+            {({ close }) => <LinkPanel editor={editor} href={state.linkHref} onDone={close} />}
           </Popover>
         );
       case 'image':

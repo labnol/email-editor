@@ -155,7 +155,7 @@ describe('HTML format', () => {
     await page.keyboard.press(KEYS.bold);
     await page.keyboard.type('world');
     const value = await waitForValue('html', (v) => v.includes('<strong>'), 'bold');
-    assert.equal(value, '<p>Hello <strong>world</strong></p>');
+    assert.equal(value, '<p style="margin: 0;">Hello <strong>world</strong></p>');
   });
 
   it('inserts a merge field with spaces around it', async () => {
@@ -164,7 +164,7 @@ describe('HTML format', () => {
     await insertField('html', 'Email');
     await page.keyboard.type('there');
     const value = await waitForValue('html', (v) => v.includes('there'), 'marker');
-    assert.equal(value, '<p>Hi {{Email}} there</p>');
+    assert.equal(value, '<p style="margin: 0;">Hi {{Email}} there</p>');
   });
 
   it('finds a field by search and inserts it with Enter', async () => {
@@ -177,7 +177,7 @@ describe('HTML format', () => {
     assert.deepEqual(await options.locator('.lee-field-name').allTextContents(), ['Invoice Amount']);
     await page.keyboard.press('Enter');
     const value = await waitForValue('html', (v) => v.includes('Invoice'), 'search');
-    assert.equal(value, '<p>Total {{Invoice Amount}} </p>');
+    assert.equal(value, '<p style="margin: 0;">Total {{Invoice Amount}} </p>');
     assert.equal(await section('html').getByRole('option').count(), 0);
   });
 
@@ -188,7 +188,7 @@ describe('HTML format', () => {
     await section('html').getByLabel('Search fields').fill('first name?');
     await page.keyboard.press('Enter');
     const value = await waitForValue('html', (v) => v.includes('?}}'), 'long field');
-    assert.equal(value, '<p>Name: {{What is your first name?}} </p>');
+    assert.equal(value, '<p style="margin: 0;">Name: {{What is your first name?}} </p>');
   });
 
   it('turns a line into a code block and clears formatting from the More menu', async () => {
@@ -205,7 +205,7 @@ describe('HTML format', () => {
     await section('html').getByRole('button', { name: 'More formatting' }).click();
     await section('html').getByRole('menuitem', { name: 'Clear formatting' }).click();
     value = await waitForValue('html', (v) => !v.includes('<strong>'), 'clear');
-    assert.equal(value, '<p>Loud</p>');
+    assert.equal(value, '<p style="margin: 0;">Loud</p>');
   });
 
   it('changes the text style from the menu', async () => {
@@ -214,7 +214,7 @@ describe('HTML format', () => {
     await section('html').getByRole('button', { name: 'Text style' }).click();
     await section('html').getByRole('menuitemradio', { name: 'Heading 2' }).click();
     const value = await waitForValue('html', (v) => v.includes('<h2'), 'heading');
-    assert.equal(value, '<h2>Title</h2>');
+    assert.equal(value, '<h2 style="margin: 0.5em 0 0.25em;">Title</h2>');
     assert.equal(await section('html').getByRole('button', { name: 'Text style' }).textContent(), 'Heading 2');
   });
 
@@ -224,7 +224,7 @@ describe('HTML format', () => {
     await page.keyboard.press('Shift+Enter');
     await page.keyboard.type('Alex');
     const value = await waitForValue('html', (v) => v.includes('Alex'), 'line break');
-    assert.equal(value, '<p>Regards,<br>Alex</p>');
+    assert.equal(value, '<p style="margin: 0;">Regards,<br>Alex</p>');
   });
 
   it('breaks a line from the More menu', async () => {
@@ -234,7 +234,30 @@ describe('HTML format', () => {
     await section('html').getByRole('menuitem', { name: 'Line break' }).click();
     await page.keyboard.type('Springfield');
     const value = await waitForValue('html', (v) => v.includes('Springfield'), 'line break button');
-    assert.equal(value, '<p>12 Main Street<br>Springfield</p>');
+    assert.equal(value, '<p style="margin: 0;">12 Main Street<br>Springfield</p>');
+  });
+
+  it('inserts a divider from the More menu', async () => {
+    await reset('html', '<p>Best,</p>');
+    await placeCaretAtEnd('html');
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    await section('html').getByRole('menuitem', { name: 'Divider' }).click();
+    await page.keyboard.type('PS');
+    const value = await waitForValue('html', (v) => v.includes('PS'), 'divider');
+    assert.equal(
+      value,
+      '<p style="margin: 0;">Best,</p><hr style="border-width: 1px 0px 0px; border-style: solid; border-color: #d4d4d4; margin: 16px 0px;"><p style="margin: 0;">PS</p>'
+    );
+  });
+
+  it('marks fields that are not in the list, ignoring case and spaces', async () => {
+    await reset('html', '<p>Hi {{First Name}}, {{ first name }}, {{Frist Name}} and <<Citty>></p>');
+    const unknown = content('html').locator('.lee-token-unknown[data-field]');
+    assert.deepEqual(await unknown.evaluateAll((elements) => elements.map((element) => element.dataset.field)), [
+      '{{Frist Name}}',
+      '<<Citty>>',
+    ]);
+    assert.equal(await unknown.first().getAttribute('title'), 'Unknown field');
   });
 
   it('highlights merge fields on screen only', async () => {
@@ -261,7 +284,7 @@ describe('HTML format', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('Two');
     const value = await waitForValue('html', (v) => v.includes('Two'), 'blank line');
-    assert.equal(value, '<p>One</p><p><br></p><p>Two</p>');
+    assert.equal(value, '<p style="margin: 0;">One</p><p style="margin: 0;"><br></p><p style="margin: 0;">Two</p>');
   });
 
   it('sets text colour, alignment and direction as inline HTML', async () => {
@@ -323,6 +346,11 @@ describe('HTML format', () => {
     const placeholder = content('html').locator('.lee-upload');
     await placeholder.waitFor({ timeout: 1000 });
     assert.equal(await placeholder.count(), 1);
+    assert.match(
+      await placeholder.getAttribute('class'),
+      /lee-upload-block/,
+      'on a line of its own, where the image goes'
+    );
     assert.match(await placeholder.locator('img').getAttribute('src'), /^blob:/);
     // It is not part of the document: the value does not change and never holds the preview
     await caretAtEndOf(content('html').locator('p').nth(1));
@@ -333,7 +361,7 @@ describe('HTML format', () => {
     const value = await waitForValue('html', (v) => v.includes('<img'), 'placeholder replaced');
     assert.match(
       value,
-      /^<p>Before<img [^>]*src="http:\/\/127\.0\.0\.1:\d+\/sample\.png\?name=slow\.png"[^>]*><\/p><p>After typed<\/p>$/
+      /^<p style="margin: 0;">Before<\/p><p style="margin: 0;"><img [^>]*src="http:\/\/127\.0\.0\.1:\d+\/sample\.png\?name=slow\.png"[^>]*><\/p><p style="margin: 0;">After typed<\/p>$/
     );
   });
 
@@ -350,6 +378,35 @@ describe('HTML format', () => {
     const value = await waitForValue('html', (v) => (v.match(/<img/g) || []).length === 3, 'three images');
     const names = [...value.matchAll(/name=(\w+)\.png/g)].map(([, name]) => name);
     assert.deepEqual(names, ['one', 'two', 'three']);
+    assert.match(value, /^<p style="margin: 0;">Gallery:<\/p><p style="margin: 0;">(<img [^>]*>){3}<\/p>$/, 'one row');
+  });
+
+  const uploadOne = (id) =>
+    section(id).locator('input[type=file]').setInputFiles({ name: 'pic.png', mimeType: 'image/png', buffer: PNG });
+
+  it('splits a paragraph around an image inserted in the middle of its text', async () => {
+    await reset('html', '<p><strong>Before</strong>After</p>');
+    await caretAtEndOf(content('html').locator('strong'));
+    await uploadOne('html');
+    const value = await waitForValue('html', (v) => v.includes('<img'), 'split');
+    assert.match(
+      value,
+      /^<p style="margin: 0;"><strong>Before<\/strong><\/p><p style="margin: 0;"><img [^>]*><\/p><p style="margin: 0;">After<\/p>$/
+    );
+  });
+
+  it('puts an image on an empty line, or in a table cell, where the cursor is', async () => {
+    await reset('html', '<p>Hi</p><p></p>');
+    await caretAtEndOf(content('html').locator('p').nth(1));
+    await uploadOne('html');
+    let value = await waitForValue('html', (v) => v.includes('<img'), 'empty line');
+    assert.match(value, /^<p style="margin: 0;">Hi<\/p><p style="margin: 0;"><img [^>]*><\/p>$/);
+
+    await reset('html', '<table><tbody><tr><td><p>Price</p></td></tr></tbody></table>');
+    await caretAtEndOf(content('html').locator('td p'));
+    await uploadOne('html');
+    value = await waitForValue('html', (v) => v.includes('<img'), 'table cell');
+    assert.match(value, /<td [^>]*>Price<img [^>]*><\/td>/);
   });
 
   it('removes the placeholder when an upload fails', async () => {
@@ -520,7 +577,7 @@ describe('HTML format', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('two');
     const value = await waitForValue('html', (v) => v.includes('two'), 'list');
-    assert.equal(value, '<p>List</p><ul><li>one</li><li>two</li></ul>');
+    assert.equal(value, '<p style="margin: 0;">List</p><ul style="margin: 0.25em 0;"><li>one</li><li>two</li></ul>');
   });
 
   it('loads a value changed outside the editor', async () => {
@@ -536,7 +593,7 @@ describe('Right-to-left text', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('مرحبا بكم');
     const value = await waitForValue('html', (v) => v.includes('بكم'), 'arabic');
-    assert.equal(value, '<p>Hello</p><p dir="rtl">مرحبا بكم</p>');
+    assert.equal(value, '<p style="margin: 0;">Hello</p><p dir="rtl" style="margin: 0;">مرحبا بكم</p>');
   });
 
   it('skips a merge field at the start when choosing the direction', async () => {
@@ -545,7 +602,7 @@ describe('Right-to-left text', () => {
     await page.keyboard.press(KEYS.selectAll);
     await page.keyboard.type('{{First Name}} عزيزي');
     const value = await waitForValue('html', (v) => v.includes('عزيزي'), 'field first');
-    assert.equal(value, '<p dir="rtl">{{First Name}} عزيزي</p>');
+    assert.equal(value, '<p dir="rtl" style="margin: 0;">{{First Name}} عزيزي</p>');
   });
 
   it('follows the text as it changes, and Hebrew, Persian and Urdu too', async () => {
@@ -553,14 +610,17 @@ describe('Right-to-left text', () => {
     await placeCaretAtEnd('html');
     await page.keyboard.type(' x');
     let value = await waitForValue('html', (v) => v.includes(' x'), 'scripts');
-    assert.equal(value, '<p dir="rtl">שלום</p><p dir="rtl">سلام</p><p dir="rtl">ہیلو x</p>');
+    assert.equal(
+      value,
+      '<p dir="rtl" style="margin: 0;">שלום</p><p dir="rtl" style="margin: 0;">سلام</p><p dir="rtl" style="margin: 0;">ہیلو x</p>'
+    );
 
     await reset('html', '<p>مرحبا</p>');
     await content('html').click();
     await page.keyboard.press(KEYS.selectAll);
     await page.keyboard.type('Hello again');
     value = await waitForValue('html', (v) => v.includes('again'), 'back to ltr');
-    assert.equal(value, '<p>Hello again</p>');
+    assert.equal(value, '<p style="margin: 0;">Hello again</p>');
   });
 
   it('keeps a direction the writer picks', async () => {
@@ -570,12 +630,12 @@ describe('Right-to-left text', () => {
     await section('html').getByRole('button', { name: 'Left-to-right text' }).click();
     await page.keyboard.type(' بكم');
     let value = await waitForValue('html', (v) => v.includes('بكم'), 'manual ltr');
-    assert.equal(value, '<p dir="ltr">مرحبا بكم</p>');
+    assert.equal(value, '<p dir="ltr" style="margin: 0;">مرحبا بكم</p>');
 
     await section('html').getByRole('button', { name: 'Alignment' }).click();
     await section('html').getByRole('button', { name: 'Text direction: automatic' }).click();
     value = await waitForValue('html', (v) => v.includes('rtl'), 'back to auto');
-    assert.equal(value, '<p dir="rtl">مرحبا بكم</p>');
+    assert.equal(value, '<p dir="rtl" style="margin: 0;">مرحبا بكم</p>');
   });
 
   it('keeps a stored direction that differs from the text', async () => {
@@ -583,7 +643,7 @@ describe('Right-to-left text', () => {
     await placeCaretAtEnd('html');
     await page.keyboard.type(' world');
     const value = await waitForValue('html', (v) => v.includes('world'), 'stored');
-    assert.equal(value, '<p dir="rtl">Hello world</p>');
+    assert.equal(value, '<p dir="rtl" style="margin: 0;">Hello world</p>');
   });
 
   it('puts Arabic lists and quotes on the right', async () => {
@@ -593,7 +653,7 @@ describe('Right-to-left text', () => {
     const value = await waitForValue('html', (v) => v.includes('!'), 'list');
     assert.equal(
       value,
-      '<ul dir="rtl"><li dir="rtl">واحد</li><li dir="rtl">اثنان</li></ul><blockquote dir="rtl"><p dir="rtl">اقتباس!</p></blockquote>'
+      '<ul dir="rtl" style="margin: 0.25em 0;"><li dir="rtl">واحد</li><li dir="rtl">اثنان</li></ul><blockquote dir="rtl" style="margin: 0.25em 0; padding-right: 12px; border-right: 3px solid #d4d4d4; color: #525252;"><p dir="rtl" style="margin: 0;">اقتباس!</p></blockquote>'
     );
   });
 
@@ -605,11 +665,11 @@ describe('Right-to-left text', () => {
     assert.equal(await right.getAttribute('aria-pressed'), 'true');
     await section('html').getByRole('button', { name: 'Align center' }).click();
     let value = await waitForValue('html', (v) => v.includes('center'), 'center');
-    assert.equal(value, '<p dir="rtl" style="text-align: center;">مرحبا</p>');
+    assert.equal(value, '<p dir="rtl" style="margin: 0; text-align: center;">مرحبا</p>');
     await section('html').getByRole('button', { name: 'Alignment' }).click();
     await section('html').getByRole('button', { name: 'Align right' }).click();
     value = await waitForValue('html', (v) => !v.includes('center'), 'natural');
-    assert.equal(value, '<p dir="rtl">مرحبا</p>');
+    assert.equal(value, '<p dir="rtl" style="margin: 0;">مرحبا</p>');
   });
 });
 
@@ -632,7 +692,10 @@ describe('Right-to-left editor', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('123');
     const value = await waitForValue('rtl', (v) => v.includes('123'), 'rtl editor');
-    assert.equal(value, '<p dir="rtl">مرحبا</p><p dir="ltr">Hello</p><p dir="rtl">123</p>');
+    assert.equal(
+      value,
+      '<p dir="rtl" style="margin: 0;">مرحبا</p><p dir="ltr" style="margin: 0;">Hello</p><p dir="rtl" style="margin: 0;">123</p>'
+    );
   });
 
   it('inserts an Arabic merge field', async () => {
@@ -640,7 +703,7 @@ describe('Right-to-left editor', () => {
     await placeCaretAtEnd('rtl');
     await insertField('rtl', 'الاسم');
     const value = await waitForValue('rtl', (v) => v.includes('{{'), 'arabic field');
-    assert.equal(value, '<p dir="rtl">عزيزي {{الاسم}} </p>');
+    assert.equal(value, '<p dir="rtl" style="margin: 0;">عزيزي {{الاسم}} </p>');
   });
 });
 
@@ -718,7 +781,7 @@ describe('Formatting merge fields', () => {
   it('bolds the whole field when part of it is bolded', async () => {
     await format(field, 7, 12, () => page.keyboard.press(KEYS.bold));
     const value = await waitForValue('html', (v) => v.includes('strong'), 'part bold');
-    assert.equal(value, '<p>Dear <strong>{{First Name}}</strong>, hi</p>');
+    assert.equal(value, '<p style="margin: 0;">Dear <strong>{{First Name}}</strong>, hi</p>');
   });
 
   it('colours the whole field when the colour crosses its edge', async () => {
@@ -727,7 +790,7 @@ describe('Formatting merge fields', () => {
       await section('html').getByRole('button', { name: '#e60000' }).click();
     });
     const value = await waitForValue('html', (v) => v.includes('color'), 'crossing colour');
-    assert.match(value, /^<p>Dear <span style="color: [^"]+">\{\{First Name\}\}<\/span>, hi<\/p>$/);
+    assert.match(value, /^<p style="margin: 0;">Dear <span style="color: [^"]+">\{\{First Name\}\}<\/span>, hi<\/p>$/);
   });
 
   it('links the whole field when the link starts inside it', async () => {
@@ -737,13 +800,16 @@ describe('Formatting merge fields', () => {
       await section('html').getByRole('button', { name: 'Apply' }).click();
     });
     const value = await waitForValue('html', (v) => v.includes('href'), 'crossing link');
-    assert.match(value, /^<p>Dear <a [^>]*href="https:\/\/example\.com">\{\{First Name\}\}, hi<\/a><\/p>$/);
+    assert.match(
+      value,
+      /^<p style="margin: 0;">Dear <a [^>]*href="https:\/\/example\.com">\{\{First Name\}\}, hi<\/a><\/p>$/
+    );
   });
 
   it('removes formatting from the whole field when it is removed from part', async () => {
     await format('<p>Dear <strong>{{First Name}}</strong>, hi</p>', 7, 12, () => page.keyboard.press(KEYS.bold));
     const value = await waitForValue('html', (v) => !v.includes('strong'), 'part unbold');
-    assert.equal(value, '<p>Dear {{First Name}}, hi</p>');
+    assert.equal(value, '<p style="margin: 0;">Dear {{First Name}}, hi</p>');
   });
 
   it('undoes the change in one step', async () => {
@@ -751,7 +817,7 @@ describe('Formatting merge fields', () => {
     await waitForValue('html', (v) => v.includes('strong'), 'bold before undo');
     await section('html').getByRole('button', { name: 'Undo' }).click();
     const value = await waitForValue('html', (v) => !v.includes('strong'), 'undo');
-    assert.equal(value, '<p>Dear {{First Name}}, hi</p>');
+    assert.equal(value, '<p style="margin: 0;">Dear {{First Name}}, hi</p>');
   });
 
   it('tidies fields with partial formatting in stored HTML', async () => {
@@ -759,7 +825,7 @@ describe('Formatting merge fields', () => {
     await placeCaretAtEnd('html');
     await page.keyboard.type('!');
     const value = await waitForValue('html', (v) => v.includes('!'), 'stored');
-    assert.equal(value, '<p>Dear <strong>{{First Name}}</strong>, hi!</p>');
+    assert.equal(value, '<p style="margin: 0;">Dear <strong>{{First Name}}</strong>, hi!</p>');
   });
 });
 
@@ -884,7 +950,7 @@ describe('Tables', () => {
     await waitForValue('html', (v) => count(v, /<th /g) === 1, 'header back');
     await tableOption('html', 'Delete table');
     const value = await waitForValue('html', (v) => !v.includes('<table'), 'table deleted');
-    assert.equal(value, '<p>Before</p>');
+    assert.equal(value, '<p style="margin: 0;">Before</p>');
   });
 
   it('does not offer a table inside a table', async () => {
@@ -917,5 +983,65 @@ describe('Tables', () => {
       value,
       /<th dir="rtl" style="[^"]*text-align: right;">المنتج<\/th><th [^>]*><br><\/th><th [^>]*>السعر/
     );
+  });
+});
+
+describe('Field autocomplete', () => {
+  it('lists matching fields after {{ and inserts the one picked with Enter', async () => {
+    await reset('html', '<p>Hi</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.type(' {{fir');
+    const list = section('html').locator('.lee-autocomplete');
+    assert.equal(await list.getByRole('option').first().textContent(), 'First Name');
+    await page.keyboard.press('Enter');
+    const value = await waitForValue('html', (v) => v.includes('{{First Name}}'), 'autocomplete');
+    assert.equal(value, '<p style="margin: 0;">Hi {{First Name}} </p>');
+    assert.equal(await list.count(), 0);
+  });
+
+  it('closes on Escape, and does not open inside a closed field', async () => {
+    await reset('html', '<p>Hi {{Email}}</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.type(' {{com');
+    const list = section('html').locator('.lee-autocomplete');
+    assert.equal(await list.count(), 1);
+    await page.keyboard.press('Escape');
+    assert.equal(await list.count(), 0);
+    await page.keyboard.type('pany}}');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await list.count(), 0);
+  });
+});
+
+describe('Image and link menus', () => {
+  it('sets alt text and a size from the menu over a selected image', async () => {
+    await reset('html', '<p>Logo <img src="/sample.png"> end</p>');
+    await content('html').locator('img').click();
+    const menu = section('html').locator('.lee-image-menu');
+    await menu.getByRole('button', { name: 'Alt text' }).click();
+    await page.keyboard.type('Company logo');
+    await page.keyboard.press('Enter');
+    await menu.getByRole('button', { name: 'Medium (300px)' }).click();
+    const value = await waitForValue('html', (v) => v.includes('width="300"'), 'image menu');
+    assert.match(value, /<img src="\/sample\.png" alt="Company logo" width="300" height="\d+"/);
+  });
+
+  it('shows the link under the cursor, edits its text and address, and removes it', async () => {
+    await reset('html', '<p>Visit <a href="https://example.com">our site</a> today</p>');
+    await content('html').locator('a').click();
+    const menu = section('html').locator('.lee-link-menu');
+    assert.equal(await menu.locator('.lee-link-preview').textContent(), 'https://example.com');
+    await menu.getByRole('button', { name: 'Edit link' }).click();
+    await menu.getByLabel('Link text').fill('our new site');
+    await menu.getByLabel('Link URL').fill('example.org');
+    await page.keyboard.press('Enter');
+    let value = await waitForValue('html', (v) => v.includes('example.org'), 'link edit');
+    assert.match(value, /<a [^>]*href="https:\/\/example\.org">our new site<\/a>/);
+    await content('html').locator('a').click();
+    await menu.getByRole('button', { name: 'Remove link' }).click();
+    value = await waitForValue('html', (v) => !v.includes('<a '), 'unlink');
+    assert.equal(value, '<p style="margin: 0;">Visit our new site today</p>');
   });
 });
