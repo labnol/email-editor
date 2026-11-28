@@ -4,9 +4,9 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const key = new PluginKey('emailUploadPlaceholder');
 
-const widget = (src) => {
+const widget = (src, block) => {
   const element = document.createElement('span');
-  element.className = 'lee-upload';
+  element.className = block ? 'lee-upload lee-upload-block' : 'lee-upload';
   element.setAttribute('contenteditable', 'false');
   element.setAttribute('aria-label', 'Uploading image');
   element.setAttribute('role', 'img');
@@ -21,6 +21,10 @@ const widget = (src) => {
   element.append(spinner);
   return element;
 };
+
+// side 1: an image inserted at this spot goes before later placeholders there, so several keep their order
+const placeholder = ({ id, pos, src, block }) =>
+  Decoration.widget(pos, () => widget(src, block), { id, src, side: 1, key: `${id.key}-${block}` });
 
 /**
  * Shows a faded preview with a spinner where an uploading image will go. It is a decoration, not part of the
@@ -39,10 +43,13 @@ export const UploadPlaceholder = Extension.create({
             let next = set.map(tr.mapping, tr.doc);
             const action = tr.getMeta(key);
             if (action?.add) {
-              const { id, pos, src } = action.add;
-              // side 1: an image inserted at this spot goes before later placeholders there, so several keep their order
-              const deco = Decoration.widget(pos, () => widget(src), { id, side: 1, key: String(id.key) });
-              next = next.add(tr.doc, [deco]);
+              next = next.add(tr.doc, [placeholder(action.add)]);
+            } else if (action?.move) {
+              const { id, pos } = action.move;
+              const found = next.find(undefined, undefined, (spec) => spec.id === id);
+              // Read before remove(), which sets the entries of the array it is given to null
+              const spec = found[0]?.spec;
+              if (spec) next = next.remove(found).add(tr.doc, [placeholder({ ...spec, pos, block: false })]);
             } else if (action?.remove) {
               next = next.remove(next.find(undefined, undefined, (spec) => spec.id === action.remove.id));
             }
@@ -66,13 +73,24 @@ let counter = 0;
  * @param {import('@tiptap/core').Editor} editor
  * @param {number} pos
  * @param {string} [src] A preview, such as an object URL for the file
+ * @param {boolean} [block] Drawn on a line of its own, where an image that gets its own paragraph will go
  * @returns {object} An id for findPlaceholder and removePlaceholder
  */
-export const addPlaceholder = (editor, pos, src) => {
+export const addPlaceholder = (editor, pos, src, block = false) => {
   counter += 1;
   const id = { key: counter };
-  editor.view.dispatch(editor.state.tr.setMeta(key, { add: { id, pos, src } }));
+  editor.view.dispatch(editor.state.tr.setMeta(key, { add: { id, pos, src, block } }));
   return id;
+};
+
+/**
+ * Move a placeholder, drawn in the line, for example to just after an image that arrived before it.
+ * @param {import('@tiptap/core').Editor} editor
+ * @param {object} id
+ * @param {number} pos
+ */
+export const movePlaceholder = (editor, id, pos) => {
+  editor.view.dispatch(editor.state.tr.setMeta(key, { move: { id, pos } }));
 };
 
 /**

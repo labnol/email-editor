@@ -11,4 +11,4 @@ export const DEFAULT_TOOLBAR = [
 ];
 
 // What the 'more' menu holds
-export const MORE_ITEMS = ['hardBreak', 'strike', 'blockquote', 'codeBlock', 'table', 'clear'];
+export const MORE_ITEMS = ['hardBreak', 'strike', 'blockquote', 'horizontalRule', 'codeBlock', 'table', 'clear'];

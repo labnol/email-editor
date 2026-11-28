@@ -561,9 +561,59 @@ button.lee-color-default {
 
 .lee-link {
   display: flex;
+  flex-direction: column;
   gap: 6px;
   width: 320px;
+  max-width: calc(100cqi - 24px);
   margin: 0;
+}
+
+.lee-link-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* .lee-input grows to fill a row; in this column that would squash its height */
+.lee-editor .lee-link > .lee-input {
+  flex: none;
+}
+
+/* Floats under the link the cursor is in */
+.lee-link-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 240px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #1155cc; /* the link colour in the content */
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.lee-link-preview span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lee-link-preview svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+a.lee-link-preview:hover {
+  background: var(--lee-hover);
+}
+
+.lee-link-preview-static {
+  color: var(--lee-icon);
+}
+
+.lee-link-menu-editing {
+  padding: 6px;
 }
 
 .lee-editor .lee-input {
@@ -766,6 +816,25 @@ button.lee-color-default {
   height: 20px;
 }
 
+/* Floats above the selected image: the alt text and link forms take the place of its buttons */
+.lee-image-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 340px;
+  max-width: calc(100cqi - 24px);
+  margin: 0;
+}
+
+.lee-button-danger:hover {
+  color: #b42318;
+}
+
+/* The field list that opens at the caret after {{. Placed by its inline left and top. */
+.lee-autocomplete {
+  inset: auto;
+}
+
 .lee-content blockquote {
   margin: 0.25em 0;
   padding-inline-start: 12px;
@@ -802,6 +871,11 @@ button.lee-color-default {
   outline: 2px solid var(--lee-text);
 }
 
+.lee-content hr.ProseMirror-selectednode {
+  outline: 2px solid var(--lee-text);
+  outline-offset: 2px;
+}
+
 .lee-content strong {
   font-weight: 700;
 }
@@ -827,6 +901,11 @@ button.lee-color-default {
   border-radius: 4px;
   background: var(--lee-subtle);
   vertical-align: bottom;
+}
+
+.lee-upload-block {
+  display: block;
+  width: fit-content;
 }
 
 .lee-upload img {
@@ -908,6 +987,17 @@ button.lee-color-default {
 
 .lee-content .lee-token-mark {
   color: #8a8a8a;
+}
+
+/* A field that is not one of the fields the app passed, often a typo */
+.lee-content .lee-token-unknown {
+  --lee-token-edge: #f2c48d;
+  background: #fff4e5;
+  color: #8a4b00;
+}
+
+.lee-content .lee-token-unknown.lee-token-mark {
+  color: #c27a2c;
 }
 
 /* Image resize handles */

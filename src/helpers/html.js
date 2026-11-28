@@ -60,6 +60,32 @@ const LIST_ITEM_PARAGRAPH = /<li([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p>(?=
 // A table cell's text sits in a <p>; when it is the cell's only paragraph
 const CELL_PARAGRAPH = /<(td|th)([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p><\/\1>/g;
 
+// The editor's spacing, from style.css. Email clients give these tags bigger margins of their own, so a blank line
+// between paragraphs would look like three. A quote has no indent in the editor, only its border.
+const BLOCK_STYLE = {
+  P: 'margin: 0;',
+  HEADING: 'margin: 0.5em 0 0.25em;',
+  LIST: 'margin: 0.25em 0;',
+  QUOTE: 'margin: 0.25em 0; padding-left: 12px; border-left: 3px solid #d4d4d4; color: #525252;',
+};
+
+const BLOCK_TAG = /<(p|h[1-6]|ul|ol|blockquote)\b([^>]*)>/g;
+
+const blockStyle = (tag, attrs) => {
+  if (tag === 'p') return BLOCK_STYLE.P;
+  if (tag === 'ul' || tag === 'ol') return BLOCK_STYLE.LIST;
+  if (tag !== 'blockquote') return BLOCK_STYLE.HEADING;
+  return /\sdir="rtl"/.test(attrs) ? BLOCK_STYLE.QUOTE.replaceAll('left', 'right') : BLOCK_STYLE.QUOTE;
+};
+
+const withBlockStyle = (match, tag, attrs) => {
+  // Already spaced: HTML this function wrote before, which must come out the same so the editor sees no change
+  if (/\sstyle="[^"]*margin/.test(attrs)) return match;
+  const style = blockStyle(tag, attrs);
+  if (!/\sstyle="/.test(attrs)) return `<${tag}${attrs} style="${style}">`;
+  return `<${tag}${attrs.replace(/\sstyle="/, ` style="${style} `)}>`;
+};
+
 /**
  * Turn the editor's HTML into email-safe HTML.
  * - Empty paragraphs and headings get a <br>, or email clients collapse them and blank lines disappear.
@@ -72,6 +98,8 @@ const CELL_PARAGRAPH = /<(td|th)([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p><\/
  *   the side their text starts on.
  * - rgb() colours, which the browser writes, become hex, which older Outlook versions read more reliably.
  * - Empty paragraphs at the end are removed, so the email does not end in blank lines.
+ * - Paragraphs, headings, lists and quotes get the editor's margins inline, and quotes its border, so the email is
+ *   spaced as it was written. Tags that already have a margin are left alone.
  * - An editor with no text returns an empty string instead of "<p></p>".
  * @param {string | null | undefined} html
  * @returns {string}
@@ -97,7 +125,8 @@ export const normalizeOutput = (html) => {
     .replace(/(<table\b[^>]*style="[^"]*?)\s*min-width:\s*[\d.]+px;?/g, '$1')
     // The editor keeps an empty paragraph after a final list, quote or code block; it would be a blank line in the email
     .replace(/(?:<p[^>]*><br><\/p>)+$/, '')
-    .replace(/(?<!&nbsp;)&nbsp;(?!&nbsp;|$|<\/(?:p|h[1-6]|li|blockquote|pre)>)/g, ' ');
+    .replace(/(?<!&nbsp;)&nbsp;(?!&nbsp;|$|<\/(?:p|h[1-6]|li|blockquote|pre)>)/g, ' ')
+    .replace(BLOCK_TAG, withBlockStyle);
   return isEmptyHtml(output) ? '' : output;
 };
 
