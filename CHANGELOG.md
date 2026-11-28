@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Spacing that matches the editor
+
+- Paragraphs, headings, lists and quotes are written with the editor's margins inline, such as `<p style="margin: 0;">`, and quotes with its grey left border (right, in right-to-left text). Email clients gave these tags margins of their own, so emails were spaced more loosely than they looked while writing. Stored HTML gets the styles the next time it is edited; `normalizeOutput` adds them too.
+
+### Faster fields, images and links
+
+- Typing `{{` lists the `fields` at the cursor. Keep typing to filter, Enter or Tab inserts the field, Escape closes the list.
+- A picked, pasted or dropped image that would sit in a line of text gets a paragraph of its own, so it aligns by itself: before the text, after it, or splitting it. Several at once go in one row, in order. On an empty line or in a table cell, it goes where the cursor is.
+- Selecting an image shows a menu above it: sizes (150, 300 or 600 pixels wide, or Auto), alignment, alt text, a link around the image, and delete.
+- With the cursor in a link, a menu under it shows the address, opens it, edits it or removes the link.
+- The Link panel has a **Link text** box, so the text and the address can be changed together.
+
+### Also
+
+- **More > Divider** inserts a horizontal line, written as a plain grey `<hr>` with inline styles.
+- A merge field that is not in `fields` shows as an amber chip with the tooltip **Unknown field**. Case and spaces are ignored, so `{{ first name }}` matches **First Name**. Only the editor shows it.
+- `ref.current.isUploading()` is true while an image uploads, so an app can wait before sending.
+
 ## 3.0.0
 
 ### A fixed look, with height as props
