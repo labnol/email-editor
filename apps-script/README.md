@@ -1,0 +1,63 @@
+# Upload relay for Apps Script
+
+Apps Script functions that pass the editor's images to the [Cloud Run upload service](../cloud-run/README.md). The service's URL and secret stay in Script Properties, so they never reach the page.
+
+- `upload.js` has `uploadImage`, the one function the page can call.
+- `service.js` calls the service with the secret.
+- `touch.js` has `keepImages_(html)`, which stops an email's images from being deleted.
+
+## Set up
+
+1. Copy the three files into your Apps Script project.
+2. In Project Settings > Script Properties, set:
+
+   | Property             | Value                                                              |
+   | -------------------- | ------------------------------------------------------------------ |
+   | `UPLOAD_SERVICE_URL` | The URL `deploy.sh` prints, without `/upload`                      |
+   | `UPLOAD_SECRET`      | The secret, from the command below. Keep it only here.             |
+   | `IMAGE_BASE_URL`     | `https://storage.googleapis.com/BUCKET`, or your `PUBLIC_BASE_URL` |
+
+   ```bash
+   gcloud secrets versions access latest --secret=email-images-upload-secret --project=PROJECT
+   ```
+
+3. If your manifest lists `oauthScopes`, add `https://www.googleapis.com/auth/script.external_request`.
+
+To check it, run `uploadImage({ type: 'image/png', data: '…' })` from the script editor with a small image's base64. It returns `{ url, width, height }`, or the service's error message.
+
+## In the page
+
+`google.script.run` can't send a `File`, so the image goes as base64:
+
+```jsx
+import { EmailEditor, readAsDataURL } from '@labnol/email-editor';
+
+const uploadImage = async (file) => {
+  const dataUrl = await readAsDataURL(file);
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(resolve)
+      // The editor shows the message through onError
+      .withFailureHandler((error) => reject(new Error(error.message)))
+      .uploadImage({ type: file.type, data: dataUrl.slice(dataUrl.indexOf(',') + 1) });
+  });
+};
+
+// Match the service's limit, so a file that is too big is caught before it uploads
+<EmailEditor
+  value={html}
+  onChange={setHtml}
+  onUploadImage={uploadImage}
+  onError={showToast}
+  maxImageSize={10 * 1024 * 1024}
+/>;
+```
+
+## Keep images alive
+
+Call `keepImages_(html)` with the email's HTML from your own save and send code. Each of the email's images then gets another year before it is deleted. Once per save or per sending run is enough, not once per recipient.
+
+## Good to know
+
+- Anyone who can run the script can upload through it. If uploads are a paid feature, check the user's plan in `uploadImage`.
+- Each upload uses one `UrlFetchApp` call from the script's daily quota. Base64 makes it about a third larger, and `google.script.run` adds a second or so.
