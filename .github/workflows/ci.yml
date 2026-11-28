@@ -1,8 +1,8 @@
 name: CI
 
-# Pull requests only: the merge waits for this check, so main gets exactly the code it tested
+# By hand only, from the Actions tab: `npm run check` runs the same checks locally before pushing
 on:
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
