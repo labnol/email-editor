@@ -1,5 +1,5 @@
 # Image upload server for Cloud Run
-FROM node:22-slim
+FROM node:24-slim
 
 ENV NODE_ENV=production
 WORKDIR /app
