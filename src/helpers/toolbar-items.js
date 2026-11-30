@@ -7,8 +7,8 @@ export const DEFAULT_TOOLBAR = [
   ['color', 'backgroundColor'],
   ['bulletList', 'orderedList', 'align', 'more'],
   ['spacer'],
-  ['link', 'image'],
+  ['link', 'image', 'table'],
 ];
 
 // What the 'more' menu holds
-export const MORE_ITEMS = ['hardBreak', 'strike', 'blockquote', 'horizontalRule', 'codeBlock', 'table', 'clear'];
+export const MORE_ITEMS = ['hardBreak', 'strike', 'blockquote', 'horizontalRule', 'codeBlock', 'clear'];

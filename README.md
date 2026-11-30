@@ -20,7 +20,7 @@ It is the email editor in the Google Workspace add-ons by [Digital Inspiration](
 npm install @labnol/email-editor
 ```
 
-React 18 or 19 is a peer dependency. Tiptap comes with the package. The toolbar uses Google's [Material Symbols](https://fonts.google.com/icons), the icons Gmail and Google Docs use, built in under the Apache License 2.0 (see `licenses/`).
+React 18 or 19 is a peer dependency. Tiptap comes with the package. The toolbar uses [Tabler Icons](https://tabler.io/icons), built in under the MIT License (see `licenses/`).
 
 ## Usage
 
@@ -113,4 +113,4 @@ The editor is 711 kB minified, 194 kB gzipped, without React; about 70% of it is
 
 ## License
 
-MIT. The Material Symbols icons are © Google, under the Apache License 2.0: `licenses/material-symbols.txt`.
+MIT. The Tabler Icons are © Paweł Kuna, under the MIT License: `licenses/tabler-icons.txt`.

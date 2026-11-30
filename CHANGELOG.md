@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Table grips and + bars
+
+- Point at a table cell, or put the cursor in it, and its row and column each get a grip on the table's edge. The row grip adds a row above or below, turns the header row on or off (first row only), or deletes the row. The column grip adds a column left or right, or deletes the column. Both can delete the table.
+- **+** bars under and beside the table add a row or a column at the end.
+- These replace the menu that floated above the table.
+
+### Toolbar
+
+- **Table** is a button next to **Link** and **Image**, no longer in the **More** menu.
+- **Link** and **Image** are icons only. **Fields** keeps its label, and drops it when space runs short.
+- The icons are [Tabler Icons](https://tabler.io/icons) (MIT License) instead of Material Symbols (Apache License 2.0). `licenses/tabler-icons.txt` replaces `licenses/material-symbols.txt`.
+- A button that is on stays darker under the pointer, and on touch screens a tapped button no longer keeps its hover shade.
+
 ## 3.1.0
 
 ### Spacing that matches the editor

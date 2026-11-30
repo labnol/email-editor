@@ -1,6 +1,8 @@
 # Tables
 
-**More** (⋯) > **Table** inserts a table of three columns and three rows, the first a header row. Tab moves to the next cell, and Tab in the last cell adds a row. While the cursor is in a table, a small menu floats above it: add a row above or below, add a column left or right, and under ⋯, turn the header row on or off, delete the row or column, or delete the table. A table can't go inside another.
+The **Table** button, next to **Link** and **Image**, inserts a table of three columns and three rows, the first a header row. Tab moves to the next cell, and Tab in the last cell adds a row. A table can't go inside another.
+
+Point at a cell, or put the cursor in it, and its row and column each get a grip on the table's edge. The row grip adds a row above or below, or deletes the row; on the first row it also turns the header row on or off. The column grip adds a column left or right, or deletes the column. Either can delete the table. The **+** bars under and beside the table add a row or a column at the end.
 
 Email clients ignore stylesheets, so every cell carries its own style, and the editor shows the same:
 
