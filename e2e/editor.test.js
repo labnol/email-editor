@@ -215,7 +215,54 @@ describe('HTML format', () => {
     await section('html').getByRole('menuitemradio', { name: 'Heading 2' }).click();
     const value = await waitForValue('html', (v) => v.includes('<h2'), 'heading');
     assert.equal(value, '<h2 style="margin: 0.5em 0 0.25em;">Title</h2>');
-    assert.equal(await section('html').getByRole('button', { name: 'Text style' }).textContent(), 'Heading 2');
+    assert.equal(await section('html').locator('.lee-block-label [data-current]').textContent(), 'Heading 2');
+  });
+
+  it('turns a line into a quote or a list from the Text style menu, and back to Text', async () => {
+    const pick = async (name) => {
+      await section('html').getByRole('button', { name: 'Text style' }).click();
+      await section('html').getByRole('menuitemradio', { name }).click();
+    };
+    await reset('html', '<p>Hello</p>');
+    await placeCaretAtEnd('html');
+    await pick('Quote');
+    await waitForValue('html', (v) => v.includes('<blockquote'), 'quote');
+    await pick('Numbered list');
+    let value = await waitForValue('html', (v) => v.includes('<ol'), 'list');
+    assert.ok(!value.includes('<blockquote'), 'the list replaces the quote');
+    assert.equal(await section('html').locator('.lee-block-label [data-current]').textContent(), 'Numbered list');
+    await pick('Text');
+    value = await waitForValue('html', (v) => !v.includes('<ol'), 'normal');
+    assert.equal(value, '<p style="margin: 0;">Hello</p>');
+  });
+
+  it('opens a menu from the keyboard on its checked item, and moves through it with the arrows', async () => {
+    await reset('html', '<h2>Title</h2>');
+    // Not placeCaretAtEnd: the editor keeps an empty paragraph after a heading at the end
+    await content('html').locator('h2').click();
+    const button = section('html').getByRole('button', { name: 'Text style' });
+    const focused = () => page.evaluate(() => document.activeElement?.textContent);
+    await button.click();
+    assert.ok(
+      await page.evaluate(() => document.activeElement?.closest('.ProseMirror')),
+      'a click leaves the editor focused'
+    );
+    await page.keyboard.press('Escape');
+
+    await button.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await focused(), 'Heading 2');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await focused(), 'Heading 3');
+    await page.keyboard.press('End');
+    assert.equal(await focused(), 'Numbered list');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await focused(), 'Text');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    const value = await waitForValue('html', (v) => v.includes('<ul'), 'list');
+    assert.equal(value, '<ul style="margin: 0.25em 0;"><li>Title</li></ul>');
   });
 
   it('breaks a line inside a paragraph with Shift+Enter', async () => {
@@ -291,15 +338,24 @@ describe('HTML format', () => {
     await reset('html', '<p>Colour me</p>');
     await content('html').click();
     await page.keyboard.press(KEYS.selectAll);
-    await section('html').getByRole('button', { name: 'Text color' }).click();
-    await section('html').getByRole('button', { name: '#e60000' }).click();
+    await section('html').getByRole('button', { name: 'Color' }).click();
+    await section('html')
+      .getByRole('group', { name: 'Text color' })
+      .getByRole('menuitemradio', { name: 'Red' })
+      .click();
     await waitForValue('html', (v) => v.includes('color'), 'colour');
+    await section('html').getByRole('button', { name: 'Color' }).click();
+    await section('html')
+      .getByRole('group', { name: 'Background color' })
+      .getByRole('menuitemradio', { name: 'Yellow' })
+      .click();
+    await waitForValue('html', (v) => v.includes('background-color'), 'background');
     await section('html').getByRole('button', { name: 'Alignment' }).click();
     await section('html').getByRole('button', { name: 'Align center' }).click();
     await section('html').getByRole('button', { name: 'Alignment' }).click();
     await section('html').getByRole('button', { name: 'Right-to-left text' }).click();
     const value = await waitForValue('html', (v) => v.includes('rtl') && v.includes('center'), 'align');
-    assert.match(value, /<span style="color: (#e60000|rgb\(230, 0, 0\));?">Colour me<\/span>/);
+    assert.match(value, /<span style="color: #c4453c; background-color: #fbf0c6;?">Colour me<\/span>/);
     assert.match(value, /text-align: center/);
     assert.match(value, /dir="rtl"/);
   });
@@ -741,10 +797,10 @@ describe('Tooltips', () => {
 
   it('shows on keyboard focus', async () => {
     await page.mouse.move(0, 0);
-    await section('html').getByRole('button', { name: 'Bulleted list' }).focus();
+    await section('html').getByRole('button', { name: 'Bold' }).focus();
     await page.keyboard.press('Tab');
     await tooltip().waitFor({ timeout: 1000 });
-    assert.equal(await tooltip().textContent(), 'Numbered list');
+    assert.equal(await tooltip().textContent(), 'Italic');
   });
 
   it('calls the link button Insert hyperlink', async () => {
@@ -786,8 +842,11 @@ describe('Formatting merge fields', () => {
 
   it('colours the whole field when the colour crosses its edge', async () => {
     await format(field, 5, 10, async () => {
-      await section('html').getByRole('button', { name: 'Text color' }).click();
-      await section('html').getByRole('button', { name: '#e60000' }).click();
+      await section('html').getByRole('button', { name: 'Color' }).click();
+      await section('html')
+        .getByRole('group', { name: 'Text color' })
+        .getByRole('menuitemradio', { name: 'Red' })
+        .click();
     });
     const value = await waitForValue('html', (v) => v.includes('color'), 'crossing colour');
     assert.match(value, /^<p style="margin: 0;">Dear <span style="color: [^"]+">\{\{First Name\}\}<\/span>, hi<\/p>$/);

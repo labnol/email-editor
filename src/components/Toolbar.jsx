@@ -1,7 +1,7 @@
 import { useEditorState } from '@tiptap/react';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 
-import { DEFAULT_COLORS } from '../helpers/colors';
+import { BACKGROUND_COLORS, TEXT_COLORS } from '../helpers/colors';
 import { ariaShortcut, SHORTCUTS } from '../helpers/shortcuts';
 import { DEFAULT_TOOLBAR, MORE_ITEMS } from '../helpers/toolbar-items';
 import { useCompactLevel } from '../helpers/toolbarHelpers';
@@ -10,13 +10,16 @@ import {
   AlignJustifyIcon,
   AlignLeftIcon,
   AlignRightIcon,
-  BackgroundColorIcon,
   Bold,
   BulletListIcon,
+  CheckIcon,
   ChevronIcon,
   ClearIcon,
   CodeBlockIcon,
   DividerIcon,
+  Heading1Icon,
+  Heading2Icon,
+  Heading3Icon,
   ImageIcon,
   Italic,
   LineBreakIcon,
@@ -24,6 +27,7 @@ import {
   LtrIcon,
   MoreIcon,
   OrderedListIcon,
+  ParagraphIcon,
   QuoteIcon,
   RedoIcon,
   RtlIcon,
@@ -38,13 +42,61 @@ import { LinkPanel } from './LinkPanel';
 import { Popover } from './Popover';
 import { useTooltip } from './Tooltip';
 
-const HEADINGS = [
-  { level: 0, label: 'Normal', shortcut: SHORTCUTS.paragraph },
-  { level: 1, label: 'Heading 1', shortcut: SHORTCUTS.heading1 },
-  { level: 2, label: 'Heading 2', shortcut: SHORTCUTS.heading2 },
-  { level: 3, label: 'Heading 3', shortcut: SHORTCUTS.heading3 },
-  { level: 4, label: 'Heading 4', shortcut: SHORTCUTS.heading4 },
+// The Text style menu. Each command runs after clearNodes(), so picking one replaces the list or quote the text is in.
+const BLOCK_TYPES = [
+  { id: 'paragraph', label: 'Text', Icon: ParagraphIcon, shortcut: SHORTCUTS.paragraph, command: (c) => c },
+  {
+    id: 'heading1',
+    label: 'Heading 1',
+    Icon: Heading1Icon,
+    shortcut: SHORTCUTS.heading1,
+    command: (c) => c.setHeading({ level: 1 }),
+  },
+  {
+    id: 'heading2',
+    label: 'Heading 2',
+    Icon: Heading2Icon,
+    shortcut: SHORTCUTS.heading2,
+    command: (c) => c.setHeading({ level: 2 }),
+  },
+  {
+    id: 'heading3',
+    label: 'Heading 3',
+    Icon: Heading3Icon,
+    shortcut: SHORTCUTS.heading3,
+    command: (c) => c.setHeading({ level: 3 }),
+  },
+  {
+    id: 'blockquote',
+    label: 'Quote',
+    Icon: QuoteIcon,
+    shortcut: SHORTCUTS.blockquote,
+    command: (c) => c.setBlockquote(),
+    separated: true,
+  },
+  {
+    id: 'bulletList',
+    label: 'Bulleted list',
+    Icon: BulletListIcon,
+    shortcut: SHORTCUTS.bulletList,
+    command: (c) => c.toggleBulletList(),
+  },
+  {
+    id: 'orderedList',
+    label: 'Numbered list',
+    Icon: OrderedListIcon,
+    shortcut: SHORTCUTS.orderedList,
+    command: (c) => c.toggleOrderedList(),
+  },
 ];
+
+// The innermost wins: a list inside a quote shows as the list
+const blockType = (editor, level) => {
+  if (editor.isActive('bulletList')) return 'bulletList';
+  if (editor.isActive('orderedList')) return 'orderedList';
+  if (editor.isActive('blockquote')) return 'blockquote';
+  return level ? `heading${level}` : 'paragraph';
+};
 
 const ALIGNMENTS = [
   { value: 'left', label: 'Align left', Icon: AlignLeftIcon, shortcut: SHORTCUTS.alignLeft },
@@ -72,18 +124,15 @@ const selectEditorState = ({ editor }) => {
   const textStyle = editor.getAttributes('textStyle');
   return {
     editable: editor.isEditable,
-    heading: level,
+    block: blockType(editor, level),
     bold: editor.isActive('bold'),
     italic: editor.isActive('italic'),
     underline: editor.isActive('underline'),
     strike: editor.isActive('strike'),
     link: editor.isActive('link'),
     linkHref: editor.getAttributes('link').href ?? '',
-    blockquote: editor.isActive('blockquote'),
     codeBlock: editor.isActive('codeBlock'),
     table: editor.isActive('table'),
-    orderedList: editor.isActive('orderedList'),
-    bulletList: editor.isActive('bulletList'),
     align,
     naturalAlign: natural,
     rtl,
@@ -102,13 +151,6 @@ const MENU_ENTRIES = {
     Icon: LineBreakIcon,
     shortcut: SHORTCUTS.hardBreak,
     command: (c) => c.setHardBreak(),
-  },
-  blockquote: {
-    label: 'Quote',
-    Icon: QuoteIcon,
-    shortcut: SHORTCUTS.blockquote,
-    isActive: (s) => s.blockquote,
-    command: (c) => c.toggleBlockquote(),
   },
   horizontalRule: {
     label: 'Divider',
@@ -154,24 +196,28 @@ export const Button = ({ label, shortcut, isActive, disabled, onClick, className
   </button>
 );
 
-const ColorPanel = ({ colors, value, onPick, onClear, clearLabel }) => (
-  <div className='lee-colors'>
-    <button type='button' className='lee-menu-item lee-color-default' onClick={onClear}>
-      <span className='lee-swatch lee-swatch-none' aria-hidden='true' />
-      <span>{clearLabel}</span>
-    </button>
-    <div className='lee-swatches'>
-      {colors.map((color) => (
+// One row of the colour menu, named in tooltips. An empty colour is Default, which removes it.
+const ColorRow = ({ title, colors, value, sample, letter, onPick }) => (
+  <div role='group' aria-label={title}>
+    <div className='lee-menu-heading' aria-hidden='true'>
+      {title}
+    </div>
+    <div className='lee-color-row'>
+      {[{ name: 'Default', color: '' }, ...colors].map(({ name, color }) => (
         <button
-          key={color}
+          key={name}
           type='button'
-          className='lee-swatch'
-          style={{ backgroundColor: color }}
-          aria-label={color}
-          data-tip={color}
-          data-active={value?.toLowerCase() === color.toLowerCase() || undefined}
+          role='menuitemradio'
+          aria-checked={color.toLowerCase() === value.toLowerCase()}
+          aria-label={name}
+          data-tip={name}
+          className='lee-color-sample'
+          style={color ? sample(color) : undefined}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(color)}
-        />
+        >
+          {letter}
+        </button>
       ))}
     </div>
   </div>
@@ -182,7 +228,6 @@ const ColorPanel = ({ colors, value, onPick, onClear, clearLabel }) => (
  */
 export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }) => {
   const items = DEFAULT_TOOLBAR;
-  const colors = DEFAULT_COLORS;
   const state = useEditorState({ editor, selector: selectEditorState });
   const barRef = useRef(null);
   const compact = useCompactLevel(barRef);
@@ -193,7 +238,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
   const render = (id) => {
     switch (id) {
       case 'heading': {
-        const current = HEADINGS.find(({ level }) => level === state.heading) ?? HEADINGS[0];
         return (
           <Popover
             key={id}
@@ -202,30 +246,41 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             buttonClassName='lee-button lee-button-text lee-heading-button'
             buttonContent={
               <>
-                <span>{current.label}</span>
+                {/* Every label sits in one grid cell, so the button is as wide as the longest and the toolbar does
+                    not shift as the cursor moves between blocks */}
+                <span className='lee-block-label'>
+                  {BLOCK_TYPES.map(({ id: type, label }) => (
+                    <span key={type} data-current={type === state.block || undefined}>
+                      {label}
+                    </span>
+                  ))}
+                </span>
                 <ChevronIcon />
               </>
             }
           >
             {({ close }) => (
               <div className='lee-menu-list' role='menu'>
-                {HEADINGS.map(({ level, label }) => (
-                  <button
-                    key={level}
-                    type='button'
-                    role='menuitemradio'
-                    aria-checked={level === state.heading}
-                    className='lee-menu-item'
-                    data-active={level === state.heading || undefined}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      const chain = editor.chain().focus();
-                      (level ? chain.setHeading({ level }) : chain.setParagraph()).run();
-                      close();
-                    }}
-                  >
-                    <span className={`lee-heading-preview lee-h${level}`}>{label}</span>
-                  </button>
+                {BLOCK_TYPES.map(({ id: type, label, Icon, shortcut, command, separated }) => (
+                  <Fragment key={type}>
+                    {separated && <span className='lee-menu-separator' role='separator' />}
+                    <button
+                      type='button'
+                      role='menuitemradio'
+                      aria-checked={type === state.block}
+                      aria-keyshortcuts={ariaShortcut(shortcut)}
+                      className='lee-menu-item lee-menu-item-icon'
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        command(editor.chain().focus().clearNodes()).run();
+                        close();
+                      }}
+                    >
+                      <Icon />
+                      <span>{label}</span>
+                      {type === state.block && <CheckIcon className='lee-menu-check' />}
+                    </button>
+                  </Fragment>
                 ))}
               </div>
             )}
@@ -275,49 +330,36 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
         return (
           <Popover
             key={id}
-            label='Text color'
+            label='Color'
             disabled={disabled}
-            buttonContent={<TextColorIcon color={state.color} />}
+            buttonContent={<TextColorIcon color={state.color || state.backgroundColor} />}
           >
             {({ close }) => (
-              <ColorPanel
-                colors={colors}
-                value={state.color}
-                clearLabel='Default color'
-                onPick={(color) => {
-                  editor.chain().focus().setColor(color).run();
-                  close();
-                }}
-                onClear={() => {
-                  editor.chain().focus().unsetColor().run();
-                  close();
-                }}
-              />
-            )}
-          </Popover>
-        );
-      case 'backgroundColor':
-        return (
-          <Popover
-            key={id}
-            label='Background color'
-            disabled={disabled}
-            buttonContent={<BackgroundColorIcon color={state.backgroundColor} />}
-          >
-            {({ close }) => (
-              <ColorPanel
-                colors={colors}
-                value={state.backgroundColor}
-                clearLabel='No background'
-                onPick={(color) => {
-                  editor.chain().focus().setBackgroundColor(color).run();
-                  close();
-                }}
-                onClear={() => {
-                  editor.chain().focus().unsetBackgroundColor().run();
-                  close();
-                }}
-              />
+              <div className='lee-colors' role='menu'>
+                <ColorRow
+                  title='Text color'
+                  colors={TEXT_COLORS}
+                  value={state.color}
+                  sample={(color) => ({ color })}
+                  letter='A'
+                  onPick={(color) => {
+                    const chain = editor.chain().focus();
+                    (color ? chain.setColor(color) : chain.unsetColor()).run();
+                    close();
+                  }}
+                />
+                <ColorRow
+                  title='Background color'
+                  colors={BACKGROUND_COLORS}
+                  value={state.backgroundColor}
+                  sample={(color) => ({ backgroundColor: color })}
+                  onPick={(color) => {
+                    const chain = editor.chain().focus();
+                    (color ? chain.setBackgroundColor(color) : chain.unsetBackgroundColor()).run();
+                    close();
+                  }}
+                />
+              </div>
             )}
           </Popover>
         );
@@ -326,7 +368,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
           <Popover
             key={`${id}-${state.linkHref}`}
             label='Insert hyperlink'
-            align='end'
             isActive={state.link}
             disabled={disabled}
             buttonClassName='lee-button'
@@ -359,32 +400,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             onClick={run((c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))}
           >
             <TableIcon />
-          </Button>
-        );
-      case 'orderedList':
-        return (
-          <Button
-            key={id}
-            label='Numbered list'
-            shortcut={SHORTCUTS.orderedList}
-            isActive={state.orderedList}
-            disabled={disabled}
-            onClick={run((c) => c.toggleOrderedList())}
-          >
-            <OrderedListIcon />
-          </Button>
-        );
-      case 'bulletList':
-        return (
-          <Button
-            key={id}
-            label='Bulleted list'
-            shortcut={SHORTCUTS.bulletList}
-            isActive={state.bulletList}
-            disabled={disabled}
-            onClick={run((c) => c.toggleBulletList())}
-          >
-            <BulletListIcon />
           </Button>
         );
       case 'align': {
@@ -514,22 +529,14 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
   return (
     <div className='lee-toolbar' role='toolbar' aria-label='Formatting' ref={barRef} data-compact={compact}>
       {items
-        .map((group) => ({
-          key: group.join('-'),
-          spacer: group.includes('spacer'),
-          buttons: group.map(render).filter(Boolean),
-        }))
-        .filter(({ spacer, buttons }) => spacer || buttons.length)
-        .map(({ key, spacer, buttons }, index, groups) =>
-          spacer ? (
-            <span key={key} className='lee-spacer' aria-hidden='true' />
-          ) : (
-            <div key={key} className='lee-group'>
-              {index > 0 && !groups[index - 1].spacer && <span className='lee-divider' aria-hidden='true' />}
-              {buttons}
-            </div>
-          )
-        )}
+        .map((group) => ({ key: group.join('-'), buttons: group.map(render).filter(Boolean) }))
+        .filter(({ buttons }) => buttons.length)
+        .map(({ key, buttons }, index) => (
+          <div key={key} className='lee-group'>
+            {index > 0 && <span className='lee-divider' aria-hidden='true' />}
+            {buttons}
+          </div>
+        ))}
       {end && <div className='lee-toolbar-end'>{end}</div>}
       {tooltip}
     </div>

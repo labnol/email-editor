@@ -10,7 +10,11 @@
 
 ### Toolbar
 
-- **Table** is a button next to **Link** and **Image**, no longer in the **More** menu.
+- **Table** is a button next to **Link** and **Image**, no longer in the **More** menu. The three sit together after the lists, instead of at the right-hand end.
+- The **Text style** menu shows an icon for each style and a check mark on the current one. **Normal** is now called **Text**, and **Heading 4** is gone: it was the size of body text. A stored `<h4>` loads as a paragraph. It also holds **Quote** (moved from **More**), **Bulleted list** and **Numbered list**, whose toolbar buttons are gone; picking any style replaces the list or quote the text is in.
+- One **Color** button replaces the text and background colour buttons. Its menu has a row of text colours and a row of background colours, each Default and six colours named in tooltips, instead of the 35-colour grid.
+- **Fields** has a variable icon, _(x)_, instead of braces, and **More > Divider** a line with dotted ends, so it no longer looks like a minus.
+- Menus work from the keyboard: Enter, Space or ↓ on a toolbar button opens its menu on the current choice, arrows move through it (left and right too, in the colour rows), and Home and End jump to the ends. On touch screens a tapped menu row no longer keeps its hover shade.
 - **Link** and **Image** are icons only. **Fields** keeps its label, and drops it when space runs short.
 - The icons are [Tabler Icons](https://tabler.io/icons) (MIT License) instead of Material Symbols (Apache License 2.0). `licenses/tabler-icons.txt` replaces `licenses/material-symbols.txt`.
 - A button that is on stays darker under the pointer, and on touch screens a tapped button no longer keeps its hover shade.

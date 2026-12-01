@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { focusMenu, moveMenuFocus } from '../helpers/menuFocus';
+
 /**
  * A toolbar button that opens a small panel. Closes on Escape, on a click outside and when the panel calls close().
+ * Opened from the keyboard (Enter, Space or ↓), it focuses the panel's checked menu item, and arrows move between items.
  * Built in so the package does not depend on a UI library.
  */
 export const Popover = ({
@@ -19,7 +22,14 @@ export const Popover = ({
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
+  const panelRef = useRef(null);
+  const fromKeyboard = useRef(false);
   const panelId = useId();
+
+  // Only from the keyboard: moving focus on a click would take it from the editor and hide the selection
+  useEffect(() => {
+    if (open && fromKeyboard.current) focusMenu(panelRef.current);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -56,17 +66,31 @@ export const Popover = ({
         data-active={isActive || open || undefined}
         disabled={disabled}
         onMouseDown={(event) => event.preventDefault()}
-        onClick={() => setOpen((value) => !value)}
+        onClick={(event) => {
+          // A click from Enter or Space has no pointer, so its detail is 0
+          fromKeyboard.current = event.detail === 0;
+          setOpen((value) => !value);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown' || open) return;
+          event.preventDefault();
+          fromKeyboard.current = true;
+          setOpen(true);
+        }}
       >
         {buttonContent}
       </button>
       {open && (
         <div
           id={panelId}
+          ref={panelRef}
           className={`lee-panel ${panelClassName}`.trim()}
           data-align={align}
           role='dialog'
           aria-label={label}
+          onKeyDown={(event) => {
+            if (moveMenuFocus(panelRef.current, event)) event.preventDefault();
+          }}
         >
           {typeof children === 'function' ? children({ close }) : children}
         </div>
