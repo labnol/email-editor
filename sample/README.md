@@ -6,10 +6,10 @@ Below the editor, **Raw HTML** shows what `onChange` sends to your app, which is
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20 or later.
+You need [Node.js](https://nodejs.org) 20 or later. From the repository root:
 
 ```bash
-cd email-editor-sample
+cd sample
 npm install
 npm run dev
 ```
