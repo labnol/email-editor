@@ -28,9 +28,7 @@ export const useCompactLevel = (ref) => {
       const current = bar.dataset.compact;
       bar.dataset.compact = '0';
       const style = getComputedStyle(bar);
-      const children = [...bar.children].filter(
-        (child) => !child.classList.contains('lee-spacer') && !child.classList.contains('lee-tooltip')
-      );
+      const children = [...bar.children].filter((child) => !child.classList.contains('lee-tooltip'));
       const content = children.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
       const spacing = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 4;
       const width = (selector) =>

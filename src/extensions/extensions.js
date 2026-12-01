@@ -64,7 +64,7 @@ export const createExtensions = ({
   getFieldNames,
 }) => [
   StarterKit.configure({
-    heading: { levels: [1, 2, 3, 4] },
+    heading: { levels: [1, 2, 3] },
     code: false,
     horizontalRule: { HTMLAttributes: { style: RULE_STYLE } },
     link: {

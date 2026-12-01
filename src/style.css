@@ -13,7 +13,7 @@
   --lee-bg: #ffffff;
   --lee-subtle: #f5f5f5;
   --lee-hover: #f5f5f5;
-  --lee-active: #e5e5e5; /* pressed toolbar button, checked menu item */
+  --lee-active: #e5e5e5; /* pressed toolbar button, table grip */
   --lee-border: #e5e5e5;
   --lee-border-strong: #d4d4d4;
   --lee-text: #171717; /* also the accent (focus, Apply button, selections) and the caret */
@@ -81,10 +81,6 @@
   background: var(--lee-border);
 }
 
-.lee-spacer {
-  flex: 1 0 4px;
-}
-
 .lee-toolbar-end {
   display: flex;
   align-items: center;
@@ -128,7 +124,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .lee-button:active:not(:disabled),
   .lee-text-button:active,
-  .lee-swatch:active,
   .lee-grip:active,
   .lee-table-add:active {
     transform: scale(0.97);
@@ -174,14 +169,26 @@
 }
 
 .lee-heading-button {
-  justify-content: space-between;
-  min-width: 76px;
   color: var(--lee-text);
+}
+
+.lee-block-label {
+  display: grid;
+  text-align: start;
+}
+
+.lee-block-label > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.lee-block-label > [data-current] {
+  visibility: visible;
 }
 
 .lee-button:focus-visible,
 .lee-menu-item:focus-visible,
-.lee-swatch:focus-visible,
+.lee-color-sample:focus-visible,
 .lee-text-button:focus-visible {
   outline: 2px solid var(--lee-text);
   outline-offset: 1px;
@@ -313,7 +320,6 @@
 .lee-menu-list {
   display: flex;
   flex-direction: column;
-  min-width: 180px;
 }
 
 .lee-menu-list .lee-menu-item {
@@ -338,9 +344,15 @@
   transition: transform 160ms var(--lee-ease-out);
 }
 
-.lee-menu-item:hover,
 .lee-menu-item[data-active] {
   background: var(--lee-hover);
+}
+
+/* Touch screens keep :hover after a tap, so a tapped row would look selected the next time the menu opens */
+@media (hover: hover) and (pointer: fine) {
+  .lee-menu-item:hover {
+    background: var(--lee-hover);
+  }
 }
 
 .lee-menu-item-icon {
@@ -365,37 +377,28 @@
   width: 20px;
 }
 
-.lee-menu-item[data-checked] {
-  background: var(--lee-active);
+.lee-menu-item:is([data-checked], [aria-checked='true']) {
+  background: var(--lee-hover);
 }
 
-.lee-menu-item[data-checked] svg,
 .lee-menu-item[aria-checked='true'] {
+  color: var(--lee-text);
+  font-weight: 500;
+}
+
+.lee-menu-item:is([data-checked], [aria-checked='true']) svg {
   color: var(--lee-text);
 }
 
-.lee-heading-preview {
-  line-height: 1.2;
+.lee-menu-item .lee-menu-check {
+  margin-inline-start: auto;
+  color: var(--lee-text);
 }
 
-.lee-h1 {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.lee-h2 {
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.lee-h3 {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.lee-h4 {
-  font-size: 14px;
-  font-weight: 600;
+.lee-menu-separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--lee-border);
 }
 
 /* Merge fields */
@@ -510,57 +513,53 @@
 /* Colours */
 
 .lee-colors {
-  width: 212px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.lee-swatches {
-  display: grid;
-  grid-template-columns: repeat(7, 24px);
-  justify-content: space-between;
-  gap: 6px 0;
-  padding: 4px 2px 2px;
+.lee-menu-heading {
+  padding: 4px 6px;
+  color: var(--lee-icon);
+  font-size: 12px;
+  font-weight: 500;
 }
 
-.lee-swatch {
-  width: 24px;
-  height: 24px;
+.lee-color-row {
+  display: flex;
+  gap: 6px;
+  padding: 2px 6px 6px;
+}
+
+/* A capital A in the text colour, or a square of the background colour */
+.lee-color-sample {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  border-radius: 6px;
+  background: var(--lee-bg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+  color: var(--lee-text);
   cursor: pointer;
-  transition: transform 150ms var(--lee-ease-out);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
 }
 
-/* Touch screens keep :hover after a tap */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .lee-swatch:hover:not(:active) {
-    transform: scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .lee-color-sample:hover {
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
   }
 }
 
-.lee-swatch[data-active] {
-  box-shadow:
-    0 0 0 2px var(--lee-bg),
-    0 0 0 4px var(--lee-text);
-}
-
-button.lee-color-default {
-  justify-content: flex-start;
-  gap: 10px;
-  margin-bottom: 4px;
-  padding: 6px 4px;
-}
-
-.lee-swatch-none {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  background: linear-gradient(135deg, transparent 45%, #ef4444 45%, #ef4444 55%, transparent 55%), #ffffff;
-}
-
-.lee-swatch-none.lee-swatch:is(:hover, :active) {
-  transform: none;
+.lee-color-sample[aria-checked='true'] {
+  box-shadow: inset 0 0 0 2px var(--lee-text);
 }
 
 /* Link */
@@ -732,8 +731,7 @@ a.lee-link-preview:hover {
 
 .lee-content h1,
 .lee-content h2,
-.lee-content h3,
-.lee-content h4 {
+.lee-content h3 {
   margin: 0.5em 0 0.25em;
   font-weight: 700;
   line-height: 1.25;
@@ -749,10 +747,6 @@ a.lee-link-preview:hover {
 
 .lee-content h3 {
   font-size: 1.17em;
-}
-
-.lee-content h4 {
-  font-size: 1em;
 }
 
 .lee-content ul,

@@ -129,7 +129,9 @@ export const RtlIcon = () => (
 
 export const DividerIcon = () => (
   <Svg>
-    <path d='M5 12l14 0' />
+    <path d='M3 12l0 .01' />
+    <path d='M7 12l10 0' />
+    <path d='M21 12l0 .01' />
   </Svg>
 );
 
@@ -180,8 +182,8 @@ export const ClearIcon = () => (
 
 export const FieldIcon = () => (
   <Svg>
-    <path d='M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2' />
-    <path d='M17 4a2 2 0 0 1 2 2v3a2 3 0 0 0 2 3a2 3 0 0 0 -2 3v3a2 2 0 0 1 -2 2' />
+    <path d='M5 4c-2.5 5 -2.5 10 0 16m14 -16c2.5 5 2.5 10 0 16m-10 -11h1c1 0 1 1 2.016 3.527c.984 2.473 .984 3.473 1.984 3.473h1' />
+    <path d='M8 16c1.5 0 3 -2 4 -3.5s2.5 -3.5 4 -3.5' />
   </Svg>
 );
 
@@ -228,10 +230,11 @@ export const SpinnerIcon = () => (
   </Svg>
 );
 
-// The bar under the glyph shows the colour in use
-const ColorIcon = ({ color, children }) => (
+// The bar under the A shows the colour in use
+export const TextColorIcon = ({ color }) => (
   <Svg>
-    {children}
+    <path d='M9 15v-7a3 3 0 0 1 6 0v7' />
+    <path d='M9 11h6' />
     <rect
       x='4'
       y='18'
@@ -242,25 +245,6 @@ const ColorIcon = ({ color, children }) => (
       style={color ? { fill: color } : undefined}
     />
   </Svg>
-);
-
-export const TextColorIcon = ({ color }) => (
-  <ColorIcon color={color}>
-    <path d='M9 15v-7a3 3 0 0 1 6 0v7' />
-    <path d='M9 11h6' />
-  </ColorIcon>
-);
-
-// Tabler's highlighter, shrunk to sit above the bar
-export const BackgroundColorIcon = ({ color }) => (
-  <ColorIcon color={color}>
-    <g transform='translate(3.6 0.4) scale(0.7)' strokeWidth={STROKE / 0.7}>
-      <path d='M3 19h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4' />
-      <path d='M12.5 5.5l4 4' />
-      <path d='M4.5 13.5l4 4' />
-      <path d='M21 15v4h-8l4 -4l4 0' />
-    </g>
-  </ColorIcon>
 );
 
 export const TableIcon = () => (
@@ -384,5 +368,53 @@ export const CloseIcon = () => (
   <Svg size={18}>
     <path d='M18 6l-12 12' />
     <path d='M6 6l12 12' />
+  </Svg>
+);
+
+export const ParagraphIcon = () => (
+  <Svg>
+    <path d='M6 4l12 0' />
+    <path d='M12 4l0 16' />
+  </Svg>
+);
+
+// The H that Tabler's h-1 to h-3 share; each adds its digit
+const HeadingH = () => (
+  <>
+    <path d='M4 6v12' />
+    <path d='M12 6v12' />
+    <path d='M11 18h2' />
+    <path d='M3 18h2' />
+    <path d='M4 12h8' />
+    <path d='M3 6h2' />
+    <path d='M11 6h2' />
+  </>
+);
+
+export const Heading1Icon = () => (
+  <Svg>
+    <HeadingH />
+    <path d='M19 18v-8l-2 2' />
+  </Svg>
+);
+
+export const Heading2Icon = () => (
+  <Svg>
+    <HeadingH />
+    <path d='M17 12a2 2 0 1 1 4 0c0 .591 -.417 1.318 -.816 1.858l-3.184 4.143l4 0' />
+  </Svg>
+);
+
+export const Heading3Icon = () => (
+  <Svg>
+    <HeadingH />
+    <path d='M19 14a2 2 0 1 0 -2 -2' />
+    <path d='M17 16a2 2 0 1 0 2 -2' />
+  </Svg>
+);
+
+export const CheckIcon = ({ className }) => (
+  <Svg size={16} className={className}>
+    <path d='M5 12l5 5l10 -10' />
   </Svg>
 );
