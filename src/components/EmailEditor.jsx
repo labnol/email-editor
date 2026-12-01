@@ -19,7 +19,7 @@ import { FieldAutocomplete } from './FieldAutocomplete';
 import { FieldsMenu } from './FieldsMenu';
 import { ImageMenu } from './ImageMenu';
 import { LinkMenu } from './LinkMenu';
-import { TableMenu } from './TableMenu';
+import { TableHandles } from './table';
 import { Toolbar } from './Toolbar';
 
 // How long after the last keystroke onChange is called, in ms
@@ -412,7 +412,7 @@ export const EmailEditor = forwardRef(
           />
         )}
         <EditorContent editor={editor} className='lee-scroll' />
-        <TableMenu editor={editor} />
+        <TableHandles editor={editor} rootRef={rootRef} disabled={!editable} />
         <ImageMenu editor={editor} />
         <LinkMenu editor={editor} />
         {fields?.length > 0 && (

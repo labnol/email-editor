@@ -869,16 +869,18 @@ describe('Without image uploads', () => {
 
 describe('Tables', () => {
   const insertTable = async (id) => {
-    await section(id).getByRole('button', { name: 'More formatting' }).click();
-    await section(id).getByRole('menuitem', { name: 'Table' }).click();
+    await section(id).getByRole('button', { name: 'Insert table' }).click();
   };
-  const tableMenu = (id) => section(id).locator('.lee-table-menu');
-  const tableOption = async (id, name) => {
-    await tableMenu(id).getByRole('button', { name: 'More table options' }).click();
-    await tableMenu(id)
+  const grip = (id, kind) => section(id).getByRole('button', { name: `${kind} options` });
+  const tableOption = async (id, kind, name) => {
+    await grip(id, kind).click();
+    await section(id)
       .getByRole(name === 'Header row' ? 'menuitemcheckbox' : 'menuitem', { name })
       .click();
   };
+  const addBar = (id, kind) => section(id).getByRole('button', { name: `Add ${kind}`, exact: true });
+  const TWO_BY_TWO =
+    '<table><tbody><tr><th><p>A</p></th><th><p>B</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table>';
   const count = (value, pattern) => (value.match(pattern) ?? []).length;
 
   it('inserts a table with a header row and writes email-safe HTML', async () => {
@@ -903,28 +905,26 @@ describe('Tables', () => {
     assert.doesNotMatch(value, /<t[dh][^>]*><p|colgroup|min-width|rgb\(/);
   });
 
-  it('shows the table menu only while the cursor is in a table', async () => {
-    assert.equal(await tableMenu('html').isVisible(), true);
+  it('shows the grips for a table, and not for the text around it', async () => {
+    await grip('html', 'Row').waitFor();
     await content('html').locator('p').first().click();
-    await page.waitForTimeout(100);
-    assert.equal(await tableMenu('html').isVisible(), false);
+    await grip('html', 'Row').waitFor({ state: 'hidden' });
+    assert.equal(await addBar('html', 'row').count(), 0);
   });
 
   it('adds and deletes rows and columns', async () => {
-    await reset(
-      'html',
-      '<table><tbody><tr><th><p>A</p></th><th><p>B</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table>'
-    );
+    await reset('html', TWO_BY_TWO);
     await content('html').locator('td').first().click();
-    await tableMenu('html').getByRole('button', { name: 'Add row below' }).click();
+    await tableOption('html', 'Row', 'Add row below');
     await waitForValue('html', (v) => count(v, /<tr>/g) === 3, 'row added');
     // The cursor stays in the first column, so the new column goes between A and B
-    await tableMenu('html').getByRole('button', { name: 'Add column right' }).click();
+    await tableOption('html', 'Column', 'Add column right');
     let value = await waitForValue('html', (v) => count(v, /<th /g) === 3, 'column added');
     assert.match(value, /<th [^>]*>A<\/th><th [^>]*><br><\/th><th [^>]*>B<\/th>/);
     // Deleting takes the cursor's column (A) and row (1, 2)
-    await tableOption('html', 'Delete column');
-    await tableOption('html', 'Delete row');
+    await tableOption('html', 'Column', 'Delete column');
+    await content('html').locator('td').first().click();
+    await tableOption('html', 'Row', 'Delete row');
     value = await waitForValue('html', (v) => count(v, /<tr>/g) === 2 && count(v, /<th /g) === 2, 'deleted');
     assert.match(value, /<th [^>]*><br><\/th><th [^>]*>B<\/th>/);
     assert.doesNotMatch(value, />(A|1|2)</);
@@ -933,7 +933,7 @@ describe('Tables', () => {
   it('adds a column on the left of the cursor', async () => {
     await reset('html', '<table><tbody><tr><td><p>First</p></td><td><p>Second</p></td></tr></tbody></table>');
     await content('html').locator('td').first().click();
-    await tableMenu('html').getByRole('button', { name: 'Add column left' }).click();
+    await tableOption('html', 'Column', 'Add column left');
     const value = await waitForValue('html', (v) => count(v, /<td /g) === 3, 'column left');
     assert.match(value, /<tr><td [^>]*><br><\/td><td [^>]*>First<\/td>/);
   });
@@ -943,22 +943,41 @@ describe('Tables', () => {
       'html',
       '<p>Before</p><table><tbody><tr><th><p>A</p></th></tr><tr><td><p>1</p></td></tr></tbody></table>'
     );
-    await content('html').locator('td').first().click();
-    await tableOption('html', 'Header row');
+    await content('html').locator('th').first().click();
+    await tableOption('html', 'Row', 'Header row');
     await waitForValue('html', (v) => !v.includes('<th') && count(v, /<td /g) === 2, 'no header');
-    await tableOption('html', 'Header row');
+    await tableOption('html', 'Row', 'Header row');
     await waitForValue('html', (v) => count(v, /<th /g) === 1, 'header back');
-    await tableOption('html', 'Delete table');
+    await tableOption('html', 'Row', 'Delete table');
     const value = await waitForValue('html', (v) => !v.includes('<table'), 'table deleted');
     assert.equal(value, '<p style="margin: 0;">Before</p>');
+  });
+
+  it('adds a row and a column at the end with the + bars', async () => {
+    await reset('html', TWO_BY_TWO);
+    await content('html').locator('th').first().click();
+    await addBar('html', 'row').click();
+    await waitForValue('html', (v) => count(v, /<tr>/g) === 3, 'row appended');
+    await addBar('html', 'column').click();
+    const value = await waitForValue('html', (v) => count(v, /<t[hd] /g) === 9, 'column appended');
+    assert.match(value, />A<\/th><th [^>]*>B<\/th><th [^>]*><br><\/th><\/tr>/);
+    assert.match(value, />2<\/td><td [^>]*><br><\/td><\/tr><tr>/);
+  });
+
+  it('acts on the row under the mouse, not the one with the cursor', async () => {
+    await reset('html', TWO_BY_TWO);
+    await content('html').locator('th').first().click();
+    await content('html').locator('td').first().hover();
+    await page.waitForTimeout(50);
+    await tableOption('html', 'Row', 'Delete row');
+    const value = await waitForValue('html', (v) => count(v, /<tr>/g) === 1, 'hovered row deleted');
+    assert.match(value, />A<\/th>/);
   });
 
   it('does not offer a table inside a table', async () => {
     await reset('html', '<table><tbody><tr><td><p>Cell</p></td></tr></tbody></table>');
     await content('html').locator('td').first().click();
-    await section('html').getByRole('button', { name: 'More formatting' }).click();
-    assert.equal(await section('html').getByRole('menuitem', { name: 'Table' }).isDisabled(), true);
-    await page.keyboard.press('Escape');
+    assert.equal(await section('html').getByRole('button', { name: 'Insert table' }).isDisabled(), true);
   });
 
   it('keeps a table pasted from a spreadsheet, without its classes', async () => {
@@ -976,7 +995,7 @@ describe('Tables', () => {
     await reset('rtl', '<table><tbody><tr><th><p>المنتج</p></th><th><p>السعر</p></th></tr></tbody></table>');
     await content('rtl').locator('th').first().click();
     // The first cell is on the right, so the column to its left comes after it
-    await tableMenu('rtl').getByRole('button', { name: 'Add column left' }).click();
+    await tableOption('rtl', 'Column', 'Add column left');
     const value = await waitForValue('rtl', (v) => count(v, /<th /g) === 3, 'rtl column');
     assert.match(value, /<table dir="rtl" style="border-collapse: collapse;">/);
     assert.match(
@@ -1032,6 +1051,8 @@ describe('Image and link menus', () => {
     await reset('html', '<p>Visit <a href="https://example.com">our site</a> today</p>');
     await content('html').locator('a').click();
     const menu = section('html').locator('.lee-link-menu');
+    // The menu is a box of its own, not loose buttons over the text
+    assert.notEqual(await menu.evaluate((element) => getComputedStyle(element).boxShadow), 'none');
     assert.equal(await menu.locator('.lee-link-preview').textContent(), 'https://example.com');
     await menu.getByRole('button', { name: 'Edit link' }).click();
     await menu.getByLabel('Link text').fill('our new site');

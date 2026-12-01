@@ -1,6 +1,6 @@
 # Toolbar
 
-The toolbar measures itself as the editor resizes, so it stays on one row as long as it can: when space runs short, **Link** and **Image** show only their icons first (they are familiar), and **Fields** keeps its label longest. When the toolbar has to wrap anyway, as in a narrow sidebar, every label comes back and the group dividers go.
+The toolbar measures itself as the editor resizes, so it stays on one row as long as it can: **Link**, **Image** and **Table** are icons only, and when space runs short **Fields** drops its label too. When the toolbar has to wrap anyway, as in a narrow sidebar, the label comes back and the group dividers go.
 
 ## Tooltips
 

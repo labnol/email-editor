@@ -129,13 +129,6 @@ const MENU_ENTRIES = {
     isActive: (s) => s.strike,
     command: (c) => c.toggleStrike(),
   },
-  table: {
-    label: 'Table',
-    Icon: TableIcon,
-    // A table can't go inside another: email clients draw nested tables badly
-    isDisabled: (s) => s.table,
-    command: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
-  },
   clear: {
     label: 'Clear formatting',
     Icon: ClearIcon,
@@ -336,13 +329,8 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             align='end'
             isActive={state.link}
             disabled={disabled}
-            buttonClassName='lee-button lee-button-text lee-insert'
-            buttonContent={
-              <>
-                <LinkIcon />
-                <span className='lee-button-label'>Link</span>
-              </>
-            }
+            buttonClassName='lee-button'
+            buttonContent={<LinkIcon />}
           >
             {({ close }) => <LinkPanel editor={editor} href={state.linkHref} onDone={close} />}
           </Popover>
@@ -353,12 +341,24 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
           <Button
             key={id}
             label={uploading ? 'Uploading image' : 'Insert image'}
-            className='lee-button lee-button-text lee-insert'
+            className='lee-button'
             disabled={disabled}
             onClick={onPickImage}
           >
             {uploading ? <SpinnerIcon /> : <ImageIcon />}
-            <span className='lee-button-label'>Image</span>
+          </Button>
+        );
+      case 'table':
+        return (
+          <Button
+            key={id}
+            label='Insert table'
+            className='lee-button'
+            // A table can't go inside another: email clients draw nested tables badly
+            disabled={disabled || state.table}
+            onClick={run((c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))}
+          >
+            <TableIcon />
           </Button>
         );
       case 'orderedList':
