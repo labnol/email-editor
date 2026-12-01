@@ -23,12 +23,12 @@ export const Popover = ({
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
-  const fromKeyboard = useRef(false);
+  const fromKeyboardRef = useRef(false);
   const panelId = useId();
 
   // Only from the keyboard: moving focus on a click would take it from the editor and hide the selection
   useEffect(() => {
-    if (open && fromKeyboard.current) focusMenu(panelRef.current);
+    if (open && fromKeyboardRef.current) focusMenu(panelRef.current);
   }, [open]);
 
   useEffect(() => {
@@ -68,13 +68,13 @@ export const Popover = ({
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           // A click from Enter or Space has no pointer, so its detail is 0
-          fromKeyboard.current = event.detail === 0;
+          fromKeyboardRef.current = event.detail === 0;
           setOpen((value) => !value);
         }}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' || open) return;
           event.preventDefault();
-          fromKeyboard.current = true;
+          fromKeyboardRef.current = true;
           setOpen(true);
         }}
       >

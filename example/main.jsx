@@ -72,7 +72,7 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, 
       </pre>
       <ul data-testid='errors'>
         {errors.map((message, i) => (
-          // eslint-disable-next-line react/no-array-index-key
+          // eslint-disable-next-line @eslint-react/no-array-index-key
           <li key={i}>{message}</li>
         ))}
       </ul>

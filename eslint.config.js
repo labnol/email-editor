@@ -1,8 +1,14 @@
 import react from '@labnol/js-config/eslint/react';
 
+// The preset already ignores every dist and node_modules folder
 export default [
-  { ignores: ['dist/**', 'example/dist/**', 'cloud-run/node_modules/**', 'sample/dist/**', 'sample/node_modules/**'] },
+  // Claude Code's agent worktrees: whole copies of the repo
+  { ignores: ['.claude/**'] },
   ...react,
+  // The package supports React 18, so its source can't use React 19-only APIs (forwardRef is still needed)
+  { files: ['src/**/*.{js,jsx}'], settings: { 'react-x': { version: '18' } } },
+  // The browser tests run on Node
+  { files: ['e2e/**/*.js'], languageOptions: { globals: { process: 'readonly' } } },
   // The sample upload server runs on Node, not in the browser
   {
     files: ['cloud-run/**/*.js'],
