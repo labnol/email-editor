@@ -36,7 +36,7 @@ export const FieldOptionList = ({ matches, term, active, onHover, onPick, emptyQ
       <div className='lee-fields-list' role='listbox' aria-label='Fields' ref={listRef}>
         {matches.map(({ label, value }, index) => (
           <button
-            // eslint-disable-next-line react/no-array-index-key
+            // eslint-disable-next-line @eslint-react/no-array-index-key
             key={`${value}-${index}`}
             title={label}
             type='button'

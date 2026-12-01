@@ -14,25 +14,25 @@ export const useTooltip = (rootRef) => {
   const [tip, setTip] = useState(null);
   const [position, setPosition] = useState(null);
   const tipRef = useRef(null);
-  const timer = useRef(null);
-  const current = useRef(null);
-  const hiddenAt = useRef(0);
+  const timerRef = useRef(null);
+  const currentRef = useRef(null);
+  const hiddenAtRef = useRef(0);
 
   const hide = useCallback(() => {
-    clearTimeout(timer.current);
-    if (current.current) hiddenAt.current = Date.now();
-    current.current = null;
+    clearTimeout(timerRef.current);
+    if (currentRef.current) hiddenAtRef.current = Date.now();
+    currentRef.current = null;
     setTip(null);
   }, []);
 
   const show = useCallback((target) => {
-    clearTimeout(timer.current);
+    clearTimeout(timerRef.current);
     const open = (instant) => {
-      current.current = target;
+      currentRef.current = target;
       setTip({ target, text: target.dataset.tip, instant });
     };
-    if (current.current || Date.now() - hiddenAt.current < WARM_FOR) open(true);
-    else timer.current = setTimeout(open, SHOW_DELAY, false);
+    if (currentRef.current || Date.now() - hiddenAtRef.current < WARM_FOR) open(true);
+    else timerRef.current = setTimeout(open, SHOW_DELAY, false);
   }, []);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export const useTooltip = (rootRef) => {
     const onPointerOver = (event) => {
       if (event.pointerType === 'touch') return;
       const target = find(event.target);
-      if (target && target === current.current) return;
+      if (target && target === currentRef.current) return;
       if (eligible(target)) show(target);
       else hide();
     };
@@ -67,7 +67,7 @@ export const useTooltip = (rootRef) => {
     root.addEventListener('pointerdown', hide, true);
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
-      clearTimeout(timer.current);
+      clearTimeout(timerRef.current);
       root.removeEventListener('pointerover', onPointerOver);
       root.removeEventListener('pointerleave', hide);
       root.removeEventListener('focusin', onFocusIn);

@@ -105,8 +105,8 @@ export const EmailEditor = forwardRef(
   ) => {
     // Callbacks live in refs so the editor, created once, always calls the latest ones
     const dir = useRef(initialDir === 'rtl' ? 'rtl' : 'ltr').current;
-    const props = useRef({});
-    props.current = { onChange, onUploadImage, onError, maxImageSize, fields };
+    const propsRef = useRef({});
+    propsRef.current = { onChange, onUploadImage, onError, maxImageSize, fields };
 
     const fileInputRef = useRef(null);
     const timerRef = useRef(null);
@@ -115,7 +115,7 @@ export const EmailEditor = forwardRef(
     const [uploading, setUploading] = useState(0);
 
     const report = useCallback((message) => {
-      if (message) props.current.onError?.(message);
+      if (message) propsRef.current.onError?.(message);
     }, []);
 
     const flush = useCallback(() => {
@@ -124,7 +124,7 @@ export const EmailEditor = forwardRef(
       if (pendingRef.current === null) return;
       const html = pendingRef.current;
       pendingRef.current = null;
-      props.current.onChange?.(html);
+      propsRef.current.onChange?.(html);
     }, []);
 
     const editorRef = useRef(null);
@@ -136,14 +136,14 @@ export const EmailEditor = forwardRef(
     // With `own`, an image that would sit in a line of text gets a paragraph of its own, and the rest follow it there.
     const runUploads = useCallback(
       async (pending, own = false) => {
-        const upload = props.current.onUploadImage;
+        const upload = propsRef.current.onUploadImage;
         let notCopied = 0;
         for (const [index, { id, preview, getFile }] of pending.entries()) {
           setUploading((count) => count + 1);
           try {
             const file = await getFile();
             const problem =
-              file && validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
+              file && validateImage(file, { maxSize: propsRef.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
             const uploaded = file && !problem ? readUpload(await upload(file)) : null;
             const { current } = editorRef;
             if (!current || current.isDestroyed) continue;
@@ -183,12 +183,12 @@ export const EmailEditor = forwardRef(
     const uploadFiles = useCallback(
       async (files, pos) => {
         const editor = editorRef.current;
-        if (!props.current.onUploadImage || !editor) return;
+        if (!propsRef.current.onUploadImage || !editor) return;
 
         // Check every file first, then show a placeholder for each where its image will go
         const accepted = [];
         files.forEach((file) => {
-          const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
+          const problem = validateImage(file, { maxSize: propsRef.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
           if (problem) report(problem);
           else accepted.push(file);
         });
@@ -207,7 +207,7 @@ export const EmailEditor = forwardRef(
     const uploadPasted = useCallback(
       async (images) => {
         const editor = editorRef.current;
-        if (!props.current.onUploadImage || !editor || editor.isDestroyed) return;
+        if (!propsRef.current.onUploadImage || !editor || editor.isDestroyed) return;
         const pending = images.map(({ src, pos }) => ({
           id: addPlaceholder(editor, pos, isDataImage(src) ? src : ''),
           getFile: async () => dataImageToFile(src),
@@ -221,7 +221,7 @@ export const EmailEditor = forwardRef(
     // never uploads anything. If an upload fails, the image stays as it was.
     const uploadStored = useCallback(async () => {
       const editor = editorRef.current;
-      const upload = props.current.onUploadImage;
+      const upload = propsRef.current.onUploadImage;
       if (!upload || !editor || editor.isDestroyed) return;
       const sources = new Set();
       editor.state.doc.descendants((node) => {
@@ -230,7 +230,7 @@ export const EmailEditor = forwardRef(
       for (const src of sources) {
         const file = dataImageToFile(src);
         if (!file) continue;
-        const problem = validateImage(file, { maxSize: props.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
+        const problem = validateImage(file, { maxSize: propsRef.current.maxImageSize, types: DEFAULT_IMAGE_TYPES });
         if (problem) {
           report(problem);
           continue;
@@ -273,7 +273,7 @@ export const EmailEditor = forwardRef(
           placeholder,
           onFiles: onUploadImage ? uploadFiles : undefined,
           onPastedImages: onUploadImage ? uploadPasted : undefined,
-          getFieldNames: () => props.current.fields?.map((field) => toField(field).value),
+          getFieldNames: () => propsRef.current.fields?.map((field) => toField(field).value),
           onAutocompleteKeyDown: (event) => autocompleteKeyRef.current?.(event) ?? false,
         }),
       // Extensions are read once; changing them would recreate the editor and lose the undo history
@@ -322,7 +322,7 @@ export const EmailEditor = forwardRef(
       if (read(editor) === normalizeOutput(next)) return;
       clearTimeout(timerRef.current);
       pendingRef.current = null;
-      const uploads = Boolean(props.current.onUploadImage);
+      const uploads = Boolean(propsRef.current.onUploadImage);
       const content = toContent(next, uploads);
       editor.commands.setContent(content, { emitUpdate: false });
       storedImagesRef.current = uploads && hasDataImage(content);
