@@ -38,7 +38,6 @@ export const SHORTCUTS = {
   heading1: 'Mod+Alt+1',
   heading2: 'Mod+Alt+2',
   heading3: 'Mod+Alt+3',
-  heading4: 'Mod+Alt+4',
   alignLeft: 'Mod+Shift+L',
   alignCenter: 'Mod+Shift+E',
   alignRight: 'Mod+Shift+R',

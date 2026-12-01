@@ -1,12 +1,26 @@
-# @labnol/email-editor
+# React Email Editor with Merge Fields and Image Uploads
 
-A rich-text editor for composing email bodies in React, built on [Tiptap](https://tiptap.dev) 3. It writes email-safe HTML (inline styles, no classes), inserts `{{merge fields}}`, and uploads pasted, dropped and picked images through your own server.
+A rich-text editor for composing email bodies in React. It writes email-safe HTML (inline styles, no classes), inserts `{{merge fields}}`, and uploads pasted, dropped and picked images through your own server.
+
+It is the email editor in the Google Workspace add-ons by [Digital Inspiration](https://digitalinspiration.com/): [Mail Merge](https://digitalinspiration.com/mail-merge), [Document Studio](https://digitalinspiration.com/document-studio), [Email Google Sheets](https://digitalinspiration.com/email-google-sheets) and [Email Notifications for Google Forms](https://digitalinspiration.com/form-notifications), which together have 50 million installs.
+
+## Features
+
+- **Merge fields, fast.** Type `{{` to pick a field from a list that filters as you type, or use the **Fields** menu with search. Fields show as chips, and a field that is not in your list, usually a typo, shows in amber.
+- **Fields stay whole.** Bold, a colour or a link applied to part of `{{First Name}}` covers the whole field, so a merge never leaves a tag open. `<<First Name>>` markers are kept too.
+- **HTML that looks the same in the inbox.** Inline styles only, and the editor's spacing is written into the HTML, so Gmail, Outlook and Apple Mail show the email as it was written.
+- **Images through your server.** Pick, paste or drop an image; it uploads with a faded preview where it will go, and lands on a line of its own. Base64 images in pasted content are uploaded too, since email clients block them.
+- **An image menu.** Select an image to set its size (sized for a 600 px email), alignment, alt text and link, or drag its handles to resize. The size is written as `width` and `height`, which Outlook reads.
+- **A link menu.** Put the cursor in a link to see its address, open it, edit its text and address together, or remove it.
+- **Tables, quotes, lists, dividers, colours and alignment,** all written as inline styles email clients keep.
+- **Right-to-left text.** Arabic, Hebrew, Persian and Urdu paragraphs run right to left on their own, in a left-to-right editor too.
+- **A small API.** `value` and `onChange`, with a ref to insert fields or text, read the HTML, and check for uploads still running before you send.
 
 ```bash
 npm install @labnol/email-editor
 ```
 
-React 18 or 19 is a peer dependency. Tiptap comes with the package. The toolbar uses Google's [Material Symbols](https://fonts.google.com/icons), the icons Gmail and Google Docs use, built in under the Apache License 2.0 (see `licenses/`).
+React 18 or 19 is a peer dependency. Tiptap comes with the package. The toolbar uses [Tabler Icons](https://tabler.io/icons), built in under the MIT License (see `licenses/`).
 
 ## Usage
 
@@ -43,19 +57,19 @@ export const Editor = ({ html, onChange }) => (
 
 ### Props
 
-| Prop                              | Default              |                                                                                                                                                                                                                                                                                                                                                                                  |
-| --------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`                           | `''`                 | The HTML to show. When it changes to something the editor did not send, the editor loads it, so an HTML source view can edit the same value.                                                                                                                                                                                                                                     |
-| `onChange(value)`                 |                      | Called with the content after the user stops typing for 300 ms, and right away on blur and unmount.                                                                                                                                                                                                                                                                              |
-| `dir`                             | `'ltr'`              | `'rtl'` for an editor used mainly in Arabic, Hebrew, Persian or Urdu: mirrors the toolbar, and paragraphs with no letters run right to left. Every paragraph still follows its own text. Read once.                                                                                                                                                                              |
-| `onUploadImage(file)`             |                      | Upload an image and resolve to its public `http(s)` URL, or to `{ url, width, height }` to write its size (scaled to at most 600 px wide for Outlook), or to `null` when you have already told the user why it failed. If it throws, `onError` gets the message. Without it, the image button is hidden and pasted images are ignored. `cloud-run/` has a sample upload service. |
-| `onError(message)`                |                      | Show a message to the user. Gets the image checks and upload failures.                                                                                                                                                                                                                                                                                                           |
-| `fields`                          |                      | Merge fields for the built-in **Fields** menu: strings, or `{ label, value }` when the inserted name differs from the label. One toolbar button however many there are; past six it adds a search box, and long names wrap to two lines.                                                                                                                                         |
-| `placeholder`                     |                      | Shown while the editor is empty.                                                                                                                                                                                                                                                                                                                                                 |
-| `editable`                        | `true`               |                                                                                                                                                                                                                                                                                                                                                                                  |
-| `maxImageSize`                    | 4 MB                 | In bytes.                                                                                                                                                                                                                                                                                                                                                                        |
-| `minHeight`, `maxHeight`          | `'14rem'`, `'28rem'` | The height of the empty editor below the toolbar, and the height past which the content scrolls. A CSS length, or a number of pixels.                                                                                                                                                                                                                                            |
-| `className`, `style`, `ariaLabel` |                      | On the outer element and the editable area.                                                                                                                                                                                                                                                                                                                                      |
+| Prop                              | Default              |                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`                           | `''`                 | The HTML to show. When it changes to something the editor did not send, the editor loads it, so an HTML source view can edit the same value.                                                                                                                                                                                                                                                                                                                                |
+| `onChange(value)`                 |                      | Called with the content after the user stops typing for 300 ms, and right away on blur and unmount.                                                                                                                                                                                                                                                                                                                                                                         |
+| `dir`                             | `'ltr'`              | `'rtl'` for an editor used mainly in Arabic, Hebrew, Persian or Urdu: mirrors the toolbar, and paragraphs with no letters run right to left. Every paragraph still follows its own text. Read once.                                                                                                                                                                                                                                                                         |
+| `onUploadImage(file)`             |                      | Upload an image and resolve to its public `http(s)` URL, or to `{ url, width, height }` to write its size (scaled to at most 600 px wide for Outlook), or to `null` when you have already told the user why it failed. If it throws, `onError` gets the message. Without it, the image button is hidden and pasted images are ignored. `cloud-run/` has a sample upload service.                                                                                            |
+| `onError(message)`                |                      | Show a message to the user. Gets the image checks and upload failures.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `fields`                          |                      | Merge fields for the built-in **Fields** menu: strings, or `{ label, value }` when the inserted name differs from the label. One toolbar button however many there are; past six it adds a search box, and long names wrap to two lines. Typing `{{` in the text lists them too: keep typing to filter, Enter or Tab to insert, Escape to close. A field in the text that is not in the list shows as an amber chip, marked **Unknown field**; case and spaces don't count. |
+| `placeholder`                     |                      | Shown while the editor is empty.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `editable`                        | `true`               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `maxImageSize`                    | 4 MB                 | In bytes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `minHeight`, `maxHeight`          | `'14rem'`, `'28rem'` | The height of the empty editor below the toolbar, and the height past which the content scrolls. A CSS length, or a number of pixels.                                                                                                                                                                                                                                                                                                                                       |
+| `className`, `style`, `ariaLabel` |                      | On the outer element and the editable area.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Ref
 
@@ -67,6 +81,7 @@ ref.current.insertMarker('Email'); // insert {{Email}} at the cursor
 ref.current.insertText('Hello');
 ref.current.getValue(); // the current HTML, without waiting for onChange
 ref.current.flush(); // send a pending onChange now
+ref.current.isUploading(); // true while an image uploads: check it before sending the email
 ref.current.focus();
 ref.current.editor; // the Tiptap editor
 ```
@@ -74,17 +89,16 @@ ref.current.editor; // the Tiptap editor
 ## More
 
 - [The HTML it writes](docs/html.md): links, empty lines, merge fields, images, pasted content and what is dropped
+- [Helpers](docs/helpers.md): the functions for handling the same HTML and images outside the editor
 - [Tables](docs/tables.md)
 - [Right-to-left languages](docs/right-to-left.md)
 - [Toolbar and tooltips](docs/toolbar.md)
 - [Image upload service for Cloud Run](cloud-run/README.md), and the [Apps Script relay](apps-script/README.md) that calls it
 - [Developing and publishing](docs/developing.md)
 
-## Theming
+## Styling
 
-The stylesheet is plain CSS, every class starts with `lee-`, and it is not in a cascade layer, so it wins over Tailwind's preflight. The colours are neutral greys with a graphite accent, in a system font at 15px. They are fixed.
-
-The editor draws no outer border, shadow or focus ring. Put it in a container that draws the frame you want; its corners follow the container's `border-radius`:
+Import `@labnol/email-editor/style.css` once. The editor has a fixed, neutral look and no border of its own, so put it in a container with the frame you want:
 
 ```css
 .email-body {
@@ -93,14 +107,10 @@ The editor draws no outer border, shadow or focus ring. Put it in a container th
 }
 ```
 
-## Helpers
-
-`normalizeInput(html)`, `normalizeOutput(html)`, `isEmptyHtml(html)`, `hasDataImage(value)`, `removeDataImages(value, format)`, `markerText(name)`, `validateImage(file, { maxSize })`, `readAsDataURL(file)`, `dataImageToFile(url)`, `isDataImage(url)` and `isHttpUrl(url)` are exported for code that handles the same HTML outside the editor.
-
 ## Size
 
 The editor is 711 kB minified, 194 kB gzipped, without React; about 70% of it is Tiptap and ProseMirror. The stylesheet is 12 kB, 3 kB gzipped.
 
 ## License
 
-MIT. The Material Symbols icons are © Google, under the Apache License 2.0: `licenses/material-symbols.txt`.
+MIT. The Tabler Icons are © Paweł Kuna, under the MIT License: `licenses/tabler-icons.txt`.

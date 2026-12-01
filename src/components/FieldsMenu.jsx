@@ -1,19 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { filterFields, toField } from '../helpers/fields';
 import { ChevronIcon, FieldIcon, SearchIcon } from './icons';
 import { Popover } from './Popover';
 
 // Show a search box once the list is longer than this
 const SEARCH_THRESHOLD = 6;
-
-/**
- * @param {string | { label: string, value?: string }} field
- * @returns {{ label: string, value: string }}
- */
-const toField = (field) =>
-  typeof field === 'string'
-    ? { label: field, value: field }
-    : { label: field.label, value: field.value ?? field.label };
 
 // Bold the part of a name that matches the search
 const Highlight = ({ text, term }) => {
@@ -28,22 +20,53 @@ const Highlight = ({ text, term }) => {
   );
 };
 
-const FieldList = ({ fields, onPick }) => {
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
+/**
+ * Scrollable list of merge fields shared by FieldsMenu and inline `{{` autocomplete.
+ */
+export const FieldOptionList = ({ matches, term, active, onHover, onPick, emptyQuery = '' }) => {
   const listRef = useRef(null);
-  const showSearch = fields.length > SEARCH_THRESHOLD;
-  const term = query.trim().toLowerCase();
-
-  const matches = useMemo(
-    () => (term ? fields.filter(({ label }) => label.toLowerCase().includes(term)) : fields),
-    [fields, term]
-  );
 
   // Keep the highlighted field in view while moving with the arrow keys
   useEffect(() => {
     listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);
+
+  return (
+    <>
+      <div className='lee-fields-list' role='listbox' aria-label='Fields' ref={listRef}>
+        {matches.map(({ label, value }, index) => (
+          <button
+            // eslint-disable-next-line react/no-array-index-key
+            key={`${value}-${index}`}
+            title={label}
+            type='button'
+            role='option'
+            aria-selected={index === active}
+            className='lee-menu-item lee-field'
+            data-active={index === active || undefined}
+            onMouseEnter={() => onHover(index)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onPick(value)}
+          >
+            <span className='lee-field-name'>
+              <Highlight text={label} term={term} />
+            </span>
+            {value !== label && <code className='lee-field-code'>{`{{${value}}}`}</code>}
+          </button>
+        ))}
+      </div>
+      {!matches.length && <p className='lee-empty'>No fields match “{emptyQuery}”</p>}
+    </>
+  );
+};
+
+const FieldList = ({ fields, onPick }) => {
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const showSearch = fields.length > SEARCH_THRESHOLD;
+  const term = query.trim().toLowerCase();
+
+  const matches = useMemo(() => filterFields(fields, query), [fields, query]);
 
   const onKeyDown = (event) => {
     if (event.key === 'ArrowDown') {
@@ -79,29 +102,14 @@ const FieldList = ({ fields, onPick }) => {
           />
         </label>
       )}
-      <div className='lee-fields-list' role='listbox' aria-label='Fields' ref={listRef}>
-        {matches.map(({ label, value }, index) => (
-          <button
-            // eslint-disable-next-line react/no-array-index-key
-            key={`${value}-${index}`}
-            title={label}
-            type='button'
-            role='option'
-            aria-selected={index === active}
-            className='lee-menu-item lee-field'
-            data-active={index === active || undefined}
-            onMouseEnter={() => setActive(index)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onPick(value)}
-          >
-            <span className='lee-field-name'>
-              <Highlight text={label} term={term} />
-            </span>
-            {value !== label && <code className='lee-field-code'>{`{{${value}}}`}</code>}
-          </button>
-        ))}
-      </div>
-      {!matches.length && <p className='lee-empty'>No fields match “{query.trim()}”</p>}
+      <FieldOptionList
+        matches={matches}
+        term={term}
+        active={active}
+        onHover={setActive}
+        onPick={onPick}
+        emptyQuery={query.trim()}
+      />
     </div>
   );
 };

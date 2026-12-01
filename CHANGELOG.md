@@ -1,5 +1,44 @@
 # Changelog
 
+## 3.2.0
+
+### Table grips and + bars
+
+- Point at a table cell, or put the cursor in it, and its row and column each get a grip on the table's edge. The row grip adds a row above or below, turns the header row on or off (first row only), or deletes the row. The column grip adds a column left or right, or deletes the column. Both can delete the table.
+- **+** bars under and beside the table add a row or a column at the end.
+- These replace the menu that floated above the table.
+
+### Toolbar
+
+- **Table** is a button next to **Link** and **Image**, no longer in the **More** menu. The three sit together after the lists, instead of at the right-hand end.
+- The **Text style** menu shows an icon for each style and a check mark on the current one. **Normal** is now called **Text**, and **Heading 4** is gone: it was the size of body text. A stored `<h4>` loads as a paragraph. It also holds **Quote** (moved from **More**), **Bulleted list** and **Numbered list**, whose toolbar buttons are gone; picking any style replaces the list or quote the text is in.
+- One **Color** button replaces the text and background colour buttons. Its menu has a row of text colours and a row of background colours, each Default and six colours named in tooltips, instead of the 35-colour grid.
+- **Fields** has a variable icon, _(x)_, instead of braces, and **More > Divider** a line with dotted ends, so it no longer looks like a minus.
+- Menus work from the keyboard: Enter, Space or ↓ on a toolbar button opens its menu on the current choice, arrows move through it (left and right too, in the colour rows), and Home and End jump to the ends. On touch screens a tapped menu row no longer keeps its hover shade.
+- **Link** and **Image** are icons only. **Fields** keeps its label, and drops it when space runs short.
+- The icons are [Tabler Icons](https://tabler.io/icons) (MIT License) instead of Material Symbols (Apache License 2.0). `licenses/tabler-icons.txt` replaces `licenses/material-symbols.txt`.
+- A button that is on stays darker under the pointer, and on touch screens a tapped button no longer keeps its hover shade.
+
+## 3.1.0
+
+### Spacing that matches the editor
+
+- Paragraphs, headings, lists and quotes are written with the editor's margins inline, such as `<p style="margin: 0;">`, and quotes with its grey left border (right, in right-to-left text). Email clients gave these tags margins of their own, so emails were spaced more loosely than they looked while writing. Stored HTML gets the styles the next time it is edited; `normalizeOutput` adds them too.
+
+### Faster fields, images and links
+
+- Typing `{{` lists the `fields` at the cursor. Keep typing to filter, Enter or Tab inserts the field, Escape closes the list.
+- A picked, pasted or dropped image that would sit in a line of text gets a paragraph of its own, so it aligns by itself: before the text, after it, or splitting it. Several at once go in one row, in order. On an empty line or in a table cell, it goes where the cursor is.
+- Selecting an image shows a menu above it: sizes (150, 300 or 600 pixels wide, or Auto), alignment, alt text, a link around the image, and delete.
+- With the cursor in a link, a menu under it shows the address, opens it, edits it or removes the link.
+- The Link panel has a **Link text** box, so the text and the address can be changed together.
+
+### Also
+
+- **More > Divider** inserts a horizontal line, written as a plain grey `<hr>` with inline styles.
+- A merge field that is not in `fields` shows as an amber chip with the tooltip **Unknown field**. Case and spaces are ignored, so `{{ first name }}` matches **First Name**. Only the editor shows it.
+- `ref.current.isUploading()` is true while an image uploads, so an app can wait before sending.
+
 ## 3.0.0
 
 ### A fixed look, with height as props

@@ -2,7 +2,9 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import { createExtensions } from '../extensions/extensions';
-import { addPlaceholder, findPlaceholder, removePlaceholder } from '../extensions/uploadPlaceholder';
+import { refreshFieldHighlight } from '../extensions/fieldHighlight';
+import { addPlaceholder, findPlaceholder, movePlaceholder, removePlaceholder } from '../extensions/uploadPlaceholder';
+import { toField } from '../helpers/fields';
 import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from '../helpers/html';
 import {
   dataImageToFile,
@@ -12,8 +14,12 @@ import {
   readUpload,
   validateImage,
 } from '../helpers/image';
+import { insertImage, needsOwnParagraph } from '../helpers/imagePlacement';
+import { FieldAutocomplete } from './FieldAutocomplete';
 import { FieldsMenu } from './FieldsMenu';
-import { TableMenu } from './TableMenu';
+import { ImageMenu } from './ImageMenu';
+import { LinkMenu } from './LinkMenu';
+import { TableHandles } from './table';
 import { Toolbar } from './Toolbar';
 
 // How long after the last keystroke onChange is called, in ms
@@ -66,7 +72,8 @@ const toContent = (value, keepDataImages) =>
  *   and pasted or dropped images are ignored. Base64 images in pasted HTML are uploaded too, or removed without it.
  * @param {(message: string) => void} [props.onError] Show a message to the user, for example with a toast
  * @param {Array<string | { label: string, value?: string }>} [props.fields] Merge fields for the built-in "Insert field"
- *   menu, such as column names. One toolbar button however many there are; a search box appears past six.
+ *   menu, such as column names. One toolbar button however many there are; a search box appears past six. A field in
+ *   the text that is not one of them is marked as unknown.
  * @param {string} [props.placeholder]
  * @param {boolean} [props.editable=true]
  * @param {number} [props.maxImageSize] Largest image in bytes; 4MB by default
@@ -99,7 +106,7 @@ export const EmailEditor = forwardRef(
     // Callbacks live in refs so the editor, created once, always calls the latest ones
     const dir = useRef(initialDir === 'rtl' ? 'rtl' : 'ltr').current;
     const props = useRef({});
-    props.current = { onChange, onUploadImage, onError, maxImageSize };
+    props.current = { onChange, onUploadImage, onError, maxImageSize, fields };
 
     const fileInputRef = useRef(null);
     const timerRef = useRef(null);
@@ -121,13 +128,17 @@ export const EmailEditor = forwardRef(
     }, []);
 
     const editorRef = useRef(null);
+    const rootRef = useRef(null);
+    // Set by FieldAutocomplete while its list is open, so arrows, Enter and Escape go to the list
+    const autocompleteKeyRef = useRef(null);
 
     // Upload one by one, each into its placeholder. getFile resolves to null when a pasted image cannot be copied.
+    // With `own`, an image that would sit in a line of text gets a paragraph of its own, and the rest follow it there.
     const runUploads = useCallback(
-      async (pending) => {
+      async (pending, own = false) => {
         const upload = props.current.onUploadImage;
         let notCopied = 0;
-        for (const { id, preview, getFile } of pending) {
+        for (const [index, { id, preview, getFile }] of pending.entries()) {
           setUploading((count) => count + 1);
           try {
             const file = await getFile();
@@ -145,12 +156,16 @@ export const EmailEditor = forwardRef(
               report('Sorry the file could not be uploaded!');
               continue;
             }
-            // Alt text starts empty, not the file name, which means nothing to a reader
-            const image = { type: 'image', attrs: { ...uploaded, alt: '' } };
             const at = where ?? current.state.selection.from;
-            current.commands.insertContentAt(at, image, { updateSelection: false });
+            // Alt text starts empty, not the file name, which means nothing to a reader
+            const attrs = { ...uploaded, alt: '' };
+            const pos = insertImage(current, at, attrs, own && needsOwnParagraph(current.state.doc, at));
+            // The rest arrive after it, in order: their placeholders shared its spot, which may now be another paragraph
+            if (own) pending.slice(index + 1).forEach((next) => movePlaceholder(current, next.id, pos + 1));
             // Picks up from the placeholder's faded preview, so the upload reads as one image arriving
-            current.view.nodeDOM(at)?.animate?.([{ opacity: 0.45 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
+            current.view
+              .nodeDOM(pos)
+              ?.animate?.([{ opacity: 0.45 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
           } catch (error) {
             const { current } = editorRef;
             if (current && !current.isDestroyed) removePlaceholder(current, id);
@@ -178,11 +193,12 @@ export const EmailEditor = forwardRef(
           else accepted.push(file);
         });
         const at = Math.min(typeof pos === 'number' ? pos : editor.state.selection.from, editor.state.doc.content.size);
+        const block = needsOwnParagraph(editor.state.doc, at);
         const pending = accepted.map((file) => {
           const preview = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
-          return { preview, id: addPlaceholder(editor, at, preview), getFile: async () => file };
+          return { preview, id: addPlaceholder(editor, at, preview, block), getFile: async () => file };
         });
-        await runUploads(pending);
+        await runUploads(pending, true);
       },
       [report, runUploads]
     );
@@ -257,6 +273,8 @@ export const EmailEditor = forwardRef(
           placeholder,
           onFiles: onUploadImage ? uploadFiles : undefined,
           onPastedImages: onUploadImage ? uploadPasted : undefined,
+          getFieldNames: () => props.current.fields?.map((field) => toField(field).value),
+          onAutocompleteKeyDown: (event) => autocompleteKeyRef.current?.(event) ?? false,
         }),
       // Extensions are read once; changing them would recreate the editor and lose the undo history
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -314,6 +332,12 @@ export const EmailEditor = forwardRef(
       if (editor && !editor.isDestroyed && editor.isEditable !== editable) editor.setEditable(editable, false);
     }, [editor, editable]);
 
+    // Mark fields again when the list changes. Keyed by the names, as apps often pass a new array on every render.
+    const fieldNames = fields?.map((field) => toField(field).value).join('\n');
+    useEffect(() => {
+      if (editor && !editor.isDestroyed) refreshFieldHighlight(editor);
+    }, [editor, fieldNames]);
+
     const insertText = useCallback(
       (text) => {
         if (!editor || !text) return;
@@ -335,9 +359,10 @@ export const EmailEditor = forwardRef(
         focus: () => editor?.commands.focus(),
         getValue: () => (editor ? read(editor) : ''),
         getHTML: () => (editor ? normalizeOutput(editor.getHTML()) : ''),
+        isUploading: () => uploading > 0,
         flush,
       }),
-      [editor, insertMarker, insertText, flush]
+      [editor, insertMarker, insertText, flush, uploading]
     );
 
     const pickImage = () => fileInputRef.current?.click();
@@ -361,6 +386,7 @@ export const EmailEditor = forwardRef(
 
     return (
       <div
+        ref={rootRef}
         className={`lee-editor ${className}`.trim()}
         dir={dir}
         style={{ ...sizes, ...style }}
@@ -386,7 +412,18 @@ export const EmailEditor = forwardRef(
           />
         )}
         <EditorContent editor={editor} className='lee-scroll' />
-        <TableMenu editor={editor} />
+        <TableHandles editor={editor} rootRef={rootRef} disabled={!editable} />
+        <ImageMenu editor={editor} />
+        <LinkMenu editor={editor} />
+        {fields?.length > 0 && (
+          <FieldAutocomplete
+            editor={editor}
+            fields={fields}
+            rootRef={rootRef}
+            dir={dir}
+            keyHandlerRef={autocompleteKeyRef}
+          />
+        )}
       </div>
     );
   }

@@ -12,8 +12,8 @@
   /* Internal: each value written once, and free to change in any release */
   --lee-bg: #ffffff;
   --lee-subtle: #f5f5f5;
-  --lee-hover: #f0f0f0;
-  --lee-active: #ededed; /* pressed toolbar button, checked menu item */
+  --lee-hover: #f5f5f5;
+  --lee-active: #e5e5e5; /* pressed toolbar button, table grip */
   --lee-border: #e5e5e5;
   --lee-border-strong: #d4d4d4;
   --lee-text: #171717; /* also the accent (focus, Apply button, selections) and the caret */
@@ -81,10 +81,6 @@
   background: var(--lee-border);
 }
 
-.lee-spacer {
-  flex: 1 0 4px;
-}
-
 .lee-toolbar-end {
   display: flex;
   align-items: center;
@@ -92,8 +88,7 @@
   padding-inline-start: 2px;
 }
 
-/* Link, Image and Insert field: labelled so they stand out from the formatting buttons */
-.lee-insert,
+/* Insert field: its label is darker so it stands out from the formatting buttons */
 .lee-toolbar-end .lee-button-text {
   color: var(--lee-text);
 }
@@ -129,7 +124,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .lee-button:active:not(:disabled),
   .lee-text-button:active,
-  .lee-swatch:active {
+  .lee-grip:active,
+  .lee-table-add:active {
     transform: scale(0.97);
   }
 
@@ -138,12 +134,17 @@
   }
 }
 
-.lee-button:hover:not(:disabled) {
-  background: var(--lee-hover);
-  color: var(--lee-text);
+/* Touch screens keep :hover after a tap, which would make a button just turned off look on */
+@media (hover: hover) and (pointer: fine) {
+  .lee-button:hover:not(:disabled) {
+    background: var(--lee-hover);
+    color: var(--lee-text);
+  }
 }
 
-.lee-button[data-active] {
+/* Wins over hover, so an on button still looks on under the pointer */
+.lee-button[data-active],
+.lee-button[data-active]:hover {
   background: var(--lee-active);
   color: var(--lee-text);
 }
@@ -168,22 +169,35 @@
 }
 
 .lee-heading-button {
-  justify-content: space-between;
-  min-width: 76px;
   color: var(--lee-text);
+}
+
+.lee-block-label {
+  display: grid;
+  text-align: start;
+}
+
+.lee-block-label > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.lee-block-label > [data-current] {
+  visibility: visible;
 }
 
 .lee-button:focus-visible,
 .lee-menu-item:focus-visible,
-.lee-swatch:focus-visible,
+.lee-color-sample:focus-visible,
 .lee-text-button:focus-visible {
   outline: 2px solid var(--lee-text);
   outline-offset: 1px;
 }
 
 .lee-color-bar {
+  fill: currentColor;
   stroke: rgb(0 0 0 / 0.15);
-  stroke-width: 12px;
+  stroke-width: 0.5px;
 }
 
 .lee-spin {
@@ -196,10 +210,9 @@
   }
 }
 
-/* Narrower editors: the toolbar measures itself and drops labels in steps; dividers go once it wraps */
+/* Narrower editors: the toolbar measures itself and drops the Fields label; dividers go once it wraps */
 
-.lee-toolbar[data-compact='1'] .lee-button-label:not(.lee-field-label),
-.lee-toolbar[data-compact='2'] .lee-button-label {
+.lee-toolbar[data-compact='1'] .lee-button-label {
   display: none;
 }
 
@@ -307,7 +320,6 @@
 .lee-menu-list {
   display: flex;
   flex-direction: column;
-  min-width: 180px;
 }
 
 .lee-menu-list .lee-menu-item {
@@ -332,9 +344,15 @@
   transition: transform 160ms var(--lee-ease-out);
 }
 
-.lee-menu-item:hover,
 .lee-menu-item[data-active] {
   background: var(--lee-hover);
+}
+
+/* Touch screens keep :hover after a tap, so a tapped row would look selected the next time the menu opens */
+@media (hover: hover) and (pointer: fine) {
+  .lee-menu-item:hover {
+    background: var(--lee-hover);
+  }
 }
 
 .lee-menu-item-icon {
@@ -359,37 +377,28 @@
   width: 20px;
 }
 
-.lee-menu-item[data-checked] {
-  background: var(--lee-active);
+.lee-menu-item:is([data-checked], [aria-checked='true']) {
+  background: var(--lee-hover);
 }
 
-.lee-menu-item[data-checked] svg,
 .lee-menu-item[aria-checked='true'] {
+  color: var(--lee-text);
+  font-weight: 500;
+}
+
+.lee-menu-item:is([data-checked], [aria-checked='true']) svg {
   color: var(--lee-text);
 }
 
-.lee-heading-preview {
-  line-height: 1.2;
+.lee-menu-item .lee-menu-check {
+  margin-inline-start: auto;
+  color: var(--lee-text);
 }
 
-.lee-h1 {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.lee-h2 {
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.lee-h3 {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.lee-h4 {
-  font-size: 14px;
-  font-weight: 600;
+.lee-menu-separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--lee-border);
 }
 
 /* Merge fields */
@@ -504,66 +513,112 @@
 /* Colours */
 
 .lee-colors {
-  width: 212px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.lee-swatches {
-  display: grid;
-  grid-template-columns: repeat(7, 24px);
-  justify-content: space-between;
-  gap: 6px 0;
-  padding: 4px 2px 2px;
+.lee-menu-heading {
+  padding: 4px 6px;
+  color: var(--lee-icon);
+  font-size: 12px;
+  font-weight: 500;
 }
 
-.lee-swatch {
-  width: 24px;
-  height: 24px;
+.lee-color-row {
+  display: flex;
+  gap: 6px;
+  padding: 2px 6px 6px;
+}
+
+/* A capital A in the text colour, or a square of the background colour */
+.lee-color-sample {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  border-radius: 6px;
+  background: var(--lee-bg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15);
+  color: var(--lee-text);
   cursor: pointer;
-  transition: transform 150ms var(--lee-ease-out);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
 }
 
-/* Touch screens keep :hover after a tap */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .lee-swatch:hover:not(:active) {
-    transform: scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .lee-color-sample:hover {
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
   }
 }
 
-.lee-swatch[data-active] {
-  box-shadow:
-    0 0 0 2px var(--lee-bg),
-    0 0 0 4px var(--lee-text);
-}
-
-button.lee-color-default {
-  justify-content: flex-start;
-  gap: 10px;
-  margin-bottom: 4px;
-  padding: 6px 4px;
-}
-
-.lee-swatch-none {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  background: linear-gradient(135deg, transparent 45%, #ef4444 45%, #ef4444 55%, transparent 55%), #ffffff;
-}
-
-.lee-swatch-none.lee-swatch:is(:hover, :active) {
-  transform: none;
+.lee-color-sample[aria-checked='true'] {
+  box-shadow: inset 0 0 0 2px var(--lee-text);
 }
 
 /* Link */
 
 .lee-link {
   display: flex;
+  flex-direction: column;
   gap: 6px;
   width: 320px;
+  max-width: calc(100cqi - 24px);
   margin: 0;
+}
+
+.lee-link-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* .lee-input grows to fill a row; in this column that would squash its height */
+.lee-editor .lee-link > .lee-input {
+  flex: none;
+}
+
+/* Floats under the link the cursor is in */
+.lee-link-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 240px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #1155cc; /* the link colour in the content */
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.lee-link-preview span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lee-link-preview svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+a.lee-link-preview:hover {
+  background: var(--lee-hover);
+}
+
+.lee-link-preview-static {
+  color: var(--lee-icon);
+}
+
+.lee-link-menu-editing {
+  padding: 6px;
 }
 
 .lee-editor .lee-input {
@@ -676,8 +731,7 @@ button.lee-color-default {
 
 .lee-content h1,
 .lee-content h2,
-.lee-content h3,
-.lee-content h4 {
+.lee-content h3 {
   margin: 0.5em 0 0.25em;
   font-weight: 700;
   line-height: 1.25;
@@ -693,10 +747,6 @@ button.lee-color-default {
 
 .lee-content h3 {
   font-size: 1.17em;
-}
-
-.lee-content h4 {
-  font-size: 1em;
 }
 
 .lee-content ul,
@@ -747,7 +797,107 @@ button.lee-color-default {
   pointer-events: none;
 }
 
-/* Floats above the table the cursor is in */
+/* Grips and + bars, laid over the table under the mouse or holding the cursor */
+.lee-table-handles {
+  position: absolute;
+  z-index: 30; /* under the image and link menus */
+  inset: 0;
+  pointer-events: none;
+}
+
+.lee-table-handles:has([aria-expanded='true']) {
+  z-index: 50;
+}
+
+.lee-grip-slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+/* An open menu covers the other grip */
+.lee-grip-slot:has([aria-expanded='true']) {
+  z-index: 1;
+}
+
+.lee-grip,
+.lee-table-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--lee-icon);
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    transform 160ms var(--lee-ease-out);
+}
+
+.lee-grip {
+  position: relative;
+  width: 14px;
+  height: 22px;
+  border: 1px solid var(--lee-border-strong);
+  background: var(--lee-bg);
+}
+
+/* A bigger target than it looks */
+.lee-grip::after {
+  position: absolute;
+  inset: -5px;
+  content: '';
+}
+
+/* About 40px for a finger */
+@media (pointer: coarse) {
+  .lee-grip::after {
+    inset: -10px;
+  }
+}
+
+.lee-grip-column {
+  width: 22px;
+  height: 14px;
+}
+
+.lee-grip-column svg {
+  rotate: 90deg;
+}
+
+.lee-table-bar {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.lee-table-add {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--lee-subtle);
+}
+
+.lee-grip[data-active] {
+  background: var(--lee-active);
+  color: var(--lee-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lee-grip:hover,
+  .lee-table-add:hover {
+    background: var(--lee-active);
+    color: var(--lee-text);
+  }
+}
+
+.lee-grip:focus-visible,
+.lee-table-add:focus-visible {
+  outline: 2px solid var(--lee-text);
+  outline-offset: 1px;
+}
+
+/* The box of the image and link menus */
 .lee-table-menu {
   z-index: 40;
   display: flex;
@@ -764,6 +914,25 @@ button.lee-color-default {
 
 .lee-table-menu .lee-divider {
   height: 20px;
+}
+
+/* Floats above the selected image: the alt text and link forms take the place of its buttons */
+.lee-image-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 340px;
+  max-width: calc(100cqi - 24px);
+  margin: 0;
+}
+
+.lee-button-danger:hover {
+  color: #b42318;
+}
+
+/* The field list that opens at the caret after {{. Placed by its inline left and top. */
+.lee-autocomplete {
+  inset: auto;
 }
 
 .lee-content blockquote {
@@ -802,6 +971,11 @@ button.lee-color-default {
   outline: 2px solid var(--lee-text);
 }
 
+.lee-content hr.ProseMirror-selectednode {
+  outline: 2px solid var(--lee-text);
+  outline-offset: 2px;
+}
+
 .lee-content strong {
   font-weight: 700;
 }
@@ -827,6 +1001,11 @@ button.lee-color-default {
   border-radius: 4px;
   background: var(--lee-subtle);
   vertical-align: bottom;
+}
+
+.lee-upload-block {
+  display: block;
+  width: fit-content;
 }
 
 .lee-upload img {
@@ -908,6 +1087,17 @@ button.lee-color-default {
 
 .lee-content .lee-token-mark {
   color: #8a8a8a;
+}
+
+/* A field that is not one of the fields the app passed, often a typo */
+.lee-content .lee-token-unknown {
+  --lee-token-edge: #f2c48d;
+  background: #fff4e5;
+  color: #8a4b00;
+}
+
+.lee-content .lee-token-unknown.lee-token-mark {
+  color: #c27a2c;
 }
 
 /* Image resize handles */

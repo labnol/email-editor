@@ -46,46 +46,59 @@ export const fieldRanges = (doc) => {
   return ranges;
 };
 
+// Names are compared without case or outer spaces, as merge tools match them: a false warning is worse than none
+const toKey = (name) => name.trim().toLowerCase();
+
 /**
  * Decorations for every merge field in the document.
  * @param {import('@tiptap/pm/model').Node} doc
+ * @param {string[] | undefined} names The known fields. Without them, or with none, no field is marked unknown.
  */
-const findFields = (doc) => {
+const findFields = (doc, names) => {
+  const known = names?.length ? new Set(names.map(toKey)) : null;
   const decorations = [];
   for (const { from, to, text } of fieldRanges(doc)) {
+    const unknown = known && !known.has(toKey(text.slice(2, -2)));
+    const extra = unknown ? { title: 'Unknown field' } : {};
+    const token = (classes) => ({ class: `lee-token ${classes}${unknown ? ' lee-token-unknown' : ''}`, ...extra });
     // Touching pieces drawn as one chip: the opening braces, the name and the closing braces.
     // Separate pieces let a theme quieten the braces without splitting the chip into boxes.
     // The last character is a piece of its own, the chip's end: see .lee-token-end for why.
     const mark = text.startsWith('<') ? 0 : 2;
     if (mark) {
-      decorations.push(Decoration.inline(from, from + mark, { class: 'lee-token lee-token-start lee-token-mark' }));
-      decorations.push(
-        Decoration.inline(from + mark, to - mark, { class: 'lee-token lee-token-middle', 'data-field': text })
-      );
-      decorations.push(Decoration.inline(to - mark, to - 1, { class: 'lee-token lee-token-mark' }));
-      decorations.push(Decoration.inline(to - 1, to, { class: 'lee-token lee-token-end lee-token-mark' }));
+      decorations.push(Decoration.inline(from, from + mark, token('lee-token-start lee-token-mark')));
+      decorations.push(Decoration.inline(from + mark, to - mark, { ...token('lee-token-middle'), 'data-field': text }));
+      decorations.push(Decoration.inline(to - mark, to - 1, token('lee-token-mark')));
+      decorations.push(Decoration.inline(to - 1, to, token('lee-token-end lee-token-mark')));
     } else {
-      decorations.push(Decoration.inline(from, to - 1, { class: 'lee-token lee-token-start', 'data-field': text }));
-      decorations.push(Decoration.inline(to - 1, to, { class: 'lee-token lee-token-end' }));
+      decorations.push(Decoration.inline(from, to - 1, { ...token('lee-token-start'), 'data-field': text }));
+      decorations.push(Decoration.inline(to - 1, to, token('lee-token-end')));
     }
   }
   return DecorationSet.create(doc, decorations);
 };
 
 /**
- * Highlights {{merge fields}} in the editor so writers can tell them from text. Only the editor shows it: the
- * highlight is a decoration, so the HTML the editor writes is unchanged.
+ * Mark fields again, after the list of known fields changed.
+ * @param {import('@tiptap/core').Editor} editor
+ */
+export const refreshFieldHighlight = (editor) => editor.view.dispatch(editor.state.tr.setMeta(key, true));
+
+/**
+ * Highlights {{merge fields}} in the editor so writers can tell them from text, and marks the ones that are not in
+ * the known fields. Only the editor shows it: the highlight is a decoration, so the HTML the editor writes is unchanged.
  */
 export const FieldHighlight = Extension.create({
   name: 'emailFieldHighlight',
 
   addProseMirrorPlugins() {
+    const getFieldNames = () => this.options.getFieldNames?.();
     return [
       new Plugin({
         key,
         state: {
-          init: (_config, state) => findFields(state.doc),
-          apply: (tr, set) => (tr.docChanged ? findFields(tr.doc) : set),
+          init: (_config, state) => findFields(state.doc, getFieldNames()),
+          apply: (tr, set) => (tr.docChanged || tr.getMeta(key) ? findFields(tr.doc, getFieldNames()) : set),
         },
         props: {
           decorations(state) {

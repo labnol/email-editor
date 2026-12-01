@@ -6,16 +6,43 @@ import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
 
 import { CaretBlink } from './caretBlink';
+import { FieldAutocompleteExtension } from './fieldAutocomplete';
 import { FieldFormatting } from './fieldFormatting';
 import { FieldHighlight } from './fieldHighlight';
 import { ImageFiles, PastedImages } from './pastedImages';
 import { TextDirection } from './textDirection';
 import { UploadPlaceholder } from './uploadPlaceholder';
 
+// Syncs programmatic width/height updates (e.g. ImageMenu presets or uploadStored) onto the ResizableNodeView element
+const EmailImage = Image.extend({
+  addNodeView() {
+    const parent = this.parent?.();
+    if (!parent) return null;
+    return (props) => {
+      const view = parent(props);
+      if (!view) return null;
+      const prevUpdate = view.onUpdate;
+      view.onUpdate = (updatedNode, ...rest) => {
+        const ok = prevUpdate ? prevUpdate(updatedNode, ...rest) : true;
+        if (ok && view.element) {
+          const { width, height } = updatedNode.attrs;
+          view.element.style.width = width ? `${width}px` : '';
+          view.element.style.height = height ? `${height}px` : '';
+        }
+        return ok;
+      };
+      return view;
+    };
+  },
+});
+
 // Tables are styled inline, because email clients ignore classes and stylesheets. The editor shows the same styles.
 const TABLE_STYLE = 'border-collapse: collapse;';
 const CELL_STYLE = 'border: 1px solid #d4d4d4; padding: 6px 10px; vertical-align: top;';
 const HEADER_STYLE = `${CELL_STYLE} background-color: #f5f5f5; font-weight: bold; text-align: start;`;
+// A plain line: email clients draw a bare <hr> with their own bevelled border and margins. Longhands, because the
+// browser rewrites "border: 0; border-top: …" into longhands with currentcolor and border-image, which email can't use.
+const RULE_STYLE = 'border-width: 1px 0 0; border-style: solid; border-color: #d4d4d4; margin: 16px 0;';
 
 /**
  * The editor's extensions. Every mark writes inline styles or plain tags, because email clients ignore classes.
@@ -25,12 +52,21 @@ const HEADER_STYLE = `${CELL_STYLE} background-color: #f5f5f5; font-weight: bold
  * @param {(files: File[], pos?: number) => void} [options.onFiles] Called with pasted or dropped files; omit to ignore them
  * @param {(images: { src: string, pos: number }[]) => void} [options.onPastedImages] Called with the images taken out of
  *   pasted or dropped HTML that are not on the web (base64, file:); omit to just remove them
+ * @param {(event: KeyboardEvent) => boolean} [options.onAutocompleteKeyDown] Handles keys while inline field autocomplete is open
+ * @param {() => string[] | undefined} [options.getFieldNames] The known merge fields; others are marked as unknown
  */
-export const createExtensions = ({ direction, placeholder, onFiles, onPastedImages }) => [
+export const createExtensions = ({
+  direction,
+  placeholder,
+  onFiles,
+  onPastedImages,
+  onAutocompleteKeyDown,
+  getFieldNames,
+}) => [
   StarterKit.configure({
-    heading: { levels: [1, 2, 3, 4] },
+    heading: { levels: [1, 2, 3] },
     code: false,
-    horizontalRule: false,
+    horizontalRule: { HTMLAttributes: { style: RULE_STYLE } },
     link: {
       openOnClick: false,
       autolink: true,
@@ -43,7 +79,7 @@ export const createExtensions = ({ direction, placeholder, onFiles, onPastedImag
   BackgroundColor,
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
   TextDirection.configure({ direction }),
-  Image.configure({
+  EmailImage.configure({
     inline: true,
     // Pasted base64 images are let in so they can be uploaded: PastedImages takes them out at once, and stored ones
     // are removed before loading, because email clients block data: images
@@ -59,8 +95,9 @@ export const createExtensions = ({ direction, placeholder, onFiles, onPastedImag
   ...(onFiles ? [UploadPlaceholder] : []),
   ImageFiles.configure({ onFiles }),
   PastedImages.configure({ onImages: onPastedImages }),
+  ...(onAutocompleteKeyDown ? [FieldAutocompleteExtension.configure({ onKeyDown: onAutocompleteKeyDown })] : []),
   FieldFormatting,
-  FieldHighlight,
+  FieldHighlight.configure({ getFieldNames }),
   CaretBlink,
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
 ];
