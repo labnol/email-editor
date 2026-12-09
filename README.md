@@ -99,7 +99,7 @@ const body = wrapEmail(mergedHtml);
 // <div style="font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6;">…</div>
 ```
 
-Keep storing what `onChange` sends, without the wrapper. Code that sends from a server, such as Apps Script, can add the same `<div>` itself.
+Keep storing what `onChange` sends, without the wrapper. Code that sends from a server can add the same `<div>` itself; for Apps Script, [`apps-script/wrap.js`](apps-script/wrap.js) has it as `wrapEmail_`.
 
 ## More
 
@@ -108,7 +108,7 @@ Keep storing what `onChange` sends, without the wrapper. Code that sends from a 
 - [Tables](docs/tables.md)
 - [Right-to-left languages](docs/right-to-left.md)
 - [Toolbar and tooltips](docs/toolbar.md)
-- [Image upload service for Cloud Run](cloud-run/README.md), and the [Apps Script relay](apps-script/README.md) that calls it
+- [Image upload service for Cloud Run](cloud-run/README.md), and the [Apps Script sample](apps-script/README.md) that calls it and prepares an email for sending
 - [Developing and publishing](docs/developing.md)
 
 ## Styling

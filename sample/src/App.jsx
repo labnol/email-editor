@@ -7,9 +7,12 @@ import { formatHtml } from './formatHtml.js';
 const FIELDS = ['First Name', 'Last Name', 'Email', 'Company'];
 
 const INITIAL_HTML = [
-  '<p>Dear {{First Name}},</p>',
-  '<p>Your order from <strong>{{Company}}</strong> is ready.</p>',
-  '<p>Thanks,<br>The Team</p>',
+  '<div>Dear {{First Name}},</div>',
+  '<div><br></div>',
+  '<div>Your order from <strong>{{Company}}</strong> is ready.</div>',
+  '<div><br></div>',
+  '<div>Thanks,</div>',
+  '<div>The Team</div>',
 ].join('');
 
 const MODE = { EDITOR: 'editor', HTML: 'html' };
