@@ -1,9 +1,9 @@
 // Toolbar item ids, in display order and groups. 'more' is a menu of MORE_ITEMS.
 export const DEFAULT_TOOLBAR = [
   ['undo', 'redo'],
-  ['heading'],
   ['bold', 'italic', 'underline'],
-  ['color'],
+  ['size', 'color'],
+  ['bulletList', 'orderedList', 'blockquote'],
   ['align', 'more'],
   ['link', 'image', 'table'],
 ];

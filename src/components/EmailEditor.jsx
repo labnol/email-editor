@@ -2,7 +2,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import { createExtensions } from '../extensions/extensions';
-import { refreshFieldHighlight } from '../extensions/fieldHighlight';
+import { refreshFieldHighlight, unknownFields } from '../extensions/fieldHighlight';
 import { addPlaceholder, findPlaceholder, movePlaceholder, removePlaceholder } from '../extensions/uploadPlaceholder';
 import { toField } from '../helpers/fields';
 import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from '../helpers/html';
@@ -266,6 +266,8 @@ export const EmailEditor = forwardRef(
     // True while stored content has base64 images that wait for the user's first edit
     const storedImagesRef = useRef(null);
 
+    const getFieldNames = useCallback(() => propsRef.current.fields?.map((field) => toField(field).value), []);
+
     const allExtensions = useMemo(
       () =>
         createExtensions({
@@ -273,7 +275,7 @@ export const EmailEditor = forwardRef(
           placeholder,
           onFiles: onUploadImage ? uploadFiles : undefined,
           onPastedImages: onUploadImage ? uploadPasted : undefined,
-          getFieldNames: () => propsRef.current.fields?.map((field) => toField(field).value),
+          getFieldNames,
           onAutocompleteKeyDown: (event) => autocompleteKeyRef.current?.(event) ?? false,
         }),
       // Extensions are read once; changing them would recreate the editor and lose the undo history
@@ -293,6 +295,7 @@ export const EmailEditor = forwardRef(
       shouldRerenderOnTransaction: false,
       editorProps: {
         attributes: { class: 'lee-content', 'aria-label': ariaLabel, 'aria-multiline': 'true', role: 'textbox' },
+        transformPastedHTML: normalizeInput,
       },
       onUpdate: ({ editor: current }) => {
         if (storedImagesRef.current) {
@@ -360,9 +363,10 @@ export const EmailEditor = forwardRef(
         getValue: () => (editor ? read(editor) : ''),
         getHTML: () => (editor ? normalizeOutput(editor.getHTML()) : ''),
         isUploading: () => uploading > 0,
+        getUnknownFields: () => (editor ? unknownFields(editor.state.doc, getFieldNames()) : []),
         flush,
       }),
-      [editor, insertMarker, insertText, flush, uploading]
+      [editor, insertMarker, insertText, flush, uploading, getFieldNames]
     );
 
     const pickImage = () => fileInputRef.current?.click();

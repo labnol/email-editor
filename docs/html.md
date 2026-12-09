@@ -1,10 +1,14 @@
 # The HTML it writes
 
-- Colours, background colours and alignment are inline `style` attributes; right-to-left text is `dir="rtl"`. Email clients ignore classes.
+- Colours, background colours, text sizes and alignment are inline `style` attributes; right-to-left text is `dir="rtl"`. Email clients ignore classes.
+- The **Text size** menu writes the size keywords Gmail does: `font-size: small` for Small, `large` for Large and `xx-large` for Huge. Normal removes the size.
+- Text written in Gmail keeps its colour, size and font. Gmail writes them as `<font color="…" size="4" face="…">`, which the editor reads and writes back as `<span style="color: …; font-size: large; font-family: …;">`. There is no font menu: a font that is already in the HTML is kept.
+- There are no headings: a title is bold text at a larger size. A stored or pasted `<h1>` becomes a bold paragraph in Huge, `<h2>` and `<h3>` in Large, and smaller headings in bold alone, each keeping its alignment and direction. It is written as `<div><span style="font-size: xx-large;"><strong>…</strong></span></div>`.
 - Links open in a new tab: `<a target="_blank" rel="noopener noreferrer" href="…">`. Typing `example.com` in the link box saves `https://example.com`, and an email address saves `mailto:`.
-- Paragraphs, headings, lists and quotes get the editor's margins inline, such as `<p style="margin: 0;">`, and quotes get its grey left border. Without them, email clients add their own margins, so a blank line between paragraphs looks like three, and a quote is indented with no line.
+- A paragraph is a `<div>`, as in an email written in Gmail: `<div>How are you?</div>`. Email clients give `<p>` a margin of a line above and below, so a blank line between paragraphs would look like three; a `<div>` has none, and needs no style. Stored and pasted `<p>` and `<div>` lines both load, with their alignment and direction, and are saved as `<div>` the next time the email is edited.
+- Lists and quotes get the editor's margins inline, and quotes get its grey left border. Without them, email clients add their own margins, and a quote is indented with no line.
 - **More > Divider** writes `<hr style="border-width: 1px 0 0; border-style: solid; border-color: #d4d4d4; margin: 16px 0;">`: a plain grey line instead of the bevelled one email clients draw for a bare `<hr>`.
-- An empty line is `<p><br></p>`, because email clients collapse `<p></p>`. An email with no text and no image sends `''`, whatever tags it has left: blank lines, spaces, an empty list, quote or table.
+- An empty line is `<div><br></div>`, because email clients collapse an empty `<div>`. An email with no text and no image sends `''`, whatever tags it has left: blank lines, spaces, an empty list, quote or table.
 - A single `&nbsp;` between words becomes a space so lines can wrap.
 - `{{merge fields}}` and `<<fields>>` show as light chips in the editor. That is only on screen: the HTML keeps them as plain text. When the app passes `fields`, a field that is not one of them, often a typo, shows as an amber chip with the tooltip **Unknown field**.
 - A merge field is formatted as a whole. Bold, colour or a link applied to part of `{{First Name}}`, or crossing its edge, covers the whole field, and removing it from part removes it from all of it. Formatting inside a field would be lost when it fills in, and formatting across its edge would leave a tag open in the merged email.
@@ -28,4 +32,4 @@ Tables and right-to-left text have their own pages: [Tables](tables.md), [Right-
 
 ## What it drops
 
-The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: `<div>` layouts, `<font>` tags, classes, cell colours and column widths. Base64 `data:` images are uploaded (see above), or removed when there is no `onUploadImage`. Keep a separate HTML source view for full email templates.
+The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: `<div>` layouts, classes, cell colours and column widths. Base64 `data:` images are uploaded (see above), or removed when there is no `onUploadImage`. Keep a separate HTML source view for full email templates.

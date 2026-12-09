@@ -1,12 +1,12 @@
 # Right-to-left languages
 
-Each paragraph and heading takes its direction from its first letter, so an Arabic, Hebrew, Persian or Urdu paragraph runs right to left and an English one left to right, in the same email. Merge fields are skipped when deciding, so `{{First Name}} عزيزي` is right to left. Lists and quotes follow their first paragraph, so bullets and the quote bar sit on the correct side. In a right-to-left paragraph, right is the default alignment.
+Each paragraph takes its direction from its first letter, so an Arabic, Hebrew, Persian or Urdu paragraph runs right to left and an English one left to right, in the same email. Merge fields are skipped when deciding, so `{{First Name}} عزيزي` is right to left. Lists and quotes follow their first paragraph, so bullets and the quote bar sit on the correct side. In a right-to-left paragraph, right is the default alignment.
 
 The HTML says so explicitly, because email clients handle `dir="rtl"` more reliably than `dir="auto"`:
 
 ```html
-<p>Hello {{First Name}},</p>
-<p dir="rtl">مرحبا بكم في متجرنا</p>
+<div>Hello {{First Name}},</div>
+<div dir="rtl">مرحبا بكم في متجرنا</div>
 <ul dir="rtl">
   <li dir="rtl">إرجاع مجاني</li>
 </ul>

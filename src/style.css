@@ -168,36 +168,12 @@
   opacity: 0.6;
 }
 
-.lee-heading-button {
-  color: var(--lee-text);
-}
-
-.lee-block-label {
-  display: grid;
-  text-align: start;
-}
-
-.lee-block-label > span {
-  grid-area: 1 / 1;
-  visibility: hidden;
-}
-
-.lee-block-label > [data-current] {
-  visibility: visible;
-}
-
 .lee-button:focus-visible,
 .lee-menu-item:focus-visible,
 .lee-color-sample:focus-visible,
 .lee-text-button:focus-visible {
   outline: 2px solid var(--lee-text);
   outline-offset: 1px;
-}
-
-.lee-color-bar {
-  fill: currentColor;
-  stroke: rgb(0 0 0 / 0.15);
-  stroke-width: 0.5px;
 }
 
 .lee-spin {
@@ -393,12 +369,6 @@
 .lee-menu-item .lee-menu-check {
   margin-inline-start: auto;
   color: var(--lee-text);
-}
-
-.lee-menu-separator {
-  height: 1px;
-  margin: 4px 0;
-  background: var(--lee-border);
 }
 
 /* Merge fields */
@@ -727,26 +697,6 @@ a.lee-link-preview:hover {
 
 .lee-content p {
   margin: 0;
-}
-
-.lee-content h1,
-.lee-content h2,
-.lee-content h3 {
-  margin: 0.5em 0 0.25em;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.lee-content h1 {
-  font-size: 2em;
-}
-
-.lee-content h2 {
-  font-size: 1.5em;
-}
-
-.lee-content h3 {
-  font-size: 1.17em;
 }
 
 .lee-content ul,

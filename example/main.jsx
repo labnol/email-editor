@@ -1,8 +1,10 @@
 import '@labnol/email-editor/style.css';
 
 import { EmailEditor } from '@labnol/email-editor';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+
+import { SAMPLE_EMAIL } from './sampleEmail.js';
 
 const FIELDS = [
   'First Name',
@@ -35,6 +37,8 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, 
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState([]);
   const [source, setSource] = useState(initial);
+  const [unknown, setUnknown] = useState([]);
+  const editorRef = useRef(null);
 
   return (
     <section data-testid={id} style={{ marginBottom: 32 }}>
@@ -42,11 +46,13 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, 
       {/* The app frames the editor: the package draws no outer border or focus ring */}
       <div className='demo-frame'>
         <EmailEditor
+          ref={editorRef}
           dir={dir}
           value={value}
           onChange={(next) => {
             setValue(next);
             setSource(next);
+            setUnknown(editorRef.current.getUnknownFields());
           }}
           onUploadImage={upload ?? undefined}
           onError={(message) => setErrors((list) => [...list, message])}
@@ -70,6 +76,9 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, 
       <pre data-testid='value' style={{ whiteSpace: 'pre-wrap', background: '#f3f4f6', padding: 8 }}>
         {value}
       </pre>
+      <p data-testid='unknown' style={{ font: '12px system-ui', color: '#6b7280' }}>
+        Unknown fields: {unknown.join(', ') || 'none'}
+      </p>
       <ul data-testid='errors'>
         {errors.map((message, i) => (
           // eslint-disable-next-line @eslint-react/no-array-index-key
@@ -83,6 +92,7 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <main style={{ maxWidth: 760, margin: '24px auto', fontFamily: 'system-ui' }}>
+      <Demo id='sample' title='Sample email' initial={SAMPLE_EMAIL} />
       <Demo
         id='html'
         title='HTML'

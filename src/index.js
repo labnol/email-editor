@@ -21,3 +21,4 @@ export {
   readUpload,
   validateImage,
 } from './helpers/image';
+export { wrapEmail } from './helpers/wrapEmail';

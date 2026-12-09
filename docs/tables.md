@@ -26,7 +26,7 @@ Email clients ignore stylesheets, so every cell carries its own style, and the e
 ```
 
 - The table is as wide as its text, with no fixed column widths, so it fits a phone. Columns can't be dragged wider.
-- A cell's text has no `<p>` around it, as in list items, and an empty cell is `<br>` so it keeps its height.
+- A cell's text has no `<div>` around it, as in list items, and an empty cell is `<br>` so it keeps its height.
 - Merge fields work in cells like anywhere else.
 - A table pasted from Google Sheets, Excel or a web page is kept, in these styles; its cell backgrounds, widths and classes are dropped.
 - In a right-to-left table, the first column is on the right and header cells align right. "Add column left" adds it on the left as you see it.

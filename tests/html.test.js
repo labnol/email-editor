@@ -26,13 +26,43 @@ describe('normalizeInput', () => {
     assert.equal(normalizeInput(html), html);
   });
 
+  it('turns headings into bold paragraphs at the nearest text size, with their attributes', () => {
+    assert.equal(
+      normalizeInput('<h1 style="text-align: center;" dir="rtl">Title</h1><p>Body</p>'),
+      '<p style="text-align: center;" dir="rtl"><strong><span style="font-size: xx-large;">Title</span></strong></p><p>Body</p>'
+    );
+    assert.equal(
+      normalizeInput('<h3>Section</h3>'),
+      '<p><strong><span style="font-size: large;">Section</span></strong></p>'
+    );
+    assert.equal(normalizeInput('<h4>Small <em>one</em></h4>'), '<p><strong>Small <em>one</em></strong></p>');
+  });
+
+  it('reads a <div> line as a paragraph, so it keeps its alignment and direction', () => {
+    assert.equal(
+      normalizeInput('<div style="text-align: center;" dir="rtl">Line</div><div><br></div>'),
+      '<p style="text-align: center;" dir="rtl">Line</p><p></p>'
+    );
+    assert.equal(
+      normalizeInput('<div dir="ltr"><div>One</div><div>Two</div></div>'),
+      '<div dir="ltr"><p>One</p><p>Two</p></div>'
+    );
+    assert.equal(normalizeInput('<div><ul><li>a</li></ul></div>'), '<div><ul><li>a</li></ul></div>');
+  });
+
+  it('drops a <br> that ends a block, which the editor would show as a second line', () => {
+    assert.equal(normalizeInput('<p>a</p><p><br></p>'), '<p>a</p><p></p>');
+    assert.equal(normalizeInput('<div><b><br></b></div><ul><li><br></li></ul>'), '<p><b></b></p><ul><li></li></ul>');
+    assert.equal(normalizeInput('<p>a<br>b</p><p>c<br><br></p>'), '<p>a<br>b</p><p>c<br></p>');
+  });
+
   it('does not touch angle brackets that wrap real tags', () => {
     assert.equal(normalizeInput('<<b>bold</b>>'), '<<b>bold</b>>');
   });
 });
 
-// The editor's spacing, written inline on each block
-const P = '<p style="margin: 0;">';
+// A paragraph is written as a <div>; lists carry the editor's spacing inline
+const P = '<div>';
 const UL = '<ul style="margin: 0.25em 0;">';
 const OL = '<ol style="margin: 0.25em 0;">';
 
@@ -44,21 +74,21 @@ describe('normalizeOutput', () => {
   });
 
   it('keeps blank lines by giving empty paragraphs a <br>', () => {
-    assert.equal(normalizeOutput('<p>One</p><p></p><p>Two</p>'), `${P}One</p>${P}<br></p>${P}Two</p>`);
+    assert.equal(normalizeOutput('<p>One</p><p></p><p>Two</p>'), `${P}One</div>${P}<br></div>${P}Two</div>`);
   });
 
   it('keeps attributes on empty paragraphs', () => {
     assert.equal(
       normalizeOutput('<p>a</p><p style="text-align: center"></p><p>b</p>'),
-      `${P}a</p><p style="margin: 0; text-align: center"><br></p>${P}b</p>`
+      `${P}a</div><div style="text-align: center"><br></div>${P}b</div>`
     );
   });
 
   it('turns a single &nbsp; into a space but keeps runs and trailing ones', () => {
-    assert.equal(normalizeOutput('<p>a&nbsp;b</p>'), `${P}a b</p>`);
-    assert.equal(normalizeOutput('<p>a&nbsp;&nbsp;b</p>'), `${P}a&nbsp;&nbsp;b</p>`);
-    assert.equal(normalizeOutput('<p>a&nbsp;</p>'), `${P}a&nbsp;</p>`);
-    assert.equal(normalizeOutput('<p>a&nbsp;<strong>b</strong></p>'), `${P}a <strong>b</strong></p>`);
+    assert.equal(normalizeOutput('<p>a&nbsp;b</p>'), `${P}a b</div>`);
+    assert.equal(normalizeOutput('<p>a&nbsp;&nbsp;b</p>'), `${P}a&nbsp;&nbsp;b</div>`);
+    assert.equal(normalizeOutput('<p>a&nbsp;</p>'), `${P}a&nbsp;</div>`);
+    assert.equal(normalizeOutput('<p>a&nbsp;<strong>b</strong></p>'), `${P}a <strong>b</strong></div>`);
   });
 
   it('removes the paragraph inside list items', () => {
@@ -87,21 +117,21 @@ describe('normalizeOutput', () => {
   });
 
   it('leaves list items with several paragraphs alone after the first', () => {
-    assert.equal(normalizeOutput('<ul><li><p>a</p><p>b</p></li></ul>'), `${UL}<li>${P}a</p>${P}b</p></li></ul>`);
+    assert.equal(normalizeOutput('<ul><li><p>a</p><p>b</p></li></ul>'), `${UL}<li>${P}a</div>${P}b</div></li></ul>`);
   });
 
   it('removes empty paragraphs at the end', () => {
     assert.equal(normalizeOutput('<ul><li><p>a</p></li></ul><p></p>'), `${UL}<li>a</li></ul>`);
-    assert.equal(normalizeOutput('<p>a</p><p></p><p></p>'), `${P}a</p>`);
+    assert.equal(normalizeOutput('<p>a</p><p></p><p></p>'), `${P}a</div>`);
   });
 
   it('keeps empty paragraphs between text', () => {
-    assert.equal(normalizeOutput('<p>a</p><p></p><p>b</p>'), `${P}a</p>${P}<br></p>${P}b</p>`);
+    assert.equal(normalizeOutput('<p>a</p><p></p><p>b</p>'), `${P}a</div>${P}<br></div>${P}b</div>`);
   });
 
   it('keeps an image-only body', () => {
     const img = '<img src="https://example.com/a.png">';
-    assert.equal(normalizeOutput(`<p>${img}</p>`), `${P}${img}</p>`);
+    assert.equal(normalizeOutput(`<p>${img}</p>`), `${P}${img}</div>`);
   });
 
   it('gives headings and quotes the editor spacing, and quotes a border on the side their text starts', () => {
@@ -109,7 +139,7 @@ describe('normalizeOutput', () => {
     const quote = 'margin: 0.25em 0; padding-left: 12px; border-left: 3px solid #d4d4d4; color: #525252;';
     assert.equal(
       normalizeOutput('<blockquote><p>Q</p></blockquote>'),
-      `<blockquote style="${quote}">${P}Q</p></blockquote>`
+      `<blockquote style="${quote}">${P}Q</div></blockquote>`
     );
     assert.match(
       normalizeOutput('<blockquote dir="rtl"><p>ق</p></blockquote>'),
@@ -122,7 +152,7 @@ describe('normalizeOutput', () => {
       '<p>a</p><p style="text-align: center;">b</p><ul><li><p>c</p></li></ul><blockquote><p>d</p></blockquote>';
     const once = normalizeOutput(html);
     assert.equal(normalizeOutput(once), once);
-    assert.equal(normalizeOutput('<p style="margin: 8px 0;">x</p>'), '<p style="margin: 8px 0;">x</p>');
+    assert.equal(normalizeOutput('<p style="margin: 8px 0;">x</p>'), '<div style="margin: 8px 0;">x</div>');
   });
 });
 
@@ -148,7 +178,7 @@ describe('normalizeOutput tables', () => {
   it('keeps several paragraphs in a cell, without their margins', () => {
     assert.equal(
       normalizeOutput('<table><tbody><tr><td><p>One</p><p>Two</p></td></tr></tbody></table>'),
-      `<table><tbody><tr><td>${P}One</p>${P}Two</p></td></tr></tbody></table>`
+      `<table><tbody><tr><td>${P}One</div>${P}Two</div></td></tr></tbody></table>`
     );
   });
 
@@ -160,8 +190,12 @@ describe('normalizeOutput tables', () => {
   it('writes rgb() colours as hex', () => {
     assert.equal(
       normalizeOutput('<p><span style="color: rgb(230, 0, 0);">Red</span></p>'),
-      `${P}<span style="color: #e60000;">Red</span></p>`
+      `${P}<span style="color: #e60000;">Red</span></div>`
     );
+  });
+
+  it('leaves rgb() in the text as it was written', () => {
+    assert.equal(normalizeOutput('<p>Use rgb(255, 0, 0) for red</p>'), `${P}Use rgb(255, 0, 0) for red</div>`);
   });
 });
 
