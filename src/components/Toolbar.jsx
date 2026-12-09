@@ -1,7 +1,8 @@
 import { useEditorState } from '@tiptap/react';
-import { Fragment, useRef } from 'react';
+import { useRef } from 'react';
 
 import { BACKGROUND_COLORS, TEXT_COLORS } from '../helpers/colors';
+import { TEXT_SIZES } from '../helpers/fontSizes';
 import { ariaShortcut, SHORTCUTS } from '../helpers/shortcuts';
 import { DEFAULT_TOOLBAR, MORE_ITEMS } from '../helpers/toolbar-items';
 import { useCompactLevel } from '../helpers/toolbarHelpers';
@@ -16,10 +17,8 @@ import {
   ChevronIcon,
   ClearIcon,
   CodeBlockIcon,
+  ColorIcon,
   DividerIcon,
-  Heading1Icon,
-  Heading2Icon,
-  Heading3Icon,
   ImageIcon,
   Italic,
   LineBreakIcon,
@@ -27,76 +26,19 @@ import {
   LtrIcon,
   MoreIcon,
   OrderedListIcon,
-  ParagraphIcon,
   QuoteIcon,
   RedoIcon,
   RtlIcon,
   SpinnerIcon,
   Strike,
   TableIcon,
-  TextColorIcon,
+  TextSizeIcon,
   Underline,
   UndoIcon,
 } from './icons';
 import { LinkPanel } from './LinkPanel';
 import { Popover } from './Popover';
 import { useTooltip } from './Tooltip';
-
-// The Text style menu. Each command runs after clearNodes(), so picking one replaces the list or quote the text is in.
-const BLOCK_TYPES = [
-  { id: 'paragraph', label: 'Text', Icon: ParagraphIcon, shortcut: SHORTCUTS.paragraph, command: (c) => c },
-  {
-    id: 'heading1',
-    label: 'Heading 1',
-    Icon: Heading1Icon,
-    shortcut: SHORTCUTS.heading1,
-    command: (c) => c.setHeading({ level: 1 }),
-  },
-  {
-    id: 'heading2',
-    label: 'Heading 2',
-    Icon: Heading2Icon,
-    shortcut: SHORTCUTS.heading2,
-    command: (c) => c.setHeading({ level: 2 }),
-  },
-  {
-    id: 'heading3',
-    label: 'Heading 3',
-    Icon: Heading3Icon,
-    shortcut: SHORTCUTS.heading3,
-    command: (c) => c.setHeading({ level: 3 }),
-  },
-  {
-    id: 'blockquote',
-    label: 'Quote',
-    Icon: QuoteIcon,
-    shortcut: SHORTCUTS.blockquote,
-    command: (c) => c.setBlockquote(),
-    separated: true,
-  },
-  {
-    id: 'bulletList',
-    label: 'Bulleted list',
-    Icon: BulletListIcon,
-    shortcut: SHORTCUTS.bulletList,
-    command: (c) => c.toggleBulletList(),
-  },
-  {
-    id: 'orderedList',
-    label: 'Numbered list',
-    Icon: OrderedListIcon,
-    shortcut: SHORTCUTS.orderedList,
-    command: (c) => c.toggleOrderedList(),
-  },
-];
-
-// The innermost wins: a list inside a quote shows as the list
-const blockType = (editor, level) => {
-  if (editor.isActive('bulletList')) return 'bulletList';
-  if (editor.isActive('orderedList')) return 'orderedList';
-  if (editor.isActive('blockquote')) return 'blockquote';
-  return level ? `heading${level}` : 'paragraph';
-};
 
 const ALIGNMENTS = [
   { value: 'left', label: 'Align left', Icon: AlignLeftIcon, shortcut: SHORTCUTS.alignLeft },
@@ -112,7 +54,6 @@ const DIRECTIONS = [
 ];
 
 const selectEditorState = ({ editor }) => {
-  const level = [1, 2, 3, 4].find((value) => editor.isActive('heading', { level: value })) ?? 0;
   const block = editor.state.selection.$from.parent;
   const base = editor.view.dom.closest('[dir]')?.getAttribute('dir') === 'rtl' ? 'rtl' : 'ltr';
   const rtl = (block.attrs.dir ?? base) === 'rtl';
@@ -124,7 +65,9 @@ const selectEditorState = ({ editor }) => {
   const textStyle = editor.getAttributes('textStyle');
   return {
     editable: editor.isEditable,
-    block: blockType(editor, level),
+    bulletList: editor.isActive('bulletList'),
+    orderedList: editor.isActive('orderedList'),
+    blockquote: editor.isActive('blockquote'),
     bold: editor.isActive('bold'),
     italic: editor.isActive('italic'),
     underline: editor.isActive('underline'),
@@ -137,6 +80,7 @@ const selectEditorState = ({ editor }) => {
     naturalAlign: natural,
     rtl,
     direction,
+    fontSize: textStyle.fontSize ?? '',
     color: textStyle.color ?? '',
     backgroundColor: textStyle.backgroundColor ?? '',
     canUndo: editor.can().undo(),
@@ -237,56 +181,45 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
 
   const render = (id) => {
     switch (id) {
-      case 'heading': {
+      case 'bulletList':
         return (
-          <Popover
+          <Button
             key={id}
-            label='Text style'
+            label='Bulleted list'
+            shortcut={SHORTCUTS.bulletList}
+            isActive={state.bulletList}
             disabled={disabled}
-            buttonClassName='lee-button lee-button-text lee-heading-button'
-            buttonContent={
-              <>
-                {/* Every label sits in one grid cell, so the button is as wide as the longest and the toolbar does
-                    not shift as the cursor moves between blocks */}
-                <span className='lee-block-label'>
-                  {BLOCK_TYPES.map(({ id: type, label }) => (
-                    <span key={type} data-current={type === state.block || undefined}>
-                      {label}
-                    </span>
-                  ))}
-                </span>
-                <ChevronIcon />
-              </>
-            }
+            onClick={run((c) => c.toggleBulletList())}
           >
-            {({ close }) => (
-              <div className='lee-menu-list' role='menu'>
-                {BLOCK_TYPES.map(({ id: type, label, Icon, shortcut, command, separated }) => (
-                  <Fragment key={type}>
-                    {separated && <span className='lee-menu-separator' role='separator' />}
-                    <button
-                      type='button'
-                      role='menuitemradio'
-                      aria-checked={type === state.block}
-                      aria-keyshortcuts={ariaShortcut(shortcut)}
-                      className='lee-menu-item lee-menu-item-icon'
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        command(editor.chain().focus().clearNodes()).run();
-                        close();
-                      }}
-                    >
-                      <Icon />
-                      <span>{label}</span>
-                      {type === state.block && <CheckIcon className='lee-menu-check' />}
-                    </button>
-                  </Fragment>
-                ))}
-              </div>
-            )}
-          </Popover>
+            <BulletListIcon />
+          </Button>
         );
-      }
+      case 'orderedList':
+        return (
+          <Button
+            key={id}
+            label='Numbered list'
+            shortcut={SHORTCUTS.orderedList}
+            isActive={state.orderedList}
+            disabled={disabled}
+            onClick={run((c) => c.toggleOrderedList())}
+          >
+            <OrderedListIcon />
+          </Button>
+        );
+      case 'blockquote':
+        return (
+          <Button
+            key={id}
+            label='Quote'
+            shortcut={SHORTCUTS.blockquote}
+            isActive={state.blockquote}
+            disabled={disabled}
+            onClick={run((c) => c.toggleBlockquote())}
+          >
+            <QuoteIcon />
+          </Button>
+        );
       case 'bold':
         return (
           <Button
@@ -326,14 +259,36 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             <Underline />
           </Button>
         );
+      case 'size':
+        return (
+          <Popover key={id} label='Text size' disabled={disabled} buttonContent={<TextSizeIcon />}>
+            {({ close }) => (
+              <div className='lee-menu-list' role='menu'>
+                {TEXT_SIZES.map(({ name, size }) => (
+                  <button
+                    key={name}
+                    type='button'
+                    role='menuitemradio'
+                    aria-checked={size === state.fontSize}
+                    className='lee-menu-item'
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      const chain = editor.chain().focus();
+                      (size ? chain.setFontSize(size) : chain.unsetFontSize()).run();
+                      close();
+                    }}
+                  >
+                    <span>{name}</span>
+                    {size === state.fontSize && <CheckIcon className='lee-menu-check' />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </Popover>
+        );
       case 'color':
         return (
-          <Popover
-            key={id}
-            label='Color'
-            disabled={disabled}
-            buttonContent={<TextColorIcon color={state.color || state.backgroundColor} />}
-          >
+          <Popover key={id} label='Color' disabled={disabled} buttonContent={<ColorIcon />}>
             {({ close }) => (
               <div className='lee-colors' role='menu'>
                 <ColorRow

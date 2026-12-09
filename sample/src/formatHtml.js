@@ -1,4 +1,4 @@
-const BLOCK_TAG = /(<\/?(?:p|h[1-6]|ul|ol|li|blockquote|pre|table|thead|tbody|tr|th|td)\b[^>]*>)/i;
+const BLOCK_TAG = /(<\/?(?:p|div|h[1-6]|ul|ol|li|blockquote|pre|table|thead|tbody|tr|th|td)\b[^>]*>)/i;
 
 const indent = (depth) => '  '.repeat(Math.max(depth, 0));
 

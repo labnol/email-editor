@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- New helper `wrapEmail(html)`: wraps an email body in a `<div>` with the editor's font, 15 px size and line height, for sending. The saved HTML sets no font, so Gmail showed it at 13 px, where Small and Normal text look the same, and Outlook in Times New Roman.
+- `ref.current.getUnknownFields()` returns the names of the fields in the text that are not in `fields`, each once, so an app can stop a send that would leave `{{Frist Name}}` unfilled. It is empty when no `fields` are passed.
+- **Paragraphs are written as `<div>`,** as Gmail writes a line: `<div>How are you?</div>` instead of `<p style="margin: 0;">How are you?</p>`, and `<div><br></div>` for a blank line. A `<div>` has no margin of its own, so it needs no style. Stored `<p>` emails load as before and are saved as `<div>` the next time they are edited. If your own code looks for `<p>` in the saved HTML, such as to make a plain-text copy, it needs to look for `<div>` too.
+- A `<div>` line keeps its alignment and direction when it loads or is pasted, so a centred line in a Gmail draft stays centred. Before, the editor made a plain paragraph of it.
+- **Headings are gone.** A title is bold text in a larger **Text size**, and the **Text style** menu is gone with them: **Bulleted list**, **Numbered list** and **Quote** are toolbar buttons that turn on and off. A stored or pasted `<h1>` loads as a bold paragraph in Huge, `<h2>` and `<h3>` in Large, and `<h4>` to `<h6>` in bold alone, keeping their alignment and direction, and is saved that way the next time the email is edited. The ⌘⌥1 to ⌘⌥3 shortcuts and typing `#` no longer make a heading. `normalizeInput` does the same conversion.
+- **Text size** is a new toolbar button, before **Color**: Small, Normal, Large and Huge, written as `font-size: small`, `large` and `xx-large`, the size keywords Gmail writes.
+- Text written in Gmail keeps its colour, size and font. `<font color size face>` tags and `font-size` and `font-family` styles were dropped when the content loaded; they are now kept, and written as a `<span>` with inline styles.
+- A saved blank line opens one line tall. An email reopened in the editor showed each blank line twice as tall as it was in the inbox, because the `<br>` that keeps the line open was read as a line break of its own.
+- `rgb()` in an email's own text is left alone. Only colours in `style` attributes become hex; before, "Use rgb(255, 0, 0)" was rewritten as "Use #ff0000".
+
 ## 3.2.0
 
 ### Table grips and + bars

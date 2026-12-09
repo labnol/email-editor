@@ -231,19 +231,23 @@ export const SpinnerIcon = () => (
 );
 
 // The bar under the A shows the colour in use
-export const TextColorIcon = ({ color }) => (
+export const TextSizeIcon = () => (
   <Svg>
-    <path d='M9 15v-7a3 3 0 0 1 6 0v7' />
-    <path d='M9 11h6' />
-    <rect
-      x='4'
-      y='18'
-      width='16'
-      height='3.5'
-      rx='1'
-      className='lee-color-bar'
-      style={color ? { fill: color } : undefined}
-    />
+    <path d='M3 7v-2h13v2' />
+    <path d='M10 5v14' />
+    <path d='M12 19h-4' />
+    <path d='M15 13v-1h6v1' />
+    <path d='M18 12v7' />
+    <path d='M17 19h2' />
+  </Svg>
+);
+
+export const ColorIcon = () => (
+  <Svg>
+    <path d='M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25' />
+    <path d='M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0' />
+    <path d='M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0' />
+    <path d='M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0' />
   </Svg>
 );
 
@@ -368,48 +372,6 @@ export const CloseIcon = () => (
   <Svg size={18}>
     <path d='M18 6l-12 12' />
     <path d='M6 6l12 12' />
-  </Svg>
-);
-
-export const ParagraphIcon = () => (
-  <Svg>
-    <path d='M6 4l12 0' />
-    <path d='M12 4l0 16' />
-  </Svg>
-);
-
-// The H that Tabler's h-1 to h-3 share; each adds its digit
-const HeadingH = () => (
-  <>
-    <path d='M4 6v12' />
-    <path d='M12 6v12' />
-    <path d='M11 18h2' />
-    <path d='M3 18h2' />
-    <path d='M4 12h8' />
-    <path d='M3 6h2' />
-    <path d='M11 6h2' />
-  </>
-);
-
-export const Heading1Icon = () => (
-  <Svg>
-    <HeadingH />
-    <path d='M19 18v-8l-2 2' />
-  </Svg>
-);
-
-export const Heading2Icon = () => (
-  <Svg>
-    <HeadingH />
-    <path d='M17 12a2 2 0 1 1 4 0c0 .591 -.417 1.318 -.816 1.858l-3.184 4.143l4 0' />
-  </Svg>
-);
-
-export const Heading3Icon = () => (
-  <Svg>
-    <HeadingH />
-    <path d='M19 14a2 2 0 1 0 -2 -2' />
-    <path d='M17 16a2 2 0 1 0 2 -2' />
   </Svg>
 );
 

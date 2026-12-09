@@ -8,14 +8,42 @@
 // <<First Name>> would be parsed as an unknown <First Name> tag and dropped, so pass angle markers as text
 const ANGLE_MARKER = /<<([^<>]+)>>/g;
 
+const HEADING = /<h([1-6])\b([^>]*)>([\s\S]*?)<\/h\1>/gi;
+
+// The Text size nearest each heading; smaller headings are the size of body text
+const HEADING_SIZE = { 1: 'xx-large', 2: 'large', 3: 'large' };
+
 /**
- * Prepare stored HTML for the editor.
+ * Turn headings into bold paragraphs at the nearest text size, keeping their alignment and direction. The editor
+ * has text sizes instead of headings, and without this a stored or pasted heading would load as plain text.
+ * @param {string} html
+ * @returns {string}
+ */
+const headingsToText = (html) =>
+  String(html ?? '').replace(HEADING, (_match, level, attrs, text) => {
+    const size = HEADING_SIZE[level];
+    const sized = size ? `<span style="font-size: ${size};">${text}</span>` : text;
+    return `<p${attrs}><strong>${sized}</strong></p>`;
+  });
+
+// A <div> with no blocks inside is a line of text, as the editor and Gmail write one. Read as a <p> it keeps its
+// alignment and direction; the editor would otherwise make a plain paragraph of it.
+const LINE = /<div\b([^>]*)>((?:(?!<\/?(?:div|p|ul|ol|table|blockquote|pre|hr)\b)[\s\S])*)<\/div>/gi;
+
+// A <br> that ends a block, with only closing tags after it. A browser draws no line for it, but the editor would
+// keep it as a line break and add its own after it, so a blank line saved as <div><br></div> came back two lines tall.
+const CLOSING_BREAK = /<br\s*\/?>(?=(?:\s*<\/\w+>)*?\s*<\/(?:p|div|li|td|th|blockquote)>)/gi;
+
+/**
+ * Prepare stored or pasted HTML for the editor.
  * @param {string | null | undefined} html
  * @returns {string}
  */
 export const normalizeInput = (html) => {
   if (!html) return '';
-  return String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;');
+  return headingsToText(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;'))
+    .replace(LINE, '<p$1>$2</p>')
+    .replace(CLOSING_BREAK, '');
 };
 
 /**
@@ -60,19 +88,21 @@ const LIST_ITEM_PARAGRAPH = /<li([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p>(?=
 // A table cell's text sits in a <p>; when it is the cell's only paragraph
 const CELL_PARAGRAPH = /<(td|th)([^>]*)><p([^>]*)>((?:(?!<\/p>)[\s\S])*)<\/p><\/\1>/g;
 
-// The editor's spacing, from style.css. Email clients give these tags bigger margins of their own, so a blank line
-// between paragraphs would look like three. A quote has no indent in the editor, only its border.
+// The editor's spacing, from style.css. Email clients give these tags bigger margins of their own. A quote has no
+// indent in the editor, only its border. Paragraphs need none: they are written as <div>, which has no margin.
 const BLOCK_STYLE = {
-  P: 'margin: 0;',
   HEADING: 'margin: 0.5em 0 0.25em;',
   LIST: 'margin: 0.25em 0;',
   QUOTE: 'margin: 0.25em 0; padding-left: 12px; border-left: 3px solid #d4d4d4; color: #525252;',
 };
 
-const BLOCK_TAG = /<(p|h[1-6]|ul|ol|blockquote)\b([^>]*)>/g;
+const BLOCK_TAG = /<(h[1-6]|ul|ol|blockquote)\b([^>]*)>/g;
+
+const RGB = /rgb\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\s*\)/g;
+
+const toHex = (_match, r, g, b) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
 
 const blockStyle = (tag, attrs) => {
-  if (tag === 'p') return BLOCK_STYLE.P;
   if (tag === 'ul' || tag === 'ol') return BLOCK_STYLE.LIST;
   if (tag !== 'blockquote') return BLOCK_STYLE.HEADING;
   return /\sdir="rtl"/.test(attrs) ? BLOCK_STYLE.QUOTE.replaceAll('left', 'right') : BLOCK_STYLE.QUOTE;
@@ -98,8 +128,10 @@ const withBlockStyle = (match, tag, attrs) => {
  *   the side their text starts on.
  * - rgb() colours, which the browser writes, become hex, which older Outlook versions read more reliably.
  * - Empty paragraphs at the end are removed, so the email does not end in blank lines.
- * - Paragraphs, headings, lists and quotes get the editor's margins inline, and quotes its border, so the email is
- *   spaced as it was written. Tags that already have a margin are left alone.
+ * - Headings, lists and quotes get the editor's margins inline, and quotes its border, so the email is spaced as
+ *   it was written. Tags that already have a margin are left alone.
+ * - Paragraphs are written as <div>, as Gmail writes a line: email clients give <p> a margin of a line above and
+ *   below, and <div> none.
  * - An editor with no text returns an empty string instead of "<p></p>".
  * @param {string | null | undefined} html
  * @returns {string}
@@ -117,16 +149,15 @@ export const normalizeOutput = (html) => {
     .replace(/<th\b[^>]*>/g, (tag) =>
       tag.replace('text-align: start;', /\sdir="rtl"/.test(tag) ? 'text-align: right;' : 'text-align: left;')
     )
-    .replace(
-      /rgb\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\s*\)/g,
-      (_match, r, g, b) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`
-    )
+    // Only in style attributes: an email's own text may say rgb(…)
+    .replace(/\sstyle="[^"]*"/g, (style) => style.replace(RGB, toHex))
     .replace(/<colgroup>[\s\S]*?<\/colgroup>/g, '')
     .replace(/(<table\b[^>]*style="[^"]*?)\s*min-width:\s*[\d.]+px;?/g, '$1')
     // The editor keeps an empty paragraph after a final list, quote or code block; it would be a blank line in the email
     .replace(/(?:<p[^>]*><br><\/p>)+$/, '')
-    .replace(/(?<!&nbsp;)&nbsp;(?!&nbsp;|$|<\/(?:p|h[1-6]|li|blockquote|pre)>)/g, ' ')
-    .replace(BLOCK_TAG, withBlockStyle);
+    .replace(/(?<!&nbsp;)&nbsp;(?!&nbsp;|$|<\/(?:p|div|h[1-6]|li|blockquote|pre)>)/g, ' ')
+    .replace(BLOCK_TAG, withBlockStyle)
+    .replace(/<(\/?)p\b/g, '<$1div');
   return isEmptyHtml(output) ? '' : output;
 };
 

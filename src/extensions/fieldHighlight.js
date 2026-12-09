@@ -50,6 +50,21 @@ export const fieldRanges = (doc) => {
 const toKey = (name) => name.trim().toLowerCase();
 
 /**
+ * The names of the fields in the document that are not among the known ones, each once, as they were written.
+ * @param {import('@tiptap/pm/model').Node} doc
+ * @param {string[] | undefined} names The known fields. Without them, or with none, no field is unknown.
+ * @returns {string[]}
+ */
+export const unknownFields = (doc, names) => {
+  if (!names?.length) return [];
+  const known = new Set(names.map(toKey));
+  const found = fieldRanges(doc)
+    .map(({ text }) => text.slice(2, -2).trim())
+    .filter((name) => !known.has(toKey(name)));
+  return [...new Set(found)];
+};
+
+/**
  * Decorations for every merge field in the document.
  * @param {import('@tiptap/pm/model').Node} doc
  * @param {string[] | undefined} names The known fields. Without them, or with none, no field is marked unknown.

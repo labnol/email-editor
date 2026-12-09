@@ -8,14 +8,20 @@ import { normalizeOutput, isEmptyHtml } from '@labnol/email-editor';
 
 ## HTML
 
-| Helper                   | What it does                                                                                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `normalizeOutput(html)`  | Turns HTML into the email-safe HTML `onChange` sends: inline margins, `<p><br></p>` for blank lines, no `<p>` inside list items and single-paragraph cells, hex colours, and `''` for an email with no text. |
-| `normalizeInput(html)`   | Prepares stored HTML for the editor. Keeps `<<First Name>>` markers as text, which the browser would otherwise read as a tag and drop.                                                                       |
-| `isEmptyHtml(html)`      | True when the HTML has no text and no image, only blank lines, spaces and empty tags. Use it to stop an empty email from being sent.                                                                         |
-| `markerText(name)`       | The text for a merge field: `markerText('First Name')` is `'{{First Name}}'`. A name that already has braces is kept as it is.                                                                               |
-| `hasDataImage(html)`     | True when the HTML has a base64 `data:` image.                                                                                                                                                               |
-| `removeDataImages(html)` | Removes base64 `data:` images, which email clients block.                                                                                                                                                    |
+| Helper                   | What it does                                                                                                                                                                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `normalizeOutput(html)`  | Turns HTML into the email-safe HTML `onChange` sends: a `<div>` for each paragraph, `<div><br></div>` for blank lines, no `<div>` inside list items and single-paragraph cells, inline margins on lists and quotes, hex colours, and `''` for an email with no text. |
+| `normalizeInput(html)`   | Prepares stored HTML for the editor. Keeps `<<First Name>>` markers as text, which the browser would otherwise read as a tag and drop, turns headings into bold paragraphs at the nearest text size, and reads a `<div>` line as a paragraph.                        |
+| `isEmptyHtml(html)`      | True when the HTML has no text and no image, only blank lines, spaces and empty tags. Use it to stop an empty email from being sent.                                                                                                                                 |
+| `markerText(name)`       | The text for a merge field: `markerText('First Name')` is `'{{First Name}}'`. A name that already has braces is kept as it is.                                                                                                                                       |
+| `hasDataImage(html)`     | True when the HTML has a base64 `data:` image.                                                                                                                                                                                                                       |
+| `removeDataImages(html)` | Removes base64 `data:` images, which email clients block.                                                                                                                                                                                                            |
+
+## Sending
+
+| Helper            | What it does                                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wrapEmail(html)` | Wraps an email body in a `<div>` with the editor's font, 15 px size and line height, so the inbox shows it as it was written. Call it on the merged HTML when the email is sent; store the HTML without it. Returns `''` for an empty body. |
 
 ## Images
 

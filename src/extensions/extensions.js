@@ -1,11 +1,12 @@
 import { Image } from '@tiptap/extension-image';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import { TextAlign } from '@tiptap/extension-text-align';
-import { BackgroundColor, Color, TextStyle } from '@tiptap/extension-text-style';
+import { BackgroundColor, Color, FontFamily, FontSize } from '@tiptap/extension-text-style';
 import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
 
 import { CaretBlink } from './caretBlink';
+import { EmailTextStyle } from './emailTextStyle';
 import { FieldAutocompleteExtension } from './fieldAutocomplete';
 import { FieldFormatting } from './fieldFormatting';
 import { FieldHighlight } from './fieldHighlight';
@@ -64,7 +65,7 @@ export const createExtensions = ({
   getFieldNames,
 }) => [
   StarterKit.configure({
-    heading: { levels: [1, 2, 3] },
+    heading: false,
     code: false,
     horizontalRule: { HTMLAttributes: { style: RULE_STYLE } },
     link: {
@@ -74,10 +75,12 @@ export const createExtensions = ({
       HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer', class: null },
     },
   }),
-  TextStyle,
+  EmailTextStyle,
   Color,
   BackgroundColor,
-  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  FontSize,
+  FontFamily,
+  TextAlign.configure({ types: ['paragraph'] }),
   TextDirection.configure({ direction }),
   EmailImage.configure({
     inline: true,

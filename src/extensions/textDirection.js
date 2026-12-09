@@ -3,7 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 
 import { detectDirection } from '../helpers/direction';
 
-const TEXT_BLOCKS = ['paragraph', 'heading'];
+const TEXT_BLOCKS = ['paragraph'];
 const CONTAINERS = ['blockquote', 'bulletList', 'orderedList', 'table'];
 const DIRECTIONS = ['ltr', 'rtl'];
 
@@ -21,7 +21,7 @@ const attributeFor = (direction, base) => (direction === 'ltr' && base === 'ltr'
 /**
  * Text direction per block, so Arabic, Hebrew, Persian and Urdu paragraphs run right to left in the email.
  *
- * Each paragraph and heading takes its direction from its first letter (merge fields skipped), unless the writer
+ * Each paragraph takes its direction from its first letter (merge fields skipped), unless the writer
  * picked one with setDirection. Lists, quotes and tables follow their first paragraph, so bullets, the quote bar and a table's first column sit on
  * the right side. Blocks with no letters take the editor's own direction.
  *
@@ -97,7 +97,7 @@ export const TextDirection = Extension.create({
           if (!transactions.some((transaction) => transaction.docChanged)) return null;
           const { tr } = newState;
 
-          // Paragraphs and headings follow their own text
+          // Paragraphs follow their own text
           newState.doc.descendants((node, pos) => {
             if (!TEXT_BLOCKS.includes(node.type.name) || node.attrs.dirAuto === false) return;
             const direction = detectDirection(node.textContent) ?? base;

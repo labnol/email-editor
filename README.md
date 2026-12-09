@@ -12,7 +12,8 @@ It is the email editor in the Google Workspace add-ons by [Digital Inspiration](
 - **Images through your server.** Pick, paste or drop an image; it uploads with a faded preview where it will go, and lands on a line of its own. Base64 images in pasted content are uploaded too, since email clients block them.
 - **An image menu.** Select an image to set its size (sized for a 600 px email), alignment, alt text and link, or drag its handles to resize. The size is written as `width` and `height`, which Outlook reads.
 - **A link menu.** Put the cursor in a link to see its address, open it, edit its text and address together, or remove it.
-- **Tables, quotes, lists, dividers, colours and alignment,** all written as inline styles email clients keep.
+- **Tables, quotes, lists, dividers, colours, text sizes and alignment,** all written as inline styles email clients keep.
+- **Gmail drafts keep their look.** The colour, size and font Gmail writes as `<font>` tags are read and kept.
 - **Right-to-left text.** Arabic, Hebrew, Persian and Urdu paragraphs run right to left on their own, in a left-to-right editor too.
 - **A small API.** `value` and `onChange`, with a ref to insert fields or text, read the HTML, and check for uploads still running before you send.
 
@@ -82,9 +83,23 @@ ref.current.insertText('Hello');
 ref.current.getValue(); // the current HTML, without waiting for onChange
 ref.current.flush(); // send a pending onChange now
 ref.current.isUploading(); // true while an image uploads: check it before sending the email
+ref.current.getUnknownFields(); // ['Frist Name']: fields in the text that are not in `fields`; check it before sending too
 ref.current.focus();
 ref.current.editor; // the Tiptap editor
 ```
+
+### Sending
+
+The saved HTML sets no font, so each email client would use its own: Gmail shows 13 px Arial, where Small and Normal text look the same, and Outlook shows Times New Roman. Wrap the body when you send it, after the fields are filled in:
+
+```js
+import { wrapEmail } from '@labnol/email-editor';
+
+const body = wrapEmail(mergedHtml);
+// <div style="font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6;">…</div>
+```
+
+Keep storing what `onChange` sends, without the wrapper. Code that sends from a server, such as Apps Script, can add the same `<div>` itself.
 
 ## More
 
