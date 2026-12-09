@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.0
 
 - New helper `wrapEmail(html)`: wraps an email body in a `<div>` with the editor's font, 15 px size and line height, for sending. The saved HTML sets no font, so Gmail showed it at 13 px, where Small and Normal text look the same, and Outlook in Times New Roman.
 - `ref.current.getUnknownFields()` returns the names of the fields in the text that are not in `fields`, each once, so an app can stop a send that would leave `{{Frist Name}}` unfilled. It is empty when no `fields` are passed.
