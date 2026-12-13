@@ -27,15 +27,22 @@
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
+  "types": "./types/index.d.ts",
   "exports": {
     ".": {
+      "types": "./types/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./helpers": {
+      "types": "./types/helpers.d.ts",
+      "import": "./dist/helpers.js"
     },
     "./style.css": "./dist/style.css",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "types",
     "licenses",
     "README.md",
     "LICENSE"
