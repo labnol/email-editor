@@ -131,6 +131,7 @@ before(async () => {
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto(baseUrl);
   await content('html').waitFor();
+  await content('lazy').waitFor();
   assert.deepEqual(problems, []);
 });
 
@@ -982,6 +983,21 @@ describe('Without image uploads', () => {
     await page.keyboard.type('!');
     const value = await waitForValue('plain', (v) => v.includes('!'), 'plain stored base64');
     assert.doesNotMatch(value, /<img/);
+  });
+});
+
+describe('Loaded with React.lazy', () => {
+  it('mounts and sends edits', async () => {
+    await placeCaretAtEnd('lazy');
+    await page.keyboard.type(', welcome');
+    const value = await waitForValue('lazy', (v) => v.includes('welcome'), 'lazy edit');
+    assert.equal(value, '<div>Hello {{First Name}}, welcome</div>');
+  });
+
+  it('shows the table grips', async () => {
+    await placeCaretAtEnd('lazy');
+    await section('lazy').getByRole('button', { name: 'Insert table' }).click();
+    await section('lazy').getByRole('button', { name: 'Row options' }).waitFor();
   });
 });
 
