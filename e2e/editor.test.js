@@ -322,7 +322,26 @@ describe('HTML format', () => {
       '{{Frist Name}}',
       '<<Citty>>',
     ]);
-    assert.equal(await unknown.first().getAttribute('title'), 'Unknown field');
+    assert.equal(await unknown.first().getAttribute('title'), null, 'no slow browser tooltip as well');
+  });
+
+  it('shows Field not found when pointing at an unknown field, and nothing on a known one', async () => {
+    await reset('html', '<p>Hi {{First Name}} and {{Frist Name}}</p>');
+    const tooltip = section('html').locator('.lee-tooltip');
+    await content('html').locator('.lee-token-unknown[data-field]').hover();
+    await tooltip.waitFor();
+    assert.equal(await tooltip.textContent(), 'Field not found');
+    await content('html').locator('[data-field="{{First Name}}"]').hover();
+    await page.waitForTimeout(400);
+    assert.equal(await tooltip.count(), 0);
+    await section('html').getByRole('button', { name: 'Bold' }).hover();
+    await section('html').locator('.lee-tooltip').first().waitFor();
+    assert.equal(
+      await section('html').locator('.lee-tooltip').count(),
+      1,
+      "a toolbar button shows only the toolbar's tooltip"
+    );
+    await page.mouse.move(0, 0);
   });
 
   it('highlights merge fields on screen only', async () => {
@@ -1165,6 +1184,76 @@ describe('Field autocomplete', () => {
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
     assert.equal(await list.count(), 0);
+  });
+});
+
+describe('Fields menu', () => {
+  const open = async (id) => {
+    const button = section(id).getByRole('button', { name: 'Insert field' });
+    await button.click();
+    const panel = section(id).locator('.lee-toolbar-end .lee-panel');
+    await panel.waitFor();
+    // It grows in from 4px higher: measure where it settles
+    await panel.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+    return { button, panel, list: panel.locator('.lee-fields-list') };
+  };
+  const labels = (list) => list.locator('.lee-fields-group-label').allTextContents();
+
+  it('lines up with the Fields button and opens 4px below the toolbar', async () => {
+    const { button, panel } = await open('html');
+    const [buttonBox, panelBox, toolbarBox] = await Promise.all([
+      button.boundingBox(),
+      panel.boundingBox(),
+      section('html').locator('.lee-toolbar').boundingBox(),
+    ]);
+    await page.keyboard.press('Escape');
+    assert.equal(Math.round(panelBox.x + panelBox.width), Math.round(buttonBox.x + buttonBox.width));
+    assert.equal(Math.round(panelBox.y - (toolbarBox.y + toolbarBox.height)), 4);
+  });
+
+  it('lines up with the Fields button on the left in a right-to-left editor', async () => {
+    const { button, panel } = await open('rtl');
+    const [buttonBox, panelBox] = await Promise.all([button.boundingBox(), panel.boundingBox()]);
+    await page.keyboard.press('Escape');
+    assert.equal(Math.round(panelBox.x), Math.round(buttonBox.x));
+  });
+
+  it('lists fields without a group as one list, with no headings', async () => {
+    const { list } = await open('html');
+    assert.deepEqual(await labels(list), []);
+    assert.equal(await list.locator('.lee-fields-group').count(), 0);
+    assert.equal(await list.getByRole('option').count(), 12);
+    await page.keyboard.press('Escape');
+  });
+
+  it('lists fields under their group headings, and drops a heading with no matches', async () => {
+    const { list } = await open('sample');
+    assert.deepEqual(await labels(list), ['Contact', 'Order', 'Questions']);
+    assert.equal(await list.getByRole('group', { name: 'Order' }).getByRole('option').count(), 2);
+    await page.keyboard.type('name');
+    assert.deepEqual(await labels(list), ['Contact', 'Questions']);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await list.locator('[data-active]').textContent(), 'What is your first name?');
+    await page.keyboard.press('Escape');
+  });
+
+  it('shows a shadow at the bottom while more fields are below', async () => {
+    const { list } = await open('sample');
+    const shadow = () => list.evaluate((element) => Number(getComputedStyle(element, '::after').opacity));
+    assert.equal(await shadow(), 1);
+    await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await page.waitForTimeout(100);
+    assert.equal(await shadow(), 0);
+    await page.keyboard.press('Escape');
+  });
+
+  it('shows no shadow when every field fits', async () => {
+    await reset('html', '<p>Hi</p>');
+    const { list } = await open('rtl');
+    assert.equal(await list.evaluate((element) => element.scrollHeight > element.clientHeight), false);
+    assert.equal(await list.evaluate((element) => Number(getComputedStyle(element, '::after').opacity)), 0);
+    await page.keyboard.press('Escape');
   });
 });
 

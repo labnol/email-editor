@@ -5,8 +5,11 @@ import type { UploadResult } from './helpers';
 
 export * from './helpers';
 
-/** A merge field: a name, or a label shown in the menu with the name inserted as `{{value}}`. */
-export type Field = string | { label: string; value?: string };
+/**
+ * A merge field: a name, or a label shown in the menu with the name inserted as `{{value}}`.
+ * Fields with the same `group` are listed under that label; keep each group's fields together.
+ */
+export type Field = string | { label: string; value?: string; group?: string };
 
 export interface EmailEditorProps {
   /** The HTML to show. A new value the editor did not send is loaded. */

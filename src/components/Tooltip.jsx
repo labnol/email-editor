@@ -9,8 +9,9 @@ const EDGE = 4;
  * Tooltips for every element under `rootRef` with a data-tip attribute. One tooltip element, shown on hover and on keyboard focus, hidden on click, Escape and when the element
  * opens a menu. It is aria-hidden: the buttons already carry the same name in aria-label.
  * @param {import('react').RefObject<HTMLElement>} rootRef A positioned element the tooltip is placed in
+ * @param {string} [attribute] The attribute holding the text, so a root around another tooltip's root skips its elements
  */
-export const useTooltip = (rootRef) => {
+export const useTooltip = (rootRef, attribute = 'data-tip') => {
   const [tip, setTip] = useState(null);
   const [position, setPosition] = useState(null);
   const tipRef = useRef(null);
@@ -25,22 +26,25 @@ export const useTooltip = (rootRef) => {
     setTip(null);
   }, []);
 
-  const show = useCallback((target) => {
-    clearTimeout(timerRef.current);
-    const open = (instant) => {
-      currentRef.current = target;
-      setTip({ target, text: target.dataset.tip, instant });
-    };
-    if (currentRef.current || Date.now() - hiddenAtRef.current < WARM_FOR) open(true);
-    else timerRef.current = setTimeout(open, SHOW_DELAY, false);
-  }, []);
+  const show = useCallback(
+    (target) => {
+      clearTimeout(timerRef.current);
+      const open = (instant) => {
+        currentRef.current = target;
+        setTip({ target, text: target.getAttribute(attribute), instant });
+      };
+      if (currentRef.current || Date.now() - hiddenAtRef.current < WARM_FOR) open(true);
+      else timerRef.current = setTimeout(open, SHOW_DELAY, false);
+    },
+    [attribute]
+  );
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
 
     const find = (element) => {
-      const target = element?.closest?.('[data-tip]');
+      const target = element?.closest?.(`[${attribute}]`);
       return target && root.contains(target) ? target : null;
     };
     const eligible = (target) => target && !target.disabled && target.getAttribute('aria-expanded') !== 'true';
@@ -75,7 +79,7 @@ export const useTooltip = (rootRef) => {
       root.removeEventListener('pointerdown', hide, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [rootRef, show, hide]);
+  }, [rootRef, attribute, show, hide]);
 
   // Centre under the element, kept inside the root's edges
   useLayoutEffect(() => {

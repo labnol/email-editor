@@ -27,8 +27,9 @@
   container-type: inline-size;
   container-name: lee-editor;
   overflow: visible;
-  /* No border, shadow or focus ring of its own: the container frames the editor. Corners follow the container's. */
-  border-radius: inherit;
+  /* Its own frame, so the menus can line up with it. Pass style={{ border: 'none' }} to frame it yourself. */
+  border: 1px solid var(--lee-border);
+  border-radius: 10px;
   background: var(--lee-bg);
   color: var(--lee-text);
   font-family:
@@ -264,6 +265,11 @@
   inset-inline-start: auto;
 }
 
+/* A toolbar menu opens 4px below the toolbar's bottom line: past the toolbar's 6px padding and its 1px border */
+.lee-toolbar .lee-panel {
+  top: calc(100% + 11px);
+}
+
 /* Grows out of the corner under its button */
 .lee-panel[data-align='end'],
 .lee-editor[dir='rtl'] .lee-panel {
@@ -430,7 +436,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-height: 264px;
+  max-height: 320px;
   padding: 4px;
   overflow-y: auto;
   scroll-padding: 4px;
@@ -438,6 +444,52 @@
 
 .lee-fields-list:empty {
   display: none;
+}
+
+.lee-fields-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lee-fields-group + .lee-fields-group {
+  margin-block-start: 4px;
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--lee-border);
+}
+
+/* Small capitals, so a heading reads as a label and not as a disabled field */
+.lee-fields-group-label {
+  padding: 8px 10px 4px;
+  color: var(--lee-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* A shadow over the list's bottom edge while more fields are below. The scroll-driven animation needs no script; where
+   it is unsupported, the shadow stays hidden and the scrollbar remains the cue. */
+.lee-fields-list::after {
+  content: '';
+  position: sticky;
+  inset-block-end: -4px; /* the list's bottom padding */
+  flex: none;
+  block-size: 12px;
+  margin-block-start: -12px;
+  pointer-events: none;
+  background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.12), transparent);
+  opacity: 0;
+  animation: lee-more-below linear both;
+  animation-direction: reverse;
+  animation-timeline: scroll(); /* the list, its nearest scroller */
+  animation-range: calc(100% - 24px) 100%;
+}
+
+@keyframes lee-more-below {
+  to {
+    opacity: 1;
+  }
 }
 
 .lee-menu-item.lee-field {
