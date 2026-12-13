@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { filterFields, toField } from '../helpers/fields';
 import { ChevronIcon, FieldIcon, SearchIcon } from './icons';
@@ -20,40 +20,65 @@ const Highlight = ({ text, term }) => {
   );
 };
 
+// Consecutive fields with the same group share one label, each with its index in the whole list
+const toGroups = (matches) => {
+  const groups = [];
+  matches.forEach((field, index) => {
+    const last = groups.at(-1);
+    if (last && last.name === field.group) last.items.push({ field, index });
+    else groups.push({ name: field.group, items: [{ field, index }] });
+  });
+  return groups;
+};
+
 /**
  * Scrollable list of merge fields shared by FieldsMenu and inline `{{` autocomplete.
  */
 export const FieldOptionList = ({ matches, term, active, onHover, onPick, emptyQuery = '' }) => {
   const listRef = useRef(null);
+  const id = useId();
 
   // Keep the highlighted field in view while moving with the arrow keys
   useEffect(() => {
-    listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
+    listRef.current?.querySelectorAll('[role="option"]')[active]?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);
+
+  const option = ({ label, value }, index) => (
+    <button
+      key={`${value}-${index}`}
+      title={label}
+      type='button'
+      role='option'
+      aria-selected={index === active}
+      className='lee-menu-item lee-field'
+      data-active={index === active || undefined}
+      onMouseEnter={() => onHover(index)}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => onPick(value)}
+    >
+      <span className='lee-field-name'>
+        <Highlight text={label} term={term} />
+      </span>
+      {value !== label && <code className='lee-field-code'>{`{{${value}}}`}</code>}
+    </button>
+  );
 
   return (
     <>
       <div className='lee-fields-list' role='listbox' aria-label='Fields' ref={listRef}>
-        {matches.map(({ label, value }, index) => (
-          <button
+        {toGroups(matches).map(({ name, items }, at) => {
+          const options = items.map(({ field, index }) => option(field, index));
+          if (!name) return options;
+          return (
             // eslint-disable-next-line @eslint-react/no-array-index-key
-            key={`${value}-${index}`}
-            title={label}
-            type='button'
-            role='option'
-            aria-selected={index === active}
-            className='lee-menu-item lee-field'
-            data-active={index === active || undefined}
-            onMouseEnter={() => onHover(index)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onPick(value)}
-          >
-            <span className='lee-field-name'>
-              <Highlight text={label} term={term} />
-            </span>
-            {value !== label && <code className='lee-field-code'>{`{{${value}}}`}</code>}
-          </button>
-        ))}
+            <div key={`${name}-${at}`} className='lee-fields-group' role='group' aria-labelledby={`${id}-${at}`}>
+              <div id={`${id}-${at}`} className='lee-fields-group-label' role='presentation'>
+                {name}
+              </div>
+              {options}
+            </div>
+          );
+        })}
       </div>
       {!matches.length && <p className='lee-empty'>No fields match “{emptyQuery}”</p>}
     </>

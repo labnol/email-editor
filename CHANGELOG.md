@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.0
+
+- **The editor draws its own border:** 1px light grey, with 10px corners. Before, it had none and took its corners from the container, which drew the frame. **Remove your container's border**, or you get two. To change it, pass `style`, such as `style={{ borderColor: '#d1d5db', borderRadius: 8 }}`.
+- **Field groups:** a field can be `{ label, value, group }`. The **Fields** menu and the `{{` list show each group under a small uppercase heading, with a line between groups, so a long list is easier to scan: such as General for the app's own fields and Questions for a form's.
+- The **Fields** list is 56px taller, about two more fields, and shows a soft shadow at its bottom edge while more fields are below.
+- Toolbar menus open 4px below the toolbar instead of touching its bottom line.
+- An amber chip, a field that is not in `fields`, shows the tooltip **Field not found** when you point at its name, in the toolbar's style and after the same short delay. It was the browser's own **Unknown field** tooltip, which shows only after about a second.
+
 ## 4.1.0
 
 - **Fix:** an editor in a page loaded with `React.lazy` crashed with "The editor view is not available" as it mounted. Under Suspense, React runs the editor's effects again after Tiptap has destroyed the first editor, and the table controls read it before the new one was made.

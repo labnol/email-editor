@@ -10,7 +10,7 @@
 - **More > Divider** writes `<hr style="border-width: 1px 0 0; border-style: solid; border-color: #d4d4d4; margin: 16px 0;">`: a plain grey line instead of the bevelled one email clients draw for a bare `<hr>`.
 - An empty line is `<div><br></div>`, because email clients collapse an empty `<div>`. An email with no text and no image sends `''`, whatever tags it has left: blank lines, spaces, an empty list, quote or table.
 - A single `&nbsp;` between words becomes a space so lines can wrap.
-- `{{merge fields}}` and `<<fields>>` show as light chips in the editor. That is only on screen: the HTML keeps them as plain text. When the app passes `fields`, a field that is not one of them, often a typo, shows as an amber chip with the tooltip **Unknown field**.
+- `{{merge fields}}` and `<<fields>>` show as light chips in the editor. That is only on screen: the HTML keeps them as plain text. When the app passes `fields`, a field that is not one of them, often a typo, shows as an amber chip with the tooltip **Field not found**.
 - A merge field is formatted as a whole. Bold, colour or a link applied to part of `{{First Name}}`, or crossing its edge, covers the whole field, and removing it from part removes it from all of it. Formatting inside a field would be lost when it fills in, and formatting across its edge would leave a tag open in the merged email.
 - `<<First Name>>` markers are kept as text. Without help, the browser's HTML parser would read `<First Name>` as a tag and drop it.
 - Images get `style="max-width: 100%; height: auto;"` and an empty `alt=""` (a file name such as IMG_2034.png means nothing to a reader). Drag the handles on an image to resize it; the size is saved as `width` and `height` attributes, which Outlook reads.

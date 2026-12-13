@@ -21,6 +21,13 @@ const FIELDS = [
   'Which of our products are you most interested in, and what would you like to use it for?',
 ];
 
+// The first editor lists its fields under headings
+const GROUPED_FIELDS = [
+  ...FIELDS.slice(0, 8).map((label) => ({ label, group: 'Contact' })),
+  ...FIELDS.slice(8, 10).map((label) => ({ label, group: 'Order' })),
+  ...FIELDS.slice(10).map((label) => ({ label, group: 'Questions' })),
+];
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Stands in for a real upload: waits, then returns the URL of a sample image served by this page
@@ -43,25 +50,22 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, 
   return (
     <section data-testid={id} style={{ marginBottom: 32 }}>
       <h2 style={{ font: '600 16px system-ui' }}>{title}</h2>
-      {/* The app frames the editor: the package draws no outer border or focus ring */}
-      <div className='demo-frame'>
-        <EmailEditor
-          ref={editorRef}
-          dir={dir}
-          value={value}
-          onChange={(next) => {
-            setValue(next);
-            setSource(next);
-            setUnknown(editorRef.current.getUnknownFields());
-          }}
-          onUploadImage={upload ?? undefined}
-          onError={(message) => setErrors((list) => [...list, message])}
-          fields={fields}
-          minHeight={minHeight}
-          maxHeight={maxHeight}
-          placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
-        />
-      </div>
+      <EmailEditor
+        ref={editorRef}
+        dir={dir}
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          setSource(next);
+          setUnknown(editorRef.current.getUnknownFields());
+        }}
+        onUploadImage={upload ?? undefined}
+        onError={(message) => setErrors((list) => [...list, message])}
+        fields={fields}
+        minHeight={minHeight}
+        maxHeight={maxHeight}
+        placeholder='Write your email. Use {{First Name}} and other fields to personalize it.'
+      />
       <p style={{ font: '12px system-ui', color: '#6b7280' }}>Source: edit and press Load to send a new value in</p>
       <textarea
         data-testid='source'
@@ -96,7 +100,7 @@ const LazyDemo = lazy(() => sleep(50).then(() => ({ default: Demo })));
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <main style={{ maxWidth: 760, margin: '24px auto', fontFamily: 'system-ui' }}>
-      <Demo id='sample' title='Sample email' initial={SAMPLE_EMAIL} />
+      <Demo id='sample' title='Sample email' fields={GROUPED_FIELDS} initial={SAMPLE_EMAIL} />
       <Demo
         id='html'
         title='HTML'

@@ -2,7 +2,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import { createExtensions } from '../extensions/extensions';
-import { refreshFieldHighlight, unknownFields } from '../extensions/fieldHighlight';
+import { FIELD_TIP, refreshFieldHighlight, unknownFields } from '../extensions/fieldHighlight';
 import { addPlaceholder, findPlaceholder, movePlaceholder, removePlaceholder } from '../extensions/uploadPlaceholder';
 import { toField } from '../helpers/fields';
 import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from '../helpers/html';
@@ -21,6 +21,7 @@ import { ImageMenu } from './ImageMenu';
 import { LinkMenu } from './LinkMenu';
 import { TableHandles } from './table';
 import { Toolbar } from './Toolbar';
+import { useTooltip } from './Tooltip';
 
 // How long after the last keystroke onChange is called, in ms
 const DEBOUNCE = 300;
@@ -129,6 +130,8 @@ export const EmailEditor = forwardRef(
 
     const editorRef = useRef(null);
     const rootRef = useRef(null);
+    // Amber chips explain themselves; the toolbar's own tooltips use another attribute
+    const fieldTooltip = useTooltip(rootRef, FIELD_TIP);
     // Set by FieldAutocomplete while its list is open, so arrows, Enter and Escape go to the list
     const autocompleteKeyRef = useRef(null);
 
@@ -417,6 +420,7 @@ export const EmailEditor = forwardRef(
         )}
         <EditorContent editor={editor} className='lee-scroll' />
         <TableHandles editor={editor} rootRef={rootRef} disabled={!editable} />
+        {fieldTooltip}
         <ImageMenu editor={editor} />
         <LinkMenu editor={editor} />
         {fields?.length > 0 && (

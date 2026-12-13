@@ -1,11 +1,11 @@
 /**
- * @param {string | { label: string, value?: string }} field
- * @returns {{ label: string, value: string }}
+ * @param {string | { label: string, value?: string, group?: string }} field
+ * @returns {{ label: string, value: string, group?: string }}
  */
 export const toField = (field) =>
   typeof field === 'string'
     ? { label: field, value: field }
-    : { label: field.label, value: field.value ?? field.label };
+    : { label: field.label, value: field.value ?? field.label, group: field.group };
 
 /**
  * Filter normalized fields by case-insensitive substring match on label or value.

@@ -4,6 +4,10 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const key = new PluginKey('emailFieldHighlight');
 
+// The attribute holding an amber chip's tooltip; the editor shows it like the toolbar's
+export const FIELD_TIP = 'data-field-tip';
+const UNKNOWN_FIELD_TIP = 'Field not found';
+
 // {{Field}} and <<Field>>, on one line
 const FIELD = /\{\{[^{}\n]+\}\}|<<[^<>\n]+>>/g;
 
@@ -74,19 +78,22 @@ const findFields = (doc, names) => {
   const decorations = [];
   for (const { from, to, text } of fieldRanges(doc)) {
     const unknown = known && !known.has(toKey(text.slice(2, -2)));
-    const extra = unknown ? { title: 'Unknown field' } : {};
-    const token = (classes) => ({ class: `lee-token ${classes}${unknown ? ' lee-token-unknown' : ''}`, ...extra });
+    const token = (classes) => ({ class: `lee-token ${classes}${unknown ? ' lee-token-unknown' : ''}` });
+    // On the name only: a tooltip on each piece would jump as the pointer crosses the chip
+    const tip = unknown ? { [FIELD_TIP]: UNKNOWN_FIELD_TIP } : {};
     // Touching pieces drawn as one chip: the opening braces, the name and the closing braces.
     // Separate pieces let a theme quieten the braces without splitting the chip into boxes.
     // The last character is a piece of its own, the chip's end: see .lee-token-end for why.
     const mark = text.startsWith('<') ? 0 : 2;
     if (mark) {
       decorations.push(Decoration.inline(from, from + mark, token('lee-token-start lee-token-mark')));
-      decorations.push(Decoration.inline(from + mark, to - mark, { ...token('lee-token-middle'), 'data-field': text }));
+      decorations.push(
+        Decoration.inline(from + mark, to - mark, { ...token('lee-token-middle'), 'data-field': text, ...tip })
+      );
       decorations.push(Decoration.inline(to - mark, to - 1, token('lee-token-mark')));
       decorations.push(Decoration.inline(to - 1, to, token('lee-token-end lee-token-mark')));
     } else {
-      decorations.push(Decoration.inline(from, to - 1, { ...token('lee-token-start'), 'data-field': text }));
+      decorations.push(Decoration.inline(from, to - 1, { ...token('lee-token-start'), 'data-field': text, ...tip }));
       decorations.push(Decoration.inline(to - 1, to, token('lee-token-end')));
     }
   }
