@@ -1,7 +1,7 @@
 import '@labnol/email-editor/style.css';
 
 import { EmailEditor } from '@labnol/email-editor';
-import { StrictMode, useRef, useState } from 'react';
+import { lazy, StrictMode, Suspense, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { SAMPLE_EMAIL } from './sampleEmail.js';
@@ -89,6 +89,10 @@ const Demo = ({ id, dir, title, fields = FIELDS, initial, upload = uploadImage, 
   );
 };
 
+// Apps load pages with React.lazy. Under Suspense, React can run the editor's effect cleanups and run them again,
+// and Tiptap destroys the editor in between.
+const LazyDemo = lazy(() => sleep(50).then(() => ({ default: Demo })));
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <main style={{ maxWidth: 760, margin: '24px auto', fontFamily: 'system-ui' }}>
@@ -113,6 +117,9 @@ createRoot(document.getElementById('root')).render(
         minHeight={120}
         maxHeight='12rem'
       />
+      <Suspense fallback={<p>Loading…</p>}>
+        <LazyDemo id='lazy' title='Loaded with React.lazy' initial='<p>Hello {{First Name}}</p>' />
+      </Suspense>
     </main>
   </StrictMode>
 );

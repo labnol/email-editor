@@ -1,9 +1,9 @@
 # Helpers
 
-The package exports the functions the editor uses, for code that handles the same HTML or images outside it, such as a server that sends the email.
+The package exports the functions the editor uses, for code that handles the same HTML or images outside it, such as a server that sends the email. Import them from `@labnol/email-editor/helpers`, which loads no React or Tiptap and runs in Node, or from `@labnol/email-editor` with the editor.
 
 ```js
-import { normalizeOutput, isEmptyHtml } from '@labnol/email-editor';
+import { isEmptyHtml, normalizeOutput, wrapEmail } from '@labnol/email-editor/helpers';
 ```
 
 ## HTML

@@ -17,6 +17,9 @@ export const useActiveCell = (editor, rootRef, overlayRef) => {
   const [active, setActive] = useState(null);
 
   useEffect(() => {
+    // Under Suspense, React reruns this effect before useEditor replaces the editor that Tiptap destroyed meanwhile.
+    // It runs again with the new one.
+    if (editor.isDestroyed) return undefined;
     const root = rootRef.current;
     const { dom } = editor.view;
     let hovered = null;
