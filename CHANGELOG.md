@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1.0
+
+- **Fix:** an editor in a page loaded with `React.lazy` crashed with "The editor view is not available" as it mounted. Under Suspense, React runs the editor's effects again after Tiptap has destroyed the first editor, and the table controls read it before the new one was made.
+- **TypeScript types** for `EmailEditor`, its props and ref (`EmailEditorHandle`), `FieldsMenu` and the helpers.
+- **`@labnol/email-editor/helpers`:** the helpers without React or Tiptap, for a server that prepares or sends the email: `import { wrapEmail } from '@labnol/email-editor/helpers'`. They are still exported from `@labnol/email-editor` too.
+
 ## 4.0.0
 
 - New helper `wrapEmail(html)`: wraps an email body in a `<div>` with the editor's font, 15 px size and line height, for sending. The saved HTML sets no font, so Gmail showed it at 13 px, where Small and Normal text look the same, and Outlook in Times New Roman.

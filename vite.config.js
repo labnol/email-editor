@@ -11,9 +11,10 @@ export default defineConfig({
   plugins: [viteReact()],
   build: {
     lib: {
-      entry: 'src/index.js',
+      // helpers is its own entry so a server can import it without React and Tiptap
+      entry: { index: 'src/index.js', helpers: 'src/helpers.js' },
       formats: ['es'],
-      fileName: 'index',
+      fileName: (_format, name) => `${name}.js`,
       cssFileName: 'style',
     },
     sourcemap: true,

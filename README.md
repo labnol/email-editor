@@ -21,7 +21,7 @@ It is the email editor in the Google Workspace add-ons by [Digital Inspiration](
 npm install @labnol/email-editor
 ```
 
-React 18 or 19 is a peer dependency. Tiptap comes with the package. The toolbar uses [Tabler Icons](https://tabler.io/icons), built in under the MIT License (see `licenses/`).
+React 18 or 19 is a peer dependency. Tiptap comes with the package, and so do TypeScript types. The toolbar uses [Tabler Icons](https://tabler.io/icons), built in under the MIT License (see `licenses/`).
 
 ## Usage
 
@@ -99,7 +99,7 @@ const body = wrapEmail(mergedHtml);
 // <div style="font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6;">…</div>
 ```
 
-Keep storing what `onChange` sends, without the wrapper. Code that sends from a server can add the same `<div>` itself; for Apps Script, [`apps-script/wrap.js`](apps-script/wrap.js) has it as `wrapEmail_`.
+Keep storing what `onChange` sends, without the wrapper. A Node server can import it from `@labnol/email-editor/helpers`, which loads no React or Tiptap (see [Helpers](docs/helpers.md)); for Apps Script, [`apps-script/wrap.js`](apps-script/wrap.js) has it as `wrapEmail_`.
 
 ## More
 
