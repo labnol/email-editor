@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { focusMenu, moveMenuFocus } from '../helpers/menuFocus';
 
@@ -25,6 +25,16 @@ export const Popover = ({
   const panelRef = useRef(null);
   const fromKeyboardRef = useRef(false);
   const panelId = useId();
+
+  // Opens upward when the window has no room for the panel below its button, but has room above, as near the bottom
+  // of a small popup window. Measured before paint, so the panel never shows on the wrong side.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    const { bottom, height } = panel.getBoundingClientRect();
+    const { top } = buttonRef.current.getBoundingClientRect();
+    if (bottom > window.innerHeight && top > height) panel.dataset.side = 'top';
+  }, [open]);
 
   // Only from the keyboard: moving focus on a click would take it from the editor and hide the selection
   useEffect(() => {
