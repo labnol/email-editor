@@ -1,6 +1,6 @@
 {
   "name": "@labnol/email-editor",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "A rich-text email editor for mail merge, with merge fields, image uploads and email-safe HTML",
   "keywords": [
     "email",
