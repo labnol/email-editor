@@ -270,6 +270,17 @@
   top: calc(100% + 11px);
 }
 
+/* Above its button when there is no room below it, the same gap away */
+.lee-panel[data-side='top'] {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom left;
+}
+
+.lee-toolbar .lee-panel[data-side='top'] {
+  bottom: calc(100% + 11px);
+}
+
 /* Grows out of the corner under its button */
 .lee-panel[data-align='end'],
 .lee-editor[dir='rtl'] .lee-panel {

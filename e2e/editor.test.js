@@ -1211,6 +1211,21 @@ describe('Fields menu', () => {
     assert.equal(Math.round(panelBox.y - (toolbarBox.y + toolbarBox.height)), 4);
   });
 
+  it('opens above the toolbar when the window has no room for it below', async () => {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: size.width, height: 600 });
+    // The toolbar at the bottom of the window, as in a small popup with the editor near its end
+    await section('html')
+      .locator('.lee-toolbar')
+      .evaluate((toolbar) => window.scrollBy(0, toolbar.getBoundingClientRect().bottom - window.innerHeight + 8));
+    const { button, panel } = await open('html');
+    const [buttonBox, panelBox] = await Promise.all([button.boundingBox(), panel.boundingBox()]);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize(size);
+    assert.ok(panelBox.y + panelBox.height <= buttonBox.y, 'The panel ends above its button');
+    assert.ok(panelBox.y >= 0, 'The panel starts inside the window');
+  });
+
   it('lines up with the Fields button on the left in a right-to-left editor', async () => {
     const { button, panel } = await open('rtl');
     const [buttonBox, panelBox] = await Promise.all([button.boundingBox(), panel.boundingBox()]);
