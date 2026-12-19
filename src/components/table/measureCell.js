@@ -38,6 +38,7 @@ export const measureCell = (cell, root) => {
     columnAlign: pastHalf === rtlEditor ? 'start' : 'end',
     firstRow: cell.parentElement === table.rows[0],
     headerRow: table.rows[0].cells[0]?.tagName === 'TH',
+    fullWidth: table.style.width === '100%',
     columnGrip: visible({ x: cellBox.left + cellBox.width / 2, y: tableBox.top }),
     rowGrip: visible({ x: rtl ? right : tableBox.left, y: cellBox.top + cellBox.height / 2 }),
     rowBar: clip({ left: tableBox.left, top: bottom + BAR.GAP, width: tableBox.width, height: BAR.SIZE }, view),

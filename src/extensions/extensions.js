@@ -10,9 +10,24 @@ import { EmailTextStyle } from './emailTextStyle';
 import { FieldAutocompleteExtension } from './fieldAutocomplete';
 import { FieldFormatting } from './fieldFormatting';
 import { FieldHighlight } from './fieldHighlight';
+import { LinkButton } from './linkButton';
 import { ImageFiles, PastedImages } from './pastedImages';
 import { TextDirection } from './textDirection';
 import { UploadPlaceholder } from './uploadPlaceholder';
+
+// A table is as wide as its text, unless set to the full width of the email
+const EmailTable = Table.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      fullWidth: {
+        default: false,
+        parseHTML: (element) => element.style.width === '100%',
+        renderHTML: ({ fullWidth }) => (fullWidth ? { style: 'width: 100%;' } : {}),
+      },
+    };
+  },
+});
 
 // Syncs programmatic width/height updates (e.g. ImageMenu presets or uploadStored) onto the ResizableNodeView element
 const EmailImage = Image.extend({
@@ -39,7 +54,7 @@ const EmailImage = Image.extend({
 
 // Tables are styled inline, because email clients ignore classes and stylesheets. The editor shows the same styles.
 const TABLE_STYLE = 'border-collapse: collapse;';
-const CELL_STYLE = 'border: 1px solid #d4d4d4; padding: 6px 10px; vertical-align: top;';
+const CELL_STYLE = 'border: 1px solid #d4d4d4; padding: 10px 14px; vertical-align: top;';
 const HEADER_STYLE = `${CELL_STYLE} background-color: #f5f5f5; font-weight: bold; text-align: start;`;
 // A plain line: email clients draw a bare <hr> with their own bevelled border and margins. Longhands, because the
 // browser rewrites "border: 0; border-top: …" into longhands with currentcolor and border-image, which email can't use.
@@ -75,6 +90,7 @@ export const createExtensions = ({
       HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer', class: null },
     },
   }),
+  LinkButton,
   EmailTextStyle,
   Color,
   BackgroundColor,
@@ -90,8 +106,9 @@ export const createExtensions = ({
     HTMLAttributes: { style: 'max-width: 100%; height: auto;' },
     resize: { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 24, minHeight: 24 },
   }),
-  // No column resizing: the widths would be fixed pixel sizes, which don't fit a phone
-  Table.configure({ resizable: false, HTMLAttributes: { style: TABLE_STYLE } }),
+  // No column resizing: the widths would be fixed pixel sizes, which don't fit a phone. No node view either: Tiptap's
+  // rewrites the table's style as it lays out the columns, which would drop Full width on screen.
+  EmailTable.configure({ resizable: false, View: null, HTMLAttributes: { style: TABLE_STYLE } }),
   TableRow,
   TableHeader.configure({ HTMLAttributes: { style: HEADER_STYLE } }),
   TableCell.configure({ HTMLAttributes: { style: CELL_STYLE } }),

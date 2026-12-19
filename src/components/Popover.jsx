@@ -27,7 +27,8 @@ export const Popover = ({
   const panelId = useId();
 
   // Opens upward when the window has no room for the panel below its button, but has room above, as near the bottom
-  // of a small popup window. Measured before paint, so the panel never shows on the wrong side.
+  // of a small popup window. Measured before paint, so the panel never shows on the wrong side. Decided once: measured
+  // again below, it could make the page taller, bring a scrollbar, resize the panel and so measure without end.
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) return;
@@ -35,6 +36,31 @@ export const Popover = ({
     const { top } = buttonRef.current.getBoundingClientRect();
     if (bottom > window.innerHeight && top > height) panel.dataset.side = 'top';
   }, [open]);
+
+  // Lines up with the button's other edge when it would stick out of the editor, as the link panel near the end, and
+  // when even that doesn't fit, as the button form in a narrow editor, slides back inside. Again whenever the panel
+  // changes size, as when More's list gives way to the wider button form. No frame for a FieldsMenu used on its own.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const frame = panel?.closest('.lee');
+    if (!open || !frame) return undefined;
+    const place = () => {
+      panel.dataset.align = align;
+      panel.style.translate = '';
+      const bounds = frame.getBoundingClientRect();
+      const { left, right } = panel.getBoundingClientRect();
+      if (left >= bounds.left && right <= bounds.right) return;
+      panel.dataset.align = align === 'end' ? 'start' : 'end';
+      const box = panel.getBoundingClientRect();
+      const shift = box.left < bounds.left ? bounds.left - box.left : Math.min(0, bounds.right - box.right);
+      // `translate`, not `transform`, which the opening animation uses
+      if (shift) panel.style.translate = `${shift}px 0`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [open, align]);
 
   // Only from the keyboard: moving focus on a click would take it from the editor and hide the selection
   useEffect(() => {

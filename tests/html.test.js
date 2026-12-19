@@ -11,6 +11,28 @@ import {
 } from '../src/helpers/html.js';
 
 describe('normalizeInput', () => {
+  it("drops a button's bold, which saving writes back, so loading doesn't add a <strong>", () => {
+    const button = (style) => `<div><a href="https://example.com" style="${style}">Buy</a></div>`;
+    assert.equal(
+      normalizeInput(button('display: inline-block; background-color: #171717; font-weight: bold; color: #ffffff;')),
+      '<p><a href="https://example.com" style="display: inline-block; background-color: #171717; color: #ffffff;">Buy</a></p>'
+    );
+    assert.equal(
+      normalizeInput(button('font-weight: 700; display: inline-block; background: #2f6fb3;')),
+      '<p><a href="https://example.com" style="display: inline-block; background: #2f6fb3;">Buy</a></p>'
+    );
+    // Not a button without a background, so its bold stays
+    assert.equal(
+      normalizeInput(button('display: inline-block; font-weight: bold; padding: 2px;')),
+      '<p><a href="https://example.com" style="display: inline-block; font-weight: bold; padding: 2px;">Buy</a></p>'
+    );
+    // An ordinary bold link keeps its bold
+    assert.equal(
+      normalizeInput(button('font-weight: bold;')),
+      '<p><a href="https://example.com" style="font-weight: bold;">Buy</a></p>'
+    );
+  });
+
   it('returns an empty string for empty values', () => {
     assert.equal(normalizeInput(''), '');
     assert.equal(normalizeInput(null), '');
@@ -134,6 +156,16 @@ describe('normalizeOutput', () => {
     assert.equal(normalizeOutput(`<p>${img}</p>`), `${P}${img}</div>`);
   });
 
+  it("gives a code block the editor's look in inline styles, once", () => {
+    const code =
+      'margin: 0.25em 0; padding: 8px 10px; border-radius: 4px; background-color: #f5f5f5; ' +
+      'font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; ' +
+      'white-space: pre-wrap; overflow-wrap: anywhere;';
+    const once = normalizeOutput('<pre><code>const a = 1;</code></pre>');
+    assert.equal(once, `<pre style="${code}"><code>const a = 1;</code></pre>`);
+    assert.equal(normalizeOutput(once), once);
+  });
+
   it('gives headings and quotes the editor spacing, and quotes a border on the side their text starts', () => {
     assert.equal(normalizeOutput('<h2>Title</h2>'), '<h2 style="margin: 0.5em 0 0.25em;">Title</h2>');
     const quote = 'margin: 0.25em 0; padding-left: 12px; border-left: 3px solid #d4d4d4; color: #525252;';
@@ -157,7 +189,7 @@ describe('normalizeOutput', () => {
 });
 
 describe('normalizeOutput tables', () => {
-  const CELL = 'border: 1px solid #d4d4d4; padding: 6px 10px; vertical-align: top;';
+  const CELL = 'border: 1px solid #d4d4d4; padding: 10px 14px; vertical-align: top;';
   const HEAD = `${CELL} background-color: #f5f5f5; font-weight: bold; text-align: start;`;
 
   it('takes the <p> out of each cell and drops the editor-only colgroup and minimum width', () => {

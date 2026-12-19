@@ -1,12 +1,14 @@
 # The HTML it writes
 
-- Colours, background colours, text sizes and alignment are inline `style` attributes; right-to-left text is `dir="rtl"`. Email clients ignore classes.
+- Colours, highlights, text sizes and alignment are inline `style` attributes; right-to-left text is `dir="rtl"`. Email clients ignore classes.
 - The **Text size** menu writes the size keywords Gmail does: `font-size: small` for Small, `large` for Large and `xx-large` for Huge. Normal removes the size.
 - Text written in Gmail keeps its colour, size and font. Gmail writes them as `<font color="…" size="4" face="…">`, which the editor reads and writes back as `<span style="color: …; font-size: large; font-family: …;">`. There is no font menu: a font that is already in the HTML is kept.
 - There are no headings: a title is bold text at a larger size. A stored or pasted `<h1>` becomes a bold paragraph in Huge, `<h2>` and `<h3>` in Large, and smaller headings in bold alone, each keeping its alignment and direction. It is written as `<div><span style="font-size: xx-large;"><strong>…</strong></span></div>`.
 - Links open in a new tab: `<a target="_blank" rel="noopener noreferrer" href="…">`. Typing `example.com` in the link box saves `https://example.com`, and an email address saves `mailto:`.
+- **Button**, in the **More** menu, adds a link drawn as a dark button with white bold text, all in inline styles: `display: inline-block; padding: 12px 24px; border-radius: 6px; background-color: #171717; color: #ffffff; font-weight: bold; text-decoration: none;`. A link with `display: inline-block` and a background colour, such as one pasted from a web page, loads as a button too, in these styles. Editing a button's address in the link box keeps it a button, and **Remove** in the button form leaves its text. With the cursor in a button, **Color** shows one row, **Button color**: black or one of six strong tones (gray, red, orange, green, blue, purple) as the `background-color`. The text stays white, and every fill keeps a 4.5:1 contrast with it. Outlook for Windows ignores the padding and rounded corners, so there it shows as a strip of its colour the height of the text; Gmail, Apple Mail, Outlook on the web and phones show the full button.
 - A paragraph is a `<div>`, as in an email written in Gmail: `<div>How are you?</div>`. Email clients give `<p>` a margin of a line above and below, so a blank line between paragraphs would look like three; a `<div>` has none, and needs no style. Stored and pasted `<p>` and `<div>` lines both load, with their alignment and direction, and are saved as `<div>` the next time the email is edited.
 - Lists and quotes get the editor's margins inline, and quotes get its grey left border. Without them, email clients add their own margins, and a quote is indented with no line.
+- A code block is `<pre>` with the editor's look inline: grey shading, padding, rounded corners, a monospace font and `white-space: pre-wrap`, so long lines wrap on a phone instead of running off the screen.
 - **More > Divider** writes `<hr style="border-width: 1px 0 0; border-style: solid; border-color: #d4d4d4; margin: 16px 0;">`: a plain grey line instead of the bevelled one email clients draw for a bare `<hr>`.
 - An empty line is `<div><br></div>`, because email clients collapse an empty `<div>`. An email with no text and no image sends `''`, whatever tags it has left: blank lines, spaces, an empty list, quote or table.
 - A single `&nbsp;` between words becomes a space so lines can wrap.
@@ -32,4 +34,4 @@ Tables and right-to-left text have their own pages: [Tables](tables.md), [Right-
 
 ## What it drops
 
-The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: `<div>` layouts, classes, cell colours and column widths. Base64 `data:` images are uploaded (see above), or removed when there is no `onUploadImage`. Keep a separate HTML source view for full email templates.
+The editor keeps only what its toolbar can make. When it loads stored HTML, it drops anything else: `<div>` layouts, classes, cell colours and column widths. A table with `width: 100%` keeps it, as **Full width**. Base64 `data:` images are uploaded (see above), or removed when there is no `onUploadImage`. Keep a separate HTML source view for full email templates.

@@ -1,11 +1,11 @@
 import { useEditorState } from '@tiptap/react';
-import { useRef } from 'react';
+import { Fragment, useRef, useState } from 'react';
 
+import { DEFAULT_BUTTON_COLOR } from '../extensions/linkButton';
 import { BACKGROUND_COLORS, TEXT_COLORS } from '../helpers/colors';
 import { TEXT_SIZES } from '../helpers/fontSizes';
 import { ariaShortcut, SHORTCUTS } from '../helpers/shortcuts';
 import { DEFAULT_TOOLBAR, MORE_ITEMS } from '../helpers/toolbar-items';
-import { useCompactLevel } from '../helpers/toolbarHelpers';
 import {
   AlignCenterIcon,
   AlignJustifyIcon,
@@ -13,6 +13,7 @@ import {
   AlignRightIcon,
   Bold,
   BulletListIcon,
+  ButtonIcon,
   CheckIcon,
   ChevronIcon,
   ClearIcon,
@@ -32,7 +33,6 @@ import {
   SpinnerIcon,
   Strike,
   TableIcon,
-  TextSizeIcon,
   Underline,
   UndoIcon,
 } from './icons';
@@ -63,6 +63,7 @@ const selectEditorState = ({ editor }) => {
   let direction = 'auto';
   if (block.attrs.dirAuto === false) direction = rtl ? 'rtl' : 'ltr';
   const textStyle = editor.getAttributes('textStyle');
+  const link = editor.getAttributes('link');
   return {
     editable: editor.isEditable,
     bulletList: editor.isActive('bulletList'),
@@ -73,7 +74,9 @@ const selectEditorState = ({ editor }) => {
     underline: editor.isActive('underline'),
     strike: editor.isActive('strike'),
     link: editor.isActive('link'),
-    linkHref: editor.getAttributes('link').href ?? '',
+    linkHref: link.href ?? '',
+    button: Boolean(link.button),
+    buttonColor: link.buttonColor ?? '',
     codeBlock: editor.isActive('codeBlock'),
     table: editor.isActive('table'),
     align,
@@ -88,8 +91,13 @@ const selectEditorState = ({ editor }) => {
   };
 };
 
-// Items that can sit in the 'more' menu
+// Items that can sit in the 'more' menu. `form` opens a form in the menu's place instead of running a command.
 const MENU_ENTRIES = {
+  button: {
+    label: 'Button',
+    Icon: ButtonIcon,
+    form: true,
+  },
   hardBreak: {
     label: 'Line break',
     Icon: LineBreakIcon,
@@ -108,6 +116,13 @@ const MENU_ENTRIES = {
     isActive: (s) => s.codeBlock,
     command: (c) => c.toggleCodeBlock(),
   },
+  blockquote: {
+    label: 'Quote',
+    Icon: QuoteIcon,
+    shortcut: SHORTCUTS.blockquote,
+    isActive: (s) => s.blockquote,
+    command: (c) => c.toggleBlockquote(),
+  },
   strike: {
     label: 'Strikethrough',
     Icon: Strike,
@@ -115,11 +130,48 @@ const MENU_ENTRIES = {
     isActive: (s) => s.strike,
     command: (c) => c.toggleStrike(),
   },
-  clear: {
-    label: 'Clear formatting',
-    Icon: ClearIcon,
-    command: (c) => c.unsetAllMarks().clearNodes().unsetTextAlign().setDirection('auto'),
-  },
+};
+
+// The More menu's rows, and the button form that takes their place when Button is picked
+const MoreMenu = ({ editor, state, close }) => {
+  const [form, setForm] = useState(false);
+  // Opened in an ordinary link, the form shows its address: Apply makes that link a button
+  if (form) return <LinkPanel editor={editor} href={state.linkHref} onDone={close} asButton />;
+  return (
+    <div className='lee-menu-list' role='menu'>
+      {MORE_ITEMS.map((group, index) => (
+        <Fragment key={group.join('-')}>
+          {index > 0 && <div className='lee-menu-separator' role='separator' />}
+          {group.map((item) => {
+            const { label, Icon, isActive, isDisabled, command, shortcut, form: opensForm } = MENU_ENTRIES[item];
+            const active = isActive?.(state);
+            return (
+              <button
+                key={item}
+                type='button'
+                role={isActive ? 'menuitemcheckbox' : 'menuitem'}
+                aria-checked={isActive ? Boolean(active) : undefined}
+                aria-keyshortcuts={ariaShortcut(shortcut)}
+                aria-haspopup={opensForm ? 'dialog' : undefined}
+                className='lee-menu-item lee-menu-item-icon'
+                data-checked={active || undefined}
+                disabled={isDisabled?.(state)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  if (opensForm) return setForm(true);
+                  command(editor.chain().focus(), state).run();
+                  return close();
+                }}
+              >
+                <Icon />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </Fragment>
+      ))}
+    </div>
+  );
 };
 
 export const Button = ({ label, shortcut, isActive, disabled, onClick, className = 'lee-button', children }) => (
@@ -140,8 +192,9 @@ export const Button = ({ label, shortcut, isActive, disabled, onClick, className
   </button>
 );
 
-// One row of the colour menu, named in tooltips. An empty colour is Default, which removes it.
-const ColorRow = ({ title, colors, value, sample, letter, onPick }) => (
+// One row of the colour menu, named in tooltips. An empty colour is Default, which removes it; `fallback` is what
+// Default looks like when it isn't plain, as a button's black.
+const ColorRow = ({ title, colors, value, sample, letter, fallback, onPick }) => (
   <div role='group' aria-label={title}>
     <div className='lee-menu-heading' aria-hidden='true'>
       {title}
@@ -156,7 +209,7 @@ const ColorRow = ({ title, colors, value, sample, letter, onPick }) => (
           aria-label={name}
           data-tip={name}
           className='lee-color-sample'
-          style={color ? sample(color) : undefined}
+          style={color || fallback ? sample(color || fallback) : undefined}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(color)}
         >
@@ -174,7 +227,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
   const items = DEFAULT_TOOLBAR;
   const state = useEditorState({ editor, selector: selectEditorState });
   const barRef = useRef(null);
-  const compact = useCompactLevel(barRef);
   const tooltip = useTooltip(barRef);
   const disabled = !state.editable;
   const run = (command) => () => command(editor.chain().focus()).run();
@@ -205,19 +257,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             onClick={run((c) => c.toggleOrderedList())}
           >
             <OrderedListIcon />
-          </Button>
-        );
-      case 'blockquote':
-        return (
-          <Button
-            key={id}
-            label='Quote'
-            shortcut={SHORTCUTS.blockquote}
-            isActive={state.blockquote}
-            disabled={disabled}
-            onClick={run((c) => c.toggleBlockquote())}
-          >
-            <QuoteIcon />
           </Button>
         );
       case 'bold':
@@ -259,9 +298,30 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             <Underline />
           </Button>
         );
-      case 'size':
+      case 'size': {
+        // A size the menu doesn't offer, as in pasted text, reads as the default
+        const sizeName = (
+          TEXT_SIZES.find(({ size }) => size === state.fontSize) ?? TEXT_SIZES.find(({ size }) => !size)
+        ).name;
         return (
-          <Popover key={id} label='Text size' disabled={disabled} buttonContent={<TextSizeIcon />}>
+          <Popover
+            key={id}
+            label='Text size'
+            disabled={disabled}
+            buttonClassName='lee-button lee-button-text'
+            buttonContent={
+              <>
+                <span className='lee-size-label'>
+                  {TEXT_SIZES.map(({ name }) => (
+                    <span key={name} data-current={name === sizeName || undefined}>
+                      {name}
+                    </span>
+                  ))}
+                </span>
+                <ChevronIcon />
+              </>
+            }
+          >
             {({ close }) => (
               <div className='lee-menu-list' role='menu'>
                 {TEXT_SIZES.map(({ name, size }) => (
@@ -286,44 +346,85 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             )}
           </Popover>
         );
+      }
       case 'color':
         return (
-          <Popover key={id} label='Color' disabled={disabled} buttonContent={<ColorIcon />}>
+          <Popover
+            key={id}
+            label='Color'
+            disabled={disabled}
+            buttonClassName='lee-button lee-button-text'
+            buttonContent={
+              <>
+                <ColorIcon />
+                <ChevronIcon />
+              </>
+            }
+          >
             {({ close }) => (
               <div className='lee-colors' role='menu'>
-                <ColorRow
-                  title='Text color'
-                  colors={TEXT_COLORS}
-                  value={state.color}
-                  sample={(color) => ({ color })}
-                  letter='A'
-                  onPick={(color) => {
-                    const chain = editor.chain().focus();
-                    (color ? chain.setColor(color) : chain.unsetColor()).run();
-                    close();
-                  }}
-                />
-                <ColorRow
-                  title='Background color'
-                  colors={BACKGROUND_COLORS}
-                  value={state.backgroundColor}
-                  sample={(color) => ({ backgroundColor: color })}
-                  onPick={(color) => {
-                    const chain = editor.chain().focus();
-                    (color ? chain.setBackgroundColor(color) : chain.unsetBackgroundColor()).run();
-                    close();
-                  }}
-                />
+                {state.button ? (
+                  // A button's fill, behind its white text: the strong tones, which all keep 4.5:1 against white
+                  <ColorRow
+                    title='Button color'
+                    colors={TEXT_COLORS}
+                    value={state.buttonColor}
+                    sample={(color) => ({ backgroundColor: color })}
+                    fallback={DEFAULT_BUTTON_COLOR}
+                    onPick={(color) => {
+                      const chain = editor.chain().focus().extendMarkRange('link');
+                      chain.updateAttributes('link', { buttonColor: color || null }).run();
+                      close();
+                    }}
+                  />
+                ) : (
+                  <>
+                    <ColorRow
+                      title='Text color'
+                      colors={TEXT_COLORS}
+                      value={state.color}
+                      sample={(color) => ({ color })}
+                      letter='A'
+                      onPick={(color) => {
+                        const chain = editor.chain().focus();
+                        (color ? chain.setColor(color) : chain.unsetColor()).run();
+                        close();
+                      }}
+                    />
+                    <ColorRow
+                      title='Highlight'
+                      colors={BACKGROUND_COLORS}
+                      value={state.backgroundColor}
+                      sample={(color) => ({ backgroundColor: color })}
+                      onPick={(color) => {
+                        const chain = editor.chain().focus();
+                        (color ? chain.setBackgroundColor(color) : chain.unsetBackgroundColor()).run();
+                        close();
+                      }}
+                    />
+                  </>
+                )}
               </div>
             )}
           </Popover>
+        );
+      case 'clear':
+        return (
+          <Button
+            key={id}
+            label='Clear formatting'
+            disabled={disabled}
+            onClick={run((c) => c.unsetAllMarks().clearNodes().unsetTextAlign().setDirection('auto'))}
+          >
+            <ClearIcon />
+          </Button>
         );
       case 'link':
         return (
           <Popover
             key={`${id}-${state.linkHref}`}
             label='Insert hyperlink'
-            isActive={state.link}
+            isActive={state.link && !state.button}
             disabled={disabled}
             buttonClassName='lee-button'
             buttonContent={<LinkIcon />}
@@ -435,54 +536,28 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
             <RedoIcon />
           </Button>
         );
-      case 'more': {
-        const entries = MORE_ITEMS;
+      case 'more':
         return (
           <Popover
             key={id}
             label='More formatting'
             disabled={disabled}
-            isActive={entries.some((item) => MENU_ENTRIES[item].isActive?.(state))}
+            // Lines up with its button's far edge and opens toward the toolbar's start: near the end, the wider
+            // button form fits that way
+            align='end'
+            isActive={MORE_ITEMS.flat().some((item) => MENU_ENTRIES[item].isActive?.(state))}
             buttonContent={<MoreIcon />}
           >
-            {({ close }) => (
-              <div className='lee-menu-list' role='menu'>
-                {entries.map((item) => {
-                  const { label, Icon, isActive, isDisabled, command, shortcut } = MENU_ENTRIES[item];
-                  const active = isActive?.(state);
-                  return (
-                    <button
-                      key={item}
-                      type='button'
-                      role={isActive ? 'menuitemcheckbox' : 'menuitem'}
-                      aria-checked={isActive ? Boolean(active) : undefined}
-                      aria-keyshortcuts={ariaShortcut(shortcut)}
-                      className='lee-menu-item lee-menu-item-icon'
-                      data-checked={active || undefined}
-                      disabled={isDisabled?.(state)}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        command(editor.chain().focus(), state).run();
-                        close();
-                      }}
-                    >
-                      <Icon />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            {({ close }) => <MoreMenu editor={editor} state={state} close={close} />}
           </Popover>
         );
-      }
       default:
         return null;
     }
   };
 
   return (
-    <div className='lee-toolbar' role='toolbar' aria-label='Formatting' ref={barRef} data-compact={compact}>
+    <div className='lee-toolbar' role='toolbar' aria-label='Formatting' ref={barRef}>
       {items
         .map((group) => ({ key: group.join('-'), buttons: group.map(render).filter(Boolean) }))
         .filter(({ buttons }) => buttons.length)

@@ -394,7 +394,7 @@ export const EmailEditor = forwardRef(
     return (
       <div
         ref={rootRef}
-        className={`lee-editor ${className}`.trim()}
+        className={`lee ${className}`.trim()}
         dir={dir}
         style={{ ...sizes, ...style }}
         data-disabled={!editable || undefined}

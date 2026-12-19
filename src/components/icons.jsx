@@ -1,5 +1,7 @@
 // Tabler Icons (outline) by Paweł Kuna, MIT License: https://tabler.io/icons
 // The license is in licenses/tabler-icons.txt. Path data copied from @tabler/icons 3.54.0.
+// ImageIcon is Lucide's image-plus, ISC License: https://lucide.dev
+// The license is in licenses/lucide-icons.txt. Path data copied from lucide-static 1.94.0.
 
 const STROKE = 1.75; // Tabler draws at 2, which looks heavy at 20px
 
@@ -20,6 +22,17 @@ const Svg = ({ size = 20, className, children }) => (
     {children}
   </svg>
 );
+
+// Draws `children` at `size` units, centred, for an icon drawn bigger than the toolbar's usual 16 of 24, whose
+// (cx, cy) is its drawing's centre. The stroke is widened by as much, so its lines match the other icons'.
+const Fit = ({ size, cx = 12, cy = 12, drawn, children }) => {
+  const scale = size / drawn;
+  return (
+    <g transform={`translate(${12 - cx * scale} ${12 - cy * scale}) scale(${scale})`} strokeWidth={STROKE / scale}>
+      {children}
+    </g>
+  );
+};
 
 export const UndoIcon = () => (
   <Svg>
@@ -162,12 +175,16 @@ export const LinkIcon = () => (
   </Svg>
 );
 
+// Drawn 19 wide with its plus out at the top right, so brought to 16 and centred
 export const ImageIcon = () => (
   <Svg>
-    <path d='M15 8h.01' />
-    <path d='M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12' />
-    <path d='M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5' />
-    <path d='M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3' />
+    <Fit size={16} drawn={19} cx={12.5} cy={11.5}>
+      <path d='M16 5h6' />
+      <path d='M19 2v6' />
+      <path d='M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5' />
+      <path d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21' />
+      <circle cx='9' cy='9' r='2' />
+    </Fit>
   </Svg>
 );
 
@@ -177,13 +194,6 @@ export const ClearIcon = () => (
     <path d='M7 6v-1h11v1' />
     <path d='M7 19l4 0' />
     <path d='M13 5l-4 14' />
-  </Svg>
-);
-
-export const FieldIcon = () => (
-  <Svg>
-    <path d='M5 4c-2.5 5 -2.5 10 0 16m14 -16c2.5 5 2.5 10 0 16m-10 -11h1c1 0 1 1 2.016 3.527c.984 2.473 .984 3.473 1.984 3.473h1' />
-    <path d='M8 16c1.5 0 3 -2 4 -3.5s2.5 -3.5 4 -3.5' />
   </Svg>
 );
 
@@ -230,32 +240,23 @@ export const SpinnerIcon = () => (
   </Svg>
 );
 
-// The bar under the A shows the colour in use
-export const TextSizeIcon = () => (
-  <Svg>
-    <path d='M3 7v-2h13v2' />
-    <path d='M10 5v14' />
-    <path d='M12 19h-4' />
-    <path d='M15 13v-1h6v1' />
-    <path d='M18 12v7' />
-    <path d='M17 19h2' />
-  </Svg>
-);
-
+// Drawn for this editor, after the usual text colour control: an A over a solid bar
 export const ColorIcon = () => (
   <Svg>
-    <path d='M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25' />
-    <path d='M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0' />
-    <path d='M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0' />
-    <path d='M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0' />
+    <path d='M7 15l5 -11l5 11' />
+    <path d='M8.8 11h6.4' />
+    <rect x='4' y='18' width='16' height='3' rx='1' fill='currentColor' stroke='none' />
   </Svg>
 );
 
+// Tabler draws it 18 wide, bigger than its neighbours Link and Image
 export const TableIcon = () => (
   <Svg>
-    <path d='M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14' />
-    <path d='M3 10h18' />
-    <path d='M10 3v18' />
+    <Fit size={16} drawn={18}>
+      <path d='M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14' />
+      <path d='M3 10h18' />
+      <path d='M10 3v18' />
+    </Fit>
   </Svg>
 );
 
@@ -311,6 +312,26 @@ export const HeaderRowIcon = () => (
   <Svg>
     <path d='M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12' />
     <path d='M4 9l16 0' />
+  </Svg>
+);
+
+export const FullWidthIcon = () => (
+  <Svg>
+    <path d='M7 8l-4 4l4 4' />
+    <path d='M17 8l4 4l-4 4' />
+    <path d='M3 12l18 0' />
+  </Svg>
+);
+
+// Tabler's "click"
+export const ButtonIcon = () => (
+  <Svg>
+    <path d='M3 12l3 0' />
+    <path d='M12 3l0 3' />
+    <path d='M7.8 7.8l-2.2 -2.2' />
+    <path d='M16.2 7.8l2.2 -2.2' />
+    <path d='M7.8 16.2l-2.2 2.2' />
+    <path d='M12 12l9 3l-4 2l-2 4l-3 -9' />
   </Svg>
 );
 
