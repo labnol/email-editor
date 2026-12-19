@@ -19,9 +19,9 @@ import { isEmptyHtml, normalizeOutput, wrapEmail } from '@labnol/email-editor/he
 
 ## Sending
 
-| Helper            | What it does                                                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `wrapEmail(html)` | Wraps an email body in a `<div>` with the editor's font, 15 px size and line height, so the inbox shows it as it was written. Call it on the merged HTML when the email is sent; store the HTML without it. Returns `''` for an empty body. |
+| Helper            | What it does                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wrapEmail(html)` | Wraps an email body in a `<div>` with the editor's font, 15 px size and line height, so the inbox shows it as it was written. Call it on the merged HTML when the email is sent; store the HTML without it. Returns `''` for an empty body. The wrapper is `<div style="font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6;">`. |
 
 ## Images
 
