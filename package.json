@@ -57,7 +57,7 @@
     "format": "prettier --write .",
     "test": "node --test 'tests/*.test.js'",
     "test:browser": "npm run build && vite build --config example/vite.config.js && node --test e2e/*.test.js",
-    "check": "npm run lint && prettier --check . && npm test && npm --prefix cloud-run test && npm run test:browser",
+    "check": "npm run lint && prettier --check . && npm test && npm run test:browser",
     "prepublishOnly": "npm run lint && npm test && npm run test:browser",
     "postversion": "git push --follow-tags && gh release create v$npm_package_version --generate-notes"
   },

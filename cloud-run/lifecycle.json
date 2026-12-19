@@ -1,8 +1,0 @@
-{
-  "rule": [
-    {
-      "action": { "type": "Delete" },
-      "condition": { "daysSinceCustomTime": 365, "matchesPrefix": ["uploads/"] }
-    }
-  ]
-}
