@@ -31,6 +31,15 @@ describe('splitFont', () => {
     assert.deepEqual(splitFont(null), { fontFamily: ARIAL, html: '' });
   });
 
+  it('reads the wrapper with spaces or a line break around it', () => {
+    assert.deepEqual(splitFont(`${withFont('<div>Hi</div>', SERIF)}\n`), { fontFamily: SERIF, html: '<div>Hi</div>' });
+  });
+
+  it('does not read a first line in a menu font as the wrapper of the whole email', () => {
+    const html = `<div style="font-family: ${SERIF};">One</div><div>Two</div>`;
+    assert.deepEqual(splitFont(html), { fontFamily: ARIAL, html });
+  });
+
   it("does not read a Gmail line in a font that is not the menu's as the wrapper", () => {
     const html = '<div style="font-family: verdana, sans-serif;">One</div><div>Two</div>';
     assert.deepEqual(splitFont(html), { fontFamily: ARIAL, html });

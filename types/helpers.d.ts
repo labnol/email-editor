@@ -1,4 +1,4 @@
-/** Prepares stored HTML for the editor: keeps `<<markers>>` as text and reads headings and `<div>` lines, and adds a blank line after each bare `<p>`. */
+/** Prepares stored HTML for the editor: keeps `<<markers>>` as text and reads headings and `<div>` lines. */
 export function normalizeInput(html: string | null | undefined): string;
 /** Turns HTML into the email-safe HTML that onChange sends. Returns `''` for an email with no text and no image. */
 export function normalizeOutput(html: string | null | undefined): string;

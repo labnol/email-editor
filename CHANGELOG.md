@@ -8,7 +8,7 @@
 - **Breaking:** `wrapEmail` and `apps-script/wrap.js` are removed. Send the HTML as `onChange` sends it: the font is in it, and the default Arial is Gmail's own.
 - **Small text is 10 px,** written as `font-size: x-small` as in Gmail, since Normal is now 13 px, the old Small. Text already saved as `font-size: small` shows at Normal size.
 - `{{Embed …}}` markers, which some add-ons replace with a file or page when sending, are no longer marked **Field not found** or listed by `getUnknownFields()`.
-- **Emails from older editors keep their paragraph spacing.** A bare `<p>` was spaced a line from the next, but loaded with no gap; it now gets a blank line after it, saved as `<div><br></div>`. A `<p>` with `margin: 0`, as this editor wrote before 5.0, is left as it is.
+- **Emails from older editors keep their paragraph spacing.** A bare `<p>` was spaced a line from the next, but loaded with no gap; it now gets a blank line after it, saved as `<div><br></div>`. A `<p>` already drawn with no gap, such as `margin: 0` as this editor wrote before 5.0, is left as it is, and so is pasted text.
 
 ## 6.0.1
 

@@ -8,6 +8,7 @@ import {
   normalizeInput,
   normalizeOutput,
   removeDataImages,
+  spaceOldParagraphs,
 } from '../src/helpers/html.js';
 
 describe('normalizeInput', () => {
@@ -94,40 +95,62 @@ describe('normalizeInput', () => {
   it('drops a <br> that ends a block, which the editor would show as a second line', () => {
     assert.equal(normalizeInput('<p>a</p><p><br></p>'), '<p>a</p><p></p>');
     assert.equal(normalizeInput('<div><b><br></b></div><ul><li><br></li></ul>'), '<p><b></b></p><ul><li></li></ul>');
-    assert.equal(normalizeInput('<p>a<br>b</p><p>c<br><br></p>'), '<p>a<br>b</p><p></p><p>c<br></p>');
-  });
-
-  it('adds a blank line after each bare <p> from an older editor, which spaced paragraphs a line apart', () => {
-    assert.equal(
-      normalizeInput('<p>Hi Sam,</p><p>Thanks.</p>\n<p>Regards,<br>Alex</p>'),
-      '<p>Hi Sam,</p><p></p><p>Thanks.</p><p></p>\n<p>Regards,<br>Alex</p>'
-    );
-  });
-
-  it('adds the blank line whatever the style, unless it sets margin: 0', () => {
-    assert.equal(
-      normalizeInput('<p style="text-align: center; color: red;">a</p><p style="margin: 0 0 1em;">b</p><p>c</p>'),
-      '<p style="text-align: center; color: red;">a</p><p></p><p style="margin: 0 0 1em;">b</p><p></p><p>c</p>'
-    );
-    const tight = '<p style="margin: 0;">a</p><p class="MsoNormal" style="margin:0in">b</p><p>c</p>';
-    assert.equal(normalizeInput(tight), tight);
-  });
-
-  it('adds no blank line where there is one, or in list items, cells and Gmail lines', () => {
-    assert.equal(
-      normalizeInput('<p>a</p><p></p><p>b</p><p><br></p><p>c</p>'),
-      '<p>a</p><p></p><p>b</p><p></p><p>c</p>'
-    );
-    const nested = [
-      '<ul><li><p>f</p><p>g</p></li></ul>',
-      '<table><tbody><tr><td><p>h</p><p>i</p></td></tr></tbody></table>',
-    ].join('');
-    assert.equal(normalizeInput(nested), nested);
-    assert.equal(normalizeInput('<div>One</div><div>Two</div>'), '<p>One</p><p>Two</p>');
+    assert.equal(normalizeInput('<p>a<br>b</p><p>c<br><br></p>'), '<p>a<br>b</p><p>c<br></p>');
   });
 
   it('does not touch angle brackets that wrap real tags', () => {
     assert.equal(normalizeInput('<<b>bold</b>>'), '<<b>bold</b>>');
+  });
+});
+
+describe('spaceOldParagraphs', () => {
+  it('adds a blank line after each bare <p> from an older editor, which spaced paragraphs a line apart', () => {
+    assert.equal(
+      spaceOldParagraphs('<p>Hi Sam,</p><p>Thanks.</p>\n<p>Regards,<br>Alex</p>'),
+      '<p>Hi Sam,</p><p></p><p>Thanks.</p><p></p>\n<p>Regards,<br>Alex</p>'
+    );
+  });
+
+  it('adds the blank line whatever the style, unless the paragraph already has no gap', () => {
+    assert.equal(
+      spaceOldParagraphs('<p style="text-align: center; color: red;">a</p><p style="margin: 0 0 1em;">b</p><p>c</p>'),
+      '<p style="text-align: center; color: red;">a</p><p></p><p style="margin: 0 0 1em;">b</p><p></p><p>c</p>'
+    );
+    const tight = [
+      '<p style="margin: 0;">a</p>',
+      '<p class="MsoNormal" style="margin:0in">b</p>',
+      "<p style='margin: 0px 0px 0px 0px'>c</p>",
+      '<p dir="ltr" style="line-height:1.38;margin-top:0pt;margin-bottom:0pt;">d</p>',
+      '<p>e</p>',
+    ].join('');
+    assert.equal(spaceOldParagraphs(tight), tight);
+  });
+
+  it('adds no blank line where there is one, or in lists, tables and Gmail lines', () => {
+    const html = '<p>a</p><p></p><p>b</p><p><br></p><p>c</p>';
+    assert.equal(spaceOldParagraphs(html), html);
+    const nested = [
+      '<ul><li><p>f</p><p>g</p></li></ul>',
+      '<table><tbody><tr><td><p>h</p><p>i</p></td></tr></tbody></table>',
+      '<div>One</div><div>Two</div>',
+    ].join('');
+    assert.equal(spaceOldParagraphs(nested), nested);
+  });
+
+  it('spaces the paragraphs after a list whose items have no closing tags', () => {
+    assert.equal(
+      spaceOldParagraphs('<ul><li>a<li>b</ul><p>A</p><p>B</p>'),
+      '<ul><li>a<li>b</ul><p>A</p><p></p><p>B</p>'
+    );
+  });
+
+  it('stays fast on HTML with many unclosed paragraphs and lists', () => {
+    const SLOW_MS = 200; // 1.5s before tags were matched up to the next "<"
+    for (const unit of ['<p x', '<ul x', '<p>x']) {
+      const start = performance.now();
+      spaceOldParagraphs(unit.repeat(40_000));
+      assert.ok(performance.now() - start < SLOW_MS, unit);
+    }
   });
 });
 

@@ -244,7 +244,6 @@ export const SpinnerIcon = () => (
   </Svg>
 );
 
-// Drawn for this editor, after the usual text colour control: an A over a solid bar
 // Lucide's type, a T with serifs. Drawn 16 tall, it is scaled to the 14 of Bold, Italic and Underline.
 export const FontIcon = () => (
   <Svg>
@@ -256,6 +255,7 @@ export const FontIcon = () => (
   </Svg>
 );
 
+// Drawn for this editor, after the usual text colour control: an A over a solid bar
 export const ColorIcon = () => (
   <Svg>
     <path d='M7 15l5 -11l5 11' />

@@ -6,7 +6,14 @@ import { FIELD_TIP, refreshFieldHighlight, unknownFields } from '../extensions/f
 import { addPlaceholder, findPlaceholder, movePlaceholder, removePlaceholder } from '../extensions/uploadPlaceholder';
 import { splitFont, withFont } from '../helpers/emailFont';
 import { toField } from '../helpers/fields';
-import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from '../helpers/html';
+import {
+  hasDataImage,
+  markerText,
+  normalizeInput,
+  normalizeOutput,
+  removeDataImages,
+  spaceOldParagraphs,
+} from '../helpers/html';
 import {
   dataImageToFile,
   DEFAULT_IMAGE_TYPES,
@@ -52,12 +59,13 @@ const spaced = (editor, text) => {
 const read = (editor) => normalizeOutput(editor.getHTML());
 
 /**
- * Stored HTML ready to load into the editor, without its font's wrapper.
+ * Stored HTML ready to load into the editor, without its font's wrapper. An older editor's paragraphs get their
+ * blank lines here, before normalizeInput turns Gmail's <div> lines into paragraphs too.
  * @param {string} value
  * @param {boolean} keepDataImages Keep base64 images, to upload them once the user edits. Without uploads they are removed.
  */
 const toContent = (value, keepDataImages) =>
-  normalizeInput(splitFont(keepDataImages ? value : removeDataImages(value)).html);
+  normalizeInput(spaceOldParagraphs(splitFont(keepDataImages ? value : removeDataImages(value)).html));
 
 /**
  * A rich-text editor for email bodies, stored as email-safe HTML.

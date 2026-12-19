@@ -30,32 +30,40 @@ const headingsToText = (html) =>
 // alignment and direction; the editor would otherwise make a plain paragraph of it.
 const LINE = /<div\b([^>]*)>((?:(?!<\/?(?:div|p|ul|ol|table|blockquote|pre|hr)\b)[\s\S])*)<\/div>/gi;
 
-// A paragraph followed by one with text, or the start or end of a list item or table cell. Matched up to the next
-// <p, so the search stays linear on unclosed tags.
-// margin: 0 in any unit, as this editor wrote before 5.0 and Outlook writes: a paragraph already drawn with no gap
-const NO_MARGIN = /\bmargin:\s*0[a-z]*\s*(?:;|"|$)/i;
+// A margin of zeros in any unit, such as 0 or 0px 0px, up to the end of the declaration or the style
+const ZERO = String.raw`:\s*0[a-z]*(?:\s+0[a-z]*)*\s*(?:;|"|'|$)`;
+const ZERO_MARGIN = new RegExp(String.raw`\bmargin${ZERO}`, 'i');
+const ZERO_TOP = new RegExp(String.raw`\bmargin-top${ZERO}`, 'i');
+const ZERO_BOTTOM = new RegExp(String.raw`\bmargin-bottom${ZERO}`, 'i');
+
+// A paragraph already drawn with no gap: margin: 0, as this editor wrote before 5.0 and Outlook writes, or a zero top
+// and bottom, as Google Docs writes
+const hasNoGap = (attrs) => ZERO_MARGIN.test(attrs) || (ZERO_TOP.test(attrs) && ZERO_BOTTOM.test(attrs));
 
 const BLANK = /^\s*(?:<br\s*\/?>\s*)?$/i;
 
+// A paragraph followed by one with text, or the start or end of a list or table, whose closing tags, unlike a list
+// item's or a cell's, are always written. Tags are matched up to the next "<", and a paragraph's text up to the next
+// <p, so the search stays linear on unclosed tags.
 const PARAGRAPH_PAIR =
-  /<(\/?)(?:li|td|th)\b[^>]*>|<p\b([^>]*)>((?:(?!<\/?p\b)[\s\S])*)<\/p>(?=\s*<p\b[^>]*>(?!\s*(?:<br\s*\/?>\s*)?<\/p>))/gi;
+  /<(\/?)(?:ul|ol|table)\b[^<>]*>|<p\b([^<>]*)>((?:(?!<\/?p\b)[\s\S])*)<\/p>(?=\s*<p\b[^<>]*>(?!\s*(?:<br\s*\/?>\s*)?<\/p>))/gi;
 
 /**
- * Add a blank line after each paragraph from an older editor. It saved a bare <p>, which browsers and email clients
- * space a line apart, but the editor draws paragraphs with no margin, so those emails lost their gaps. Its style
- * makes no difference unless it sets margin: 0. Empty paragraphs and those in list items and table cells are left
- * alone.
+ * Add a blank line after each paragraph of an email from an older editor. It saved a bare <p>, which browsers and
+ * email clients space a line apart, but the editor draws paragraphs with no margin, so those emails lost their gaps.
+ * Its style makes no difference unless it already draws no gap. Empty paragraphs and those in lists and tables are
+ * left alone. For stored emails only: a paste from Google Docs or Word brings its own spacing.
  * @param {string} html
  * @returns {string}
  */
-const spaceOldParagraphs = (html) => {
-  let depth = 0; // Inside a list item or table cell
-  return html.replace(PARAGRAPH_PAIR, (match, close, attrs, text) => {
+export const spaceOldParagraphs = (html) => {
+  let depth = 0; // Inside a list or table
+  return String(html ?? '').replace(PARAGRAPH_PAIR, (match, close, attrs, text) => {
     if (attrs === undefined) {
       depth += close ? -1 : 1;
       return match;
     }
-    if (depth > 0 || NO_MARGIN.test(attrs) || BLANK.test(text)) return match;
+    if (depth > 0 || hasNoGap(attrs) || BLANK.test(text)) return match;
     return `${match}<p></p>`;
   });
 };
@@ -96,8 +104,7 @@ const dropButtonBold = (tag) =>
  */
 export const normalizeInput = (html) => {
   if (!html) return '';
-  // Before headings and Gmail's <div> lines become paragraphs, so only a real <p> gets a blank line
-  return headingsToText(spaceOldParagraphs(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;')))
+  return headingsToText(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;'))
     .replace(LINE, '<p$1>$2</p>')
     .replace(CLOSING_BREAK, '')
     .replace(LINK_TAG, dropButtonBold);
