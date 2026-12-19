@@ -9,9 +9,6 @@ export function markerText(name: string): string;
 export function hasDataImage(html: string | null | undefined): boolean;
 export function removeDataImages(html: string | null | undefined): string;
 
-/** Wraps a body in the editor's font, size and line height for sending. Returns `''` for an empty body. */
-export function wrapEmail(html: string | null | undefined): string;
-
 /** In bytes: 4 MB. */
 export const DEFAULT_MAX_IMAGE_SIZE: number;
 export const DEFAULT_IMAGE_TYPES: string[];

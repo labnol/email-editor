@@ -21,5 +21,5 @@ export const SAMPLE_EMAIL = [
   '<div>Thanks,</div>',
   '<div>The {{Company}} team</div>',
   '<div><br></div>',
-  '<div><span style="color: #6b7280; font-size: small;">You are getting this email because you placed an order with us.</span></div>',
+  '<div><span style="color: #6b7280; font-size: x-small;">You are getting this email because you placed an order with us.</span></div>',
 ].join('');

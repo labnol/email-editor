@@ -1,7 +1,7 @@
-// The Text size menu, as the CSS keywords Gmail writes and every email client reads: 13, 18 and 32 pixels.
-// An empty size is Normal, which removes it.
+// The Text size menu, as the CSS keywords Gmail writes and every email client reads: 10, 18 and 32 pixels.
+// An empty size is Normal, Gmail's 13px (small), which removes it.
 export const TEXT_SIZES = [
-  { name: 'Small', size: 'small' },
+  { name: 'Small', size: 'x-small' },
   { name: 'Normal', size: '' },
   { name: 'Large', size: 'large' },
   { name: 'Huge', size: 'xx-large' },

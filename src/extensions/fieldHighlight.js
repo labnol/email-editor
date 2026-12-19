@@ -53,6 +53,11 @@ export const fieldRanges = (doc) => {
 // Names are compared without case or outer spaces, as merge tools match them: a false warning is worse than none
 const toKey = (name) => name.trim().toLowerCase();
 
+// {{Embed …}} is not a column: add-ons that support it put a file, page or image in its place when sending
+const EMBED = /^\s*embed\s/i;
+
+const isKnown = (known, name) => EMBED.test(name) || known.has(toKey(name));
+
 /**
  * The names of the fields in the document that are not among the known ones, each once, as they were written.
  * @param {import('@tiptap/pm/model').Node} doc
@@ -64,7 +69,7 @@ export const unknownFields = (doc, names) => {
   const known = new Set(names.map(toKey));
   const found = fieldRanges(doc)
     .map(({ text }) => text.slice(2, -2).trim())
-    .filter((name) => !known.has(toKey(name)));
+    .filter((name) => !isKnown(known, name));
   return [...new Set(found)];
 };
 
@@ -77,7 +82,7 @@ const findFields = (doc, names) => {
   const known = names?.length ? new Set(names.map(toKey)) : null;
   const decorations = [];
   for (const { from, to, text } of fieldRanges(doc)) {
-    const unknown = known && !known.has(toKey(text.slice(2, -2)));
+    const unknown = known && !isKnown(known, text.slice(2, -2));
     const token = (classes) => ({ class: `lee-token ${classes}${unknown ? ' lee-token-unknown' : ''}` });
     // On the name only: a tooltip on each piece would jump as the pointer crosses the chip
     const tip = unknown ? { [FIELD_TIP]: UNKNOWN_FIELD_TIP } : {};

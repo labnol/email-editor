@@ -1,5 +1,15 @@
 # Changelog
 
+## 7.0.0
+
+- **The editor writes in Gmail's compose font and colour,** Arial at 13 px (`font-size: small`) in `#222222`, instead of the system font at 15 px in `#171717`. The colour is the editor's only, as before: the saved HTML sets none.
+- **Font**, a new toolbar menu after **Table**, with **Text size** moved beside it and **More** after them, sets one font for the whole email: Sans Serif (Arial, the default), Verdana, Tahoma, Trebuchet, Serif (Georgia) or Fixed width (Courier New). Any but the default is written as a `<div>` around the email, such as `<div style="font-family: Georgia, 'Times New Roman', serif;">…</div>`, and read back from it when the email loads, so the saved HTML is ready to send.
+- **Font** has a serif T icon and **Clear formatting** a matching Tx, both from Lucide and as tall as **B**, **I** and **U**.
+- **Breaking:** `wrapEmail` and `apps-script/wrap.js` are removed. Send the HTML as `onChange` sends it: the font is in it, and the default Arial is Gmail's own.
+- **Small text is 10 px,** written as `font-size: x-small` as in Gmail, since Normal is now 13 px, the old Small. Text already saved as `font-size: small` shows at Normal size.
+- `{{Embed …}}` markers, which some add-ons replace with a file or page when sending, are no longer marked **Field not found** or listed by `getUnknownFields()`.
+- **Emails from older editors keep their paragraph spacing.** A bare `<p>` was spaced a line from the next, but loaded with no gap; it now gets a blank line after it, saved as `<div><br></div>`. A `<p>` already drawn with no gap, such as `margin: 0` as this editor wrote before 5.0, is left as it is, and so is pasted text.
+
 ## 6.0.1
 
 - **Fix:** loading or pasting HTML with many unclosed `<a` tags could freeze the editor for seconds, from the check 6.0.0 added for buttons. Such HTML now loads in milliseconds.

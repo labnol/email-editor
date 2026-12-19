@@ -3,6 +3,7 @@ import { Fragment, useRef, useState } from 'react';
 
 import { DEFAULT_BUTTON_COLOR } from '../extensions/linkButton';
 import { BACKGROUND_COLORS, TEXT_COLORS } from '../helpers/colors';
+import { FONT_FAMILIES } from '../helpers/fontFamilies';
 import { TEXT_SIZES } from '../helpers/fontSizes';
 import { ariaShortcut, SHORTCUTS } from '../helpers/shortcuts';
 import { DEFAULT_TOOLBAR, MORE_ITEMS } from '../helpers/toolbar-items';
@@ -20,6 +21,7 @@ import {
   CodeBlockIcon,
   ColorIcon,
   DividerIcon,
+  FontIcon,
   ImageIcon,
   Italic,
   LineBreakIcon,
@@ -223,7 +225,7 @@ const ColorRow = ({ title, colors, value, sample, letter, fallback, onPick }) =>
 /**
  * The formatting toolbar.
  */
-export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }) => {
+export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontFamily, onChangeFont, end }) => {
   const items = DEFAULT_TOOLBAR;
   const state = useEditorState({ editor, selector: selectEditorState });
   const barRef = useRef(null);
@@ -297,6 +299,45 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, end }
           >
             <Underline />
           </Button>
+        );
+      case 'font':
+        // The whole email's font, not the selection's
+        return (
+          <Popover
+            key={id}
+            label='Font'
+            disabled={disabled}
+            buttonClassName='lee-button lee-button-text'
+            buttonContent={
+              <>
+                <FontIcon />
+                <ChevronIcon />
+              </>
+            }
+          >
+            {({ close }) => (
+              <div className='lee-menu-list' role='menu'>
+                {FONT_FAMILIES.map(({ name, family }) => (
+                  <button
+                    key={name}
+                    type='button'
+                    role='menuitemradio'
+                    aria-checked={family === fontFamily}
+                    className='lee-menu-item'
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onChangeFont(family);
+                      editor.commands.focus();
+                      close();
+                    }}
+                  >
+                    <span style={{ fontFamily: family }}>{name}</span>
+                    {family === fontFamily && <CheckIcon className='lee-menu-check' />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </Popover>
         );
       case 'size': {
         // A size the menu doesn't offer, as in pasted text, reads as the default

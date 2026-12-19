@@ -1,15 +1,14 @@
-# Apps Script sample: uploads and sending
+# Apps Script sample: uploads
 
-Apps Script functions for an add-on that uses the editor. They pass its images to the [Cloud Run upload service](../cloud-run/README.md), whose URL and secret stay in Script Properties and never reach the page, and they prepare the email body for sending.
+Apps Script functions for an add-on that uses the editor. They pass its images to the [Cloud Run upload service](../cloud-run/README.md), whose URL and secret stay in Script Properties and never reach the page, and keep those images from being deleted.
 
 - `upload.js` has `uploadImage`, the one function the page can call.
 - `service.js` calls the service with the secret.
 - `touch.js` has `keepImages_(html)`, which stops an email's images from being deleted.
-- `wrap.js` has `wrapEmail_(html)`, which gives the email the editor's font and size when it is sent. It needs no set up.
 
 ## Set up
 
-1. Copy the four files into your Apps Script project.
+1. Copy the three files into your Apps Script project.
 2. In Project Settings > Script Properties, set:
 
    | Property             | Value                                                              |
@@ -72,17 +71,6 @@ const onClickSend = () => {
 // fields: the sheet's column names. Without them no field counts as unknown.
 <EmailEditor ref={editor} fields={columns} value={html} onChange={setHtml} />;
 ```
-
-## When sending
-
-The HTML the editor saves sets no font, so each email client would use its own: Gmail shows 13 px Arial, where Small and Normal text look the same, and Outlook shows Times New Roman. In your send function, wrap each recipient's body with `wrapEmail_` after its fields are filled in:
-
-```js
-// merged: the stored HTML with this recipient's fields filled in
-GmailApp.sendEmail(recipient, subject, '', { htmlBody: wrapEmail_(merged) });
-```
-
-Store the HTML without the wrapper, as `onChange` sends it. `wrapEmail_` writes the same `<div>` as `wrapEmail` in the package.
 
 ## Keep images alive
 

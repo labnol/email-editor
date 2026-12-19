@@ -4,8 +4,16 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { createExtensions } from '../extensions/extensions';
 import { FIELD_TIP, refreshFieldHighlight, unknownFields } from '../extensions/fieldHighlight';
 import { addPlaceholder, findPlaceholder, movePlaceholder, removePlaceholder } from '../extensions/uploadPlaceholder';
+import { splitFont, withFont } from '../helpers/emailFont';
 import { toField } from '../helpers/fields';
-import { hasDataImage, markerText, normalizeInput, normalizeOutput, removeDataImages } from '../helpers/html';
+import {
+  hasDataImage,
+  markerText,
+  normalizeInput,
+  normalizeOutput,
+  removeDataImages,
+  spaceOldParagraphs,
+} from '../helpers/html';
 import {
   dataImageToFile,
   DEFAULT_IMAGE_TYPES,
@@ -47,16 +55,17 @@ const spaced = (editor, text) => {
   return `${lead}${text}${trail}`;
 };
 
-/** The editor's content as email-safe HTML. */
+/** The editor's content as email-safe HTML, without the font. */
 const read = (editor) => normalizeOutput(editor.getHTML());
 
 /**
- * Stored HTML ready to load into the editor.
+ * Stored HTML ready to load into the editor, without its font's wrapper. An older editor's paragraphs get their
+ * blank lines here, before normalizeInput turns Gmail's <div> lines into paragraphs too.
  * @param {string} value
  * @param {boolean} keepDataImages Keep base64 images, to upload them once the user edits. Without uploads they are removed.
  */
 const toContent = (value, keepDataImages) =>
-  normalizeInput(keepDataImages ? String(value ?? '') : removeDataImages(value));
+  normalizeInput(spaceOldParagraphs(splitFont(keepDataImages ? value : removeDataImages(value)).html));
 
 /**
  * A rich-text editor for email bodies, stored as email-safe HTML.
@@ -114,6 +123,9 @@ export const EmailEditor = forwardRef(
     const pendingRef = useRef(null);
     const lastSentRef = useRef(value ?? '');
     const [uploading, setUploading] = useState(0);
+    // The whole email's font, from the Font menu: written around the HTML as a <div>, and read back from it
+    const [fontFamily, setFontFamily] = useState(() => splitFont(value).fontFamily);
+    const fontRef = useRef(fontFamily);
 
     const report = useCallback((message) => {
       if (message) propsRef.current.onError?.(message);
@@ -305,7 +317,7 @@ export const EmailEditor = forwardRef(
           storedImagesRef.current = false;
           uploadStored();
         }
-        const next = read(current);
+        const next = withFont(read(current), fontRef.current);
         lastSentRef.current = next;
         pendingRef.current = next;
         clearTimeout(timerRef.current);
@@ -325,7 +337,10 @@ export const EmailEditor = forwardRef(
       const next = value ?? '';
       if (next === lastSentRef.current) return;
       lastSentRef.current = next;
-      if (read(editor) === normalizeOutput(next)) return;
+      const font = splitFont(next);
+      fontRef.current = font.fontFamily;
+      setFontFamily(font.fontFamily);
+      if (read(editor) === normalizeOutput(font.html)) return;
       clearTimeout(timerRef.current);
       pendingRef.current = null;
       const uploads = Boolean(propsRef.current.onUploadImage);
@@ -363,8 +378,8 @@ export const EmailEditor = forwardRef(
         insertMarker,
         insertText,
         focus: () => editor?.commands.focus(),
-        getValue: () => (editor ? read(editor) : ''),
-        getHTML: () => (editor ? normalizeOutput(editor.getHTML()) : ''),
+        getValue: () => (editor ? withFont(read(editor), fontRef.current) : ''),
+        getHTML: () => (editor ? withFont(read(editor), fontRef.current) : ''),
         isUploading: () => uploading > 0,
         getUnknownFields: () => (editor ? unknownFields(editor.state.doc, getFieldNames()) : []),
         flush,
@@ -373,6 +388,16 @@ export const EmailEditor = forwardRef(
     );
 
     const pickImage = () => fileInputRef.current?.click();
+
+    // Sent right away, as a font is picked from a menu, not typed
+    const onChangeFont = (font) => {
+      fontRef.current = font;
+      setFontFamily(font);
+      const next = withFont(read(editor), font);
+      lastSentRef.current = next;
+      pendingRef.current = next;
+      flush();
+    };
 
     const onFileInput = async (event) => {
       const files = Array.from(event.target.files ?? []);
@@ -389,7 +414,11 @@ export const EmailEditor = forwardRef(
     ) : null;
 
     // Unset heights are left out, so the stylesheet's defaults apply
-    const sizes = { '--lee-min-height': toLength(minHeight), '--lee-max-height': toLength(maxHeight) };
+    const sizes = {
+      '--lee-min-height': toLength(minHeight),
+      '--lee-max-height': toLength(maxHeight),
+      '--lee-font-family': fontFamily,
+    };
 
     return (
       <div
@@ -404,6 +433,8 @@ export const EmailEditor = forwardRef(
           canUploadImages={Boolean(onUploadImage)}
           uploading={uploading > 0}
           onPickImage={pickImage}
+          fontFamily={fontFamily}
+          onChangeFont={onChangeFont}
           end={toolbarEnd}
         />
         {onUploadImage && (
