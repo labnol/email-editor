@@ -33,6 +33,25 @@ describe('normalizeInput', () => {
     );
   });
 
+  it("leaves the rest of a button's style as it was", () => {
+    const button = (style) => `<a href="https://example.com" style="${style}">Buy</a>`;
+    const quoted =
+      'display:inline-block;background:url(data:image/png;base64,AA);font-family: &quot;Helvetica Neue&quot;, Arial';
+    assert.equal(normalizeInput(button(quoted)), button(quoted), 'no font-weight: untouched');
+    assert.equal(normalizeInput(button(`${quoted}; font-weight: bold`)), button(`${quoted};`));
+    assert.equal(
+      normalizeInput('<A STYLE="Display: Inline-Block; Background-Color: red; Font-Weight: bold;">Buy</A>'),
+      '<A STYLE="Display: Inline-Block; Background-Color: red;">Buy</A>'
+    );
+  });
+
+  it('stays fast on HTML with many unclosed links, as a pasted or stored email could have', () => {
+    const SLOW_MS = 200; // 6.0.0 took about 1.7s on this
+    const start = performance.now();
+    normalizeInput('<a '.repeat(40_000));
+    assert.ok(performance.now() - start < SLOW_MS);
+  });
+
   it('returns an empty string for empty values', () => {
     assert.equal(normalizeInput(''), '');
     assert.equal(normalizeInput(null), '');
