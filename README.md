@@ -95,17 +95,9 @@ ref.current.focus();
 ref.current.editor; // the Tiptap editor
 ```
 
-### Sending
+### Font
 
-The saved HTML sets no font, so wrap it when you send it, after the fields are filled in. Otherwise Gmail shows it in 13 px Arial and Outlook in Times New Roman.
-
-```js
-import { wrapEmail } from '@labnol/email-editor';
-
-const body = wrapEmail(mergedHtml); // the editor's font, 15 px size and line height
-```
-
-Store what `onChange` sends, without the wrapper. On a server, import it from `@labnol/email-editor/helpers` ([Helpers](docs/helpers.md)); for Apps Script, use [`apps-script/wrap.js`](apps-script/wrap.js).
+The editor writes in Gmail's compose font, 13 px Arial. The toolbar's **Font** menu sets another font for the whole email, written around it as `<div style="font-family: Georgia, 'Times New Roman', serif;">`, so the saved HTML is ready to send. The default, Arial, needs no `<div>`: Gmail shows the email in its own Arial.
 
 ## Styling
 
@@ -126,4 +118,4 @@ Import `@labnol/email-editor/style.css` once. The editor has its own 1px light g
 
 ## License
 
-MIT. The toolbar's [Tabler Icons](https://tabler.io/icons) are © Paweł Kuna, under the MIT License (`licenses/tabler-icons.txt`), and its [Lucide](https://lucide.dev) icon is © Lucide Icons and Contributors, under the ISC License (`licenses/lucide-icons.txt`).
+MIT. The toolbar's [Tabler Icons](https://tabler.io/icons) are © Paweł Kuna, under the MIT License (`licenses/tabler-icons.txt`), and its [Lucide](https://lucide.dev) icons (Image, Font and Clear formatting) are © Lucide Icons and Contributors, under the ISC License (`licenses/lucide-icons.txt`).

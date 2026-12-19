@@ -289,6 +289,45 @@ describe('HTML format', () => {
     assert.equal(value, '<div>Title</div>');
   });
 
+  it("sets the whole email's font from the Font menu, as a <div> around it, and reads it back", async () => {
+    const SERIF = `<div style="font-family: Georgia, 'Times New Roman', serif;"><div>One</div></div>`;
+    await reset('html', '<p>One</p>');
+    const ARIAL = 'Arial, Helvetica, sans-serif';
+    const GEORGIA = 'Georgia, "Times New Roman", serif';
+    // The font follows a loaded value a render later, so wait for it
+    const font = (family, label) =>
+      page
+        .waitForFunction(
+          ([selector, expected]) => getComputedStyle(document.querySelector(selector)).fontFamily === expected,
+          ['[data-testid="html"] .lee-content', family],
+          { timeout: 3000 }
+        )
+        .catch(async () => {
+          const shown = await content('html').evaluate((el) => getComputedStyle(el).fontFamily);
+          assert.fail(`${label}: in ${shown}, not ${family}; value ${JSON.stringify(await valueOf('html'))}`);
+        });
+    const button = section('html').getByRole('button', { name: 'Font', exact: true });
+    const serif = section('html').getByRole('menuitemradio', { name: 'Serif', exact: true });
+    await font(ARIAL, 'default');
+    await button.click();
+    await serif.click();
+    await font(GEORGIA, 'picked');
+    assert.equal(await waitForValue('html', (v) => v.includes('Georgia'), 'serif'), SERIF);
+
+    await reset('html', '<p>Two</p>');
+    await font(ARIAL, 'HTML without the <div>');
+    await reset('html', SERIF);
+    await font(GEORGIA, 'read back');
+    await button.click();
+    assert.equal(await serif.getAttribute('aria-checked'), 'true');
+    await section('html').getByRole('menuitemradio', { name: 'Sans Serif' }).click();
+    assert.equal(
+      await waitForValue('html', (v) => !v.includes('Georgia'), 'default'),
+      '<div>One</div>',
+      'no <div> for Arial'
+    );
+  });
+
   it('breaks a line inside a paragraph with Shift+Enter', async () => {
     await reset('html', '<p>Regards,</p>');
     await placeCaretAtEnd('html');
@@ -321,12 +360,22 @@ describe('HTML format', () => {
     );
   });
 
-  it('marks fields that are not in the list, ignoring case and spaces', async () => {
-    await reset('html', '<p>Hi {{First Name}}, {{ first name }}, {{Frist Name}} and <<Citty>></p>');
+  it('marks fields that are not in the list, ignoring case, spaces and {{Embed …}}', async () => {
+    await reset(
+      'html',
+      [
+        '<p>Hi {{First Name}}, {{ first name }}, {{Frist Name}} and <<Citty>></p>',
+        '<p>{{Embed QR Code, "Brand Basics - {{First Name}} - Seat {{Seat}}", width=200}}</p>',
+        '<p>{{Embed Link, Add the session to your calendar, {{Email}}}}</p>',
+        '<p>{{Embed File, Directions to the studio.pdf}}</p>',
+      ].join('')
+    );
     const unknown = content('html').locator('.lee-token-unknown[data-field]');
+    // A field inside an embed is still a column, so {{Seat}} is checked like any other
     assert.deepEqual(await unknown.evaluateAll((elements) => elements.map((element) => element.dataset.field)), [
       '{{Frist Name}}',
       '<<Citty>>',
+      '{{Seat}}',
     ]);
     assert.equal(await unknown.first().getAttribute('title'), null, 'no slow browser tooltip as well');
   });
@@ -409,6 +458,17 @@ describe('HTML format', () => {
     assert.match(value, /<span style="color: #c4453c; background-color: #fbf0c6;?">Colour me<\/span>/);
     assert.match(value, /text-align: center/);
     assert.match(value, /dir="rtl"/);
+  });
+
+  it("keeps the gaps of an older editor's <p> paragraphs as blank lines", async () => {
+    await reset('html', '<p>Hi Sam,</p><p style="text-align: center;">Thanks.</p><p>Regards,<br>Alex</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.type('!');
+    const value = await waitForValue('html', (v) => v.includes('!'), 'old paragraphs');
+    assert.equal(
+      value,
+      '<div>Hi Sam,</div><div><br></div><div style="text-align: center;">Thanks.</div><div><br></div><div>Regards,<br>Alex!</div>'
+    );
   });
 
   it('shows a stored blank line one line tall', async () => {
@@ -621,7 +681,7 @@ describe('HTML format', () => {
   });
 
   it('shows a placeholder where the image will go while it uploads', async () => {
-    await reset('html', '<p>Before</p><p>After</p>');
+    await reset('html', '<div>Before</div><div>After</div>');
     await caretAtEndOf(content('html').locator('p').first());
     await section('html')
       .locator('input[type=file]')
@@ -886,7 +946,7 @@ describe('Right-to-left text', () => {
   });
 
   it('follows the text as it changes, and Hebrew, Persian and Urdu too', async () => {
-    await reset('html', '<p>שלום</p><p>سلام</p><p>ہیلو</p>');
+    await reset('html', '<div>שלום</div><div>سلام</div><div>ہیلو</div>');
     await placeCaretAtEnd('html');
     await page.keyboard.type(' x');
     let value = await waitForValue('html', (v) => v.includes(' x'), 'scripts');

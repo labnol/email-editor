@@ -1,4 +1,4 @@
-/** Prepares stored HTML for the editor: keeps `<<markers>>` as text and reads headings and `<div>` lines. */
+/** Prepares stored HTML for the editor: keeps `<<markers>>` as text and reads headings and `<div>` lines, and adds a blank line after each bare `<p>`. */
 export function normalizeInput(html: string | null | undefined): string;
 /** Turns HTML into the email-safe HTML that onChange sends. Returns `''` for an email with no text and no image. */
 export function normalizeOutput(html: string | null | undefined): string;
@@ -8,9 +8,6 @@ export function isEmptyHtml(html: string | null | undefined): boolean;
 export function markerText(name: string): string;
 export function hasDataImage(html: string | null | undefined): boolean;
 export function removeDataImages(html: string | null | undefined): string;
-
-/** Wraps a body in the editor's font, size and line height for sending. Returns `''` for an empty body. */
-export function wrapEmail(html: string | null | undefined): string;
 
 /** In bytes: 4 MB. */
 export const DEFAULT_MAX_IMAGE_SIZE: number;

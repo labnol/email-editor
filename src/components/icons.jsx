@@ -1,6 +1,6 @@
 // Tabler Icons (outline) by Paweł Kuna, MIT License: https://tabler.io/icons
 // The license is in licenses/tabler-icons.txt. Path data copied from @tabler/icons 3.54.0.
-// ImageIcon is Lucide's image-plus, ISC License: https://lucide.dev
+// ImageIcon is Lucide's image-plus, FontIcon its type and ClearIcon its remove-formatting, ISC License: https://lucide.dev
 // The license is in licenses/lucide-icons.txt. Path data copied from lucide-static 1.94.0.
 
 const STROKE = 1.75; // Tabler draws at 2, which looks heavy at 20px
@@ -188,12 +188,16 @@ export const ImageIcon = () => (
   </Svg>
 );
 
+// Lucide's remove-formatting, a Tx. Drawn 16 tall, it is scaled to the 14 of Bold, Italic and Underline, as Font is.
 export const ClearIcon = () => (
   <Svg>
-    <path d='M17 15l4 4m0 -4l-4 4' />
-    <path d='M7 6v-1h11v1' />
-    <path d='M7 19l4 0' />
-    <path d='M13 5l-4 14' />
+    <Fit size={14} drawn={16}>
+      <path d='M4 7V4h16v3' />
+      <path d='M5 20h6' />
+      <path d='M13 4 8 20' />
+      <path d='m15 15 5 5' />
+      <path d='m20 15-5 5' />
+    </Fit>
   </Svg>
 );
 
@@ -241,6 +245,17 @@ export const SpinnerIcon = () => (
 );
 
 // Drawn for this editor, after the usual text colour control: an A over a solid bar
+// Lucide's type, a T with serifs. Drawn 16 tall, it is scaled to the 14 of Bold, Italic and Underline.
+export const FontIcon = () => (
+  <Svg>
+    <Fit size={14} drawn={16}>
+      <path d='M12 4v16' />
+      <path d='M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2' />
+      <path d='M9 20h6' />
+    </Fit>
+  </Svg>
+);
+
 export const ColorIcon = () => (
   <Svg>
     <path d='M7 15l5 -11l5 11' />
