@@ -36,9 +36,28 @@ const CLOSING_BREAK = /<br\s*\/?>(?=(?:\s*<\/\w+>)*?\s*<\/(?:p|div|li|td|th|bloc
 
 // The bold in a button's style: a link with display: inline-block and a background, as LinkButton reads one. Saving
 // writes the button's whole style back, but read as it is, the bold also became a Bold mark, and each load added a
-// <strong> inside the button.
-const BUTTON_BOLD =
-  /(<a\b[^>]*\sstyle="(?=[^"]*display:\s*inline-block)(?=[^"]*background)[^"]*?)\s*font-weight:\s*[^;"]*;?(\s*)/gi;
+// <strong> inside the button. Each <a> tag is matched up to the next "<", so the search stays linear on any input;
+// a single pattern reaching into the style took seconds on HTML with many unclosed <a tags.
+const LINK_TAG = /<a\b[^<>]*>/gi;
+const STYLE_ATTRIBUTE = /\sstyle="([^"]*)"/i;
+const FONT_WEIGHT = /font-weight:[^;]*;?\s*/i;
+
+// Takes out the font-weight declaration and nothing else: the rest of the style keeps its text, spacing included, as
+// a value may hold a ";" of its own, such as &quot; or a data: URL
+const dropFontWeight = (style) => {
+  const match = FONT_WEIGHT.exec(style);
+  if (!match) return style;
+  const before = style.slice(0, match.index).trimEnd();
+  const after = style.slice(match.index + match[0].length);
+  return before && after ? `${before} ${after}` : before + after;
+};
+
+const dropButtonBold = (tag) =>
+  tag.replace(STYLE_ATTRIBUTE, (attribute, style) => {
+    if (!/display:\s*inline-block/i.test(style) || !/background/i.test(style)) return attribute;
+    // A function, so a $ in the style is not read as a replacement pattern
+    return attribute.replace(style, () => dropFontWeight(style));
+  });
 
 /**
  * Prepare stored or pasted HTML for the editor.
@@ -47,13 +66,10 @@ const BUTTON_BOLD =
  */
 export const normalizeInput = (html) => {
   if (!html) return '';
-  return (
-    headingsToText(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;'))
-      .replace(LINE, '<p$1>$2</p>')
-      .replace(CLOSING_BREAK, '')
-      // The space after it stays between the declarations around it, unless it was the first
-      .replace(BUTTON_BOLD, (_match, before, space) => (before.endsWith('"') ? before : before + space))
-  );
+  return headingsToText(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;'))
+    .replace(LINE, '<p$1>$2</p>')
+    .replace(CLOSING_BREAK, '')
+    .replace(LINK_TAG, dropButtonBold);
 };
 
 /**

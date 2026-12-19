@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.0.1
+
+- **Fix:** loading or pasting HTML with many unclosed `<a` tags could freeze the editor for seconds, from the check 6.0.0 added for buttons. Such HTML now loads in milliseconds.
+
 ## 6.0.0
 
 - **Clear formatting** is a toolbar button after **Color**, no longer in the **More** menu, so stray colours and pasted styles go in one click.
