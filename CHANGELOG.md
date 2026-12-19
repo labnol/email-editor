@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The sample upload service (`cloud-run/`) and Apps Script relay (`apps-script/`) moved to their own repo, [labnol/image-uploader](https://github.com/labnol/image-uploader).
+
 ## 7.0.0
 
 - **The editor writes in Gmail's compose font and colour,** Arial at 13 px (`font-size: small`) in `#222222`, instead of the system font at 15 px in `#171717`. The colour is the editor's only, as before: the saved HTML sets none.

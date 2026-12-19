@@ -109,7 +109,7 @@ Import `@labnol/email-editor/style.css` once. The editor has its own 1px light g
 - [The HTML it writes](docs/html.md): links, buttons, empty lines, merge fields, images, pasted content and what is dropped
 - [Helpers](docs/helpers.md) for the same HTML and images outside the editor
 - [Tables](docs/tables.md), [right-to-left languages](docs/right-to-left.md), and [the toolbar](docs/toolbar.md)
-- [Image upload service for Cloud Run](cloud-run/README.md), and the [Apps Script sample](apps-script/README.md) that calls it
+- [Image upload service for Cloud Run](https://github.com/labnol/image-uploader), with an Apps Script relay that calls it
 - [Developing and publishing](docs/developing.md)
 
 ## Size

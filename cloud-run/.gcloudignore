@@ -1,4 +1,0 @@
-.gcloudignore
-.gitignore
-node_modules/
-deploy.env
