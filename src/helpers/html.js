@@ -34,6 +34,12 @@ const LINE = /<div\b([^>]*)>((?:(?!<\/?(?:div|p|ul|ol|table|blockquote|pre|hr)\b
 // keep it as a line break and add its own after it, so a blank line saved as <div><br></div> came back two lines tall.
 const CLOSING_BREAK = /<br\s*\/?>(?=(?:\s*<\/\w+>)*?\s*<\/(?:p|div|li|td|th|blockquote)>)/gi;
 
+// The bold in a button's style: a link with display: inline-block and a background, as LinkButton reads one. Saving
+// writes the button's whole style back, but read as it is, the bold also became a Bold mark, and each load added a
+// <strong> inside the button.
+const BUTTON_BOLD =
+  /(<a\b[^>]*\sstyle="(?=[^"]*display:\s*inline-block)(?=[^"]*background)[^"]*?)\s*font-weight:\s*[^;"]*;?(\s*)/gi;
+
 /**
  * Prepare stored or pasted HTML for the editor.
  * @param {string | null | undefined} html
@@ -41,9 +47,13 @@ const CLOSING_BREAK = /<br\s*\/?>(?=(?:\s*<\/\w+>)*?\s*<\/(?:p|div|li|td|th|bloc
  */
 export const normalizeInput = (html) => {
   if (!html) return '';
-  return headingsToText(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;'))
-    .replace(LINE, '<p$1>$2</p>')
-    .replace(CLOSING_BREAK, '');
+  return (
+    headingsToText(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;'))
+      .replace(LINE, '<p$1>$2</p>')
+      .replace(CLOSING_BREAK, '')
+      // The space after it stays between the declarations around it, unless it was the first
+      .replace(BUTTON_BOLD, (_match, before, space) => (before.endsWith('"') ? before : before + space))
+  );
 };
 
 /**
@@ -94,9 +104,20 @@ const BLOCK_STYLE = {
   HEADING: 'margin: 0.5em 0 0.25em;',
   LIST: 'margin: 0.25em 0;',
   QUOTE: 'margin: 0.25em 0; padding-left: 12px; border-left: 3px solid #d4d4d4; color: #525252;',
+  // Without them a client shows its own <pre>: no shading, and long lines that run off a phone's screen
+  CODE: [
+    'margin: 0.25em 0;',
+    'padding: 8px 10px;',
+    'border-radius: 4px;',
+    'background-color: #f5f5f5;',
+    'font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;',
+    'font-size: 0.9em;',
+    'white-space: pre-wrap;',
+    'overflow-wrap: anywhere;',
+  ].join(' '),
 };
 
-const BLOCK_TAG = /<(h[1-6]|ul|ol|blockquote)\b([^>]*)>/g;
+const BLOCK_TAG = /<(h[1-6]|ul|ol|blockquote|pre)\b([^>]*)>/g;
 
 const RGB = /rgb\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\s*\)/g;
 
@@ -104,6 +125,7 @@ const toHex = (_match, r, g, b) => `#${[r, g, b].map((n) => Number(n).toString(1
 
 const blockStyle = (tag, attrs) => {
   if (tag === 'ul' || tag === 'ol') return BLOCK_STYLE.LIST;
+  if (tag === 'pre') return BLOCK_STYLE.CODE;
   if (tag !== 'blockquote') return BLOCK_STYLE.HEADING;
   return /\sdir="rtl"/.test(attrs) ? BLOCK_STYLE.QUOTE.replaceAll('left', 'right') : BLOCK_STYLE.QUOTE;
 };

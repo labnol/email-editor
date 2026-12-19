@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# AI agent skills and worktrees, local to each machine
+.agents/
+.claude/
+.grok/
+skills-lock.json

@@ -47,7 +47,8 @@ export const useTooltip = (rootRef, attribute = 'data-tip') => {
       const target = element?.closest?.(`[${attribute}]`);
       return target && root.contains(target) ? target : null;
     };
-    const eligible = (target) => target && !target.disabled && target.getAttribute('aria-expanded') !== 'true';
+    // Disabled buttons too: a greyed-out Undo still says what it is
+    const eligible = (target) => target && target.getAttribute('aria-expanded') !== 'true';
 
     const onPointerOver = (event) => {
       if (event.pointerType === 'touch') return;
@@ -69,6 +70,8 @@ export const useTooltip = (rootRef, attribute = 'data-tip') => {
     root.addEventListener('focusin', onFocusIn);
     root.addEventListener('focusout', hide);
     root.addEventListener('pointerdown', hide, true);
+    // Again on click: the browser sends a pointerover between pointerdown and click, which would bring it back over the menu just opened
+    root.addEventListener('click', hide, true);
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
       clearTimeout(timerRef.current);
@@ -77,6 +80,7 @@ export const useTooltip = (rootRef, attribute = 'data-tip') => {
       root.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('focusout', hide);
       root.removeEventListener('pointerdown', hide, true);
+      root.removeEventListener('click', hide, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
   }, [rootRef, attribute, show, hide]);

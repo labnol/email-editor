@@ -25,12 +25,14 @@ const readLinkSelection = (editor) => {
 };
 
 /**
- * Shared link editor form for the Toolbar popover and floating LinkMenu.
+ * Shared link editor form for the Toolbar popovers and floating LinkMenu. With `asButton`, the link is made a button;
+ * without it, a button being edited stays one.
  */
-export const LinkPanel = ({ editor, href, onDone, onCancel, showText = true }) => {
+export const LinkPanel = ({ editor, href, onDone, onCancel, showText = true, asButton = false }) => {
   const initial = readLinkSelection(editor);
   const [urlValue, setUrlValue] = useState(href);
   const [textValue, setTextValue] = useState(initial.text);
+  const button = asButton || Boolean(editor.getAttributes('link').button);
   const canEditText = showText && !initial.hasAtom;
 
   const apply = (event) => {
@@ -46,14 +48,17 @@ export const LinkPanel = ({ editor, href, onDone, onCancel, showText = true }) =
     const nextText = textValue.trim();
     if (!initial.range) {
       const display = nextText || urlValue.trim();
-      chain.insertContent({ type: 'text', text: display, marks: [{ type: 'link', attrs: { href: url } }] }).run();
+      chain
+        .insertContent({ type: 'text', text: display, marks: [{ type: 'link', attrs: { href: url, button } }] })
+        .run();
     } else if (canEditText && nextText && nextText !== initial.text) {
       const { from, to } = initial.range;
       const preserved = editor.state.doc
         .resolve(Math.min(from + 1, to))
         .marks()
         .filter((mark) => mark.type.name !== 'link');
-      const linkMark = editor.schema.marks.link.create({ href: url });
+      // From the link's own attributes, so a button keeps its colour when its text changes
+      const linkMark = editor.schema.marks.link.create({ ...editor.getAttributes('link'), href: url, button });
       editor
         .chain()
         .focus()
@@ -70,7 +75,7 @@ export const LinkPanel = ({ editor, href, onDone, onCancel, showText = true }) =
         )
         .run();
     } else {
-      chain.setLink({ href: url }).run();
+      chain.setLink({ href: url, button }).run();
     }
     onDone();
   };
@@ -94,8 +99,10 @@ export const LinkPanel = ({ editor, href, onDone, onCancel, showText = true }) =
         <input
           type='text'
           className='lee-input'
-          placeholder='Link text (optional)'
-          aria-label='Link text'
+          placeholder={asButton ? 'Button text' : 'Link text (optional)'}
+          aria-label={asButton ? 'Button text' : 'Link text'}
+          // A button needs words on it; a link falls back to its address
+          required={asButton}
           value={textValue}
           onChange={(event) => setTextValue(event.target.value)}
         />
@@ -108,6 +115,8 @@ export const LinkPanel = ({ editor, href, onDone, onCancel, showText = true }) =
           className='lee-input'
           placeholder='https://example.com'
           aria-label='Link URL'
+          // A button needs somewhere to go; left empty, Apply would remove the link it was opened on
+          required={asButton}
           value={urlValue}
           onChange={(event) => setUrlValue(event.target.value)}
         />

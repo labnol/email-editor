@@ -192,19 +192,21 @@ describe('HTML format', () => {
     assert.equal(value, '<div>Name: {{What is your first name?}} </div>');
   });
 
-  it('turns a line into a code block and clears formatting from the More menu', async () => {
+  it('turns a line into a code block from the More menu, and clears formatting from the toolbar', async () => {
     await reset('html', '<p>const a = 1;</p>');
     await placeCaretAtEnd('html');
     await section('html').getByRole('button', { name: 'More formatting' }).click();
     await section('html').getByRole('menuitemcheckbox', { name: 'Code block' }).click();
-    let value = await waitForValue('html', (v) => v.includes('<pre>'), 'code block');
-    assert.equal(value, '<pre><code>const a = 1;</code></pre>');
+    let value = await waitForValue('html', (v) => v.includes('<pre'), 'code block');
+    assert.match(
+      value,
+      /^<pre style="margin: 0\.25em 0;[^"]*white-space: pre-wrap;[^"]*"><code>const a = 1;<\/code><\/pre>$/
+    );
 
     await reset('html', '<p><strong><em>Loud</em></strong></p>');
     await content('html').click();
     await page.keyboard.press(KEYS.selectAll);
-    await section('html').getByRole('button', { name: 'More formatting' }).click();
-    await section('html').getByRole('menuitem', { name: 'Clear formatting' }).click();
+    await section('html').getByRole('button', { name: 'Clear formatting' }).click();
     value = await waitForValue('html', (v) => !v.includes('<strong>'), 'clear');
     assert.equal(value, '<div>Loud</div>');
   });
@@ -232,7 +234,7 @@ describe('HTML format', () => {
     );
   });
 
-  it('turns a line into a list or a quote from the toolbar, and back to text', async () => {
+  it('turns a line into a list from the toolbar, or a quote from the More menu, and back to text', async () => {
     const press = (name) => section('html').getByRole('button', { name, exact: true }).click();
     await reset('html', '<p>Hello</p>');
     await placeCaretAtEnd('html');
@@ -246,9 +248,13 @@ describe('HTML format', () => {
     await press('Bulleted list');
     value = await waitForValue('html', (v) => !v.includes('<ul'), 'text again');
     assert.equal(value, '<div>Hello</div>');
-    await press('Quote');
+    const quote = async () => {
+      await section('html').getByRole('button', { name: 'More formatting' }).click();
+      await section('html').getByRole('menuitemcheckbox', { name: 'Quote' }).click();
+    };
+    await quote();
     await waitForValue('html', (v) => v.includes('<blockquote'), 'quote');
-    await press('Quote');
+    await quote();
     value = await waitForValue('html', (v) => !v.includes('<blockquote'), 'quote off');
     assert.equal(value, '<div>Hello</div>');
   });
@@ -391,7 +397,7 @@ describe('HTML format', () => {
     await waitForValue('html', (v) => v.includes('color'), 'colour');
     await section('html').getByRole('button', { name: 'Color' }).click();
     await section('html')
-      .getByRole('group', { name: 'Background color' })
+      .getByRole('group', { name: 'Highlight' })
       .getByRole('menuitemradio', { name: 'Yellow' })
       .click();
     await waitForValue('html', (v) => v.includes('background-color'), 'background');
@@ -438,13 +444,17 @@ describe('HTML format', () => {
   });
 
   it('sets the text size from the Text size menu, and Normal removes it', async () => {
+    const shownSize = () =>
+      section('html').getByRole('button', { name: 'Text size' }).locator('[data-current]').textContent();
     await reset('html', '<p>Size me</p>');
     await content('html').click();
+    assert.equal(await shownSize(), 'Normal');
     await page.keyboard.press(KEYS.selectAll);
     await section('html').getByRole('button', { name: 'Text size' }).click();
     await section('html').getByRole('menuitemradio', { name: 'Large' }).click();
     const large = await waitForValue('html', (v) => v.includes('font-size'), 'large');
     assert.equal(large, '<div><span style="font-size: large;">Size me</span></div>');
+    assert.equal(await shownSize(), 'Large', 'the button names the size at the caret');
     await section('html').getByRole('button', { name: 'Text size' }).click();
     await section('html').getByRole('menuitemradio', { name: 'Normal' }).click();
     const normal = await waitForValue('html', (v) => !v.includes('font-size'), 'normal');
@@ -460,6 +470,132 @@ describe('HTML format', () => {
     await section('html').getByRole('button', { name: 'Apply' }).click();
     const value = await waitForValue('html', (v) => v.includes('href'), 'link');
     assert.match(value, /<a target="_blank" rel="noopener noreferrer" href="https:\/\/example\.com">us<\/a>/);
+  });
+
+  it('inserts a button from the More menu, keeps it when loaded and edited, and removes it', async () => {
+    const BUTTON =
+      'display: inline-block; padding: 12px 24px; border-radius: 6px; background-color: #171717; color: #ffffff; font-weight: bold; text-decoration: none;';
+    const buttonForm = async () => {
+      await section('html').getByRole('button', { name: 'More formatting' }).click();
+      await section('html').getByRole('menuitem', { name: 'Button' }).click();
+    };
+    await reset('html', '<p>Your parcel is on its way.</p>');
+    await placeCaretAtEnd('html');
+    await page.keyboard.press('Enter');
+    await buttonForm();
+    await section('html').getByLabel('Link URL').fill('{{Tracking Link}}');
+    await section('html').getByRole('button', { name: 'Apply' }).click();
+    assert.equal(await section('html').getByLabel('Button text').count(), 1, 'not applied without button text');
+    await section('html').getByLabel('Button text').fill('Track your order');
+    await section('html').getByRole('button', { name: 'Apply' }).click();
+    const value = await waitForValue('html', (v) => v.includes('inline-block'), 'button');
+    assert.equal(
+      value,
+      '<div>Your parcel is on its way.</div>' +
+        `<div><a target="_blank" rel="noopener noreferrer" href="{{Tracking Link}}" style="${BUTTON}">Track your order</a></div>`
+    );
+
+    await reset('html', value);
+    await content('html').locator('a').click();
+    assert.equal(
+      await section('html').getByRole('button', { name: 'Insert hyperlink' }).getAttribute('data-active'),
+      null,
+      'a saved button loads as a button, not a plain link'
+    );
+    await section('html').getByRole('button', { name: 'Insert hyperlink' }).click();
+    await section('html').getByLabel('Link URL').fill('example.com/track');
+    await section('html').getByRole('button', { name: 'Apply' }).click();
+    const edited = await waitForValue('html', (v) => v.includes('example.com'), 'edited');
+    assert.match(edited, /href="https:\/\/example\.com\/track" style="display: inline-block;/, 'still a button');
+
+    await content('html').locator('a').click();
+    await buttonForm();
+    await section('html').getByRole('button', { name: 'Remove' }).click();
+    const text = await waitForValue('html', (v) => !v.includes('<a'), 'removed');
+    assert.equal(text, '<div>Your parcel is on its way.</div><div>Track your order</div>');
+  });
+
+  it("colours a button's fill from the Color menu, keeps it when loaded, and goes back to the default", async () => {
+    const button = (fill) =>
+      `<div><a target="_blank" rel="noopener noreferrer" href="https://example.com" style="display: inline-block; padding: 12px 24px; border-radius: 6px; background-color: ${fill}; color: #ffffff; font-weight: bold; text-decoration: none;">Buy</a></div>`;
+    const fills = async () => {
+      await content('html').locator('a').click();
+      await section('html').getByRole('button', { name: 'Color' }).click();
+      return section('html').getByRole('group', { name: 'Button color' });
+    };
+    await reset('html', button('#171717'));
+    const row = await fills();
+    assert.equal(await section('html').getByRole('group', { name: 'Text color' }).count(), 0, 'the text stays white');
+    await row.getByRole('menuitemradio', { name: 'Blue' }).click();
+    const blue = await waitForValue('html', (v) => v.includes('#2f6fb3'), 'blue');
+    assert.equal(blue, button('#2f6fb3'));
+
+    await reset('html', blue);
+    const loaded = await fills();
+    assert.equal(await loaded.getByRole('menuitemradio', { name: 'Blue' }).getAttribute('aria-checked'), 'true');
+    await loaded.getByRole('menuitemradio', { name: 'Default' }).click();
+    assert.equal(await waitForValue('html', (v) => v.includes('#171717'), 'default'), button('#171717'));
+  });
+
+  it("keeps a button's colour when its text changes, and turns a link into a button only with an address", async () => {
+    const buttonForm = async () => {
+      await content('html').locator('a').click();
+      await section('html').getByRole('button', { name: 'More formatting' }).click();
+      await section('html').getByRole('menuitem', { name: 'Button' }).click();
+    };
+    await reset(
+      'html',
+      '<div><a href="https://example.com" style="display: inline-block; background-color: #2f6fb3;">Buy</a></div>'
+    );
+    await buttonForm();
+    await section('html').getByLabel('Button text').fill('Buy now');
+    await section('html').getByRole('button', { name: 'Apply' }).click();
+    const renamed = await waitForValue('html', (v) => v.includes('Buy now'), 'renamed');
+    assert.match(renamed, /background-color: #2f6fb3;/, 'still blue');
+
+    await reset('html', '<div><a href="https://example.com/docs">Read the docs</a></div>');
+    await buttonForm();
+    const address = section('html').getByLabel('Link URL');
+    assert.equal(await address.inputValue(), 'https://example.com/docs', "the link's address is shown");
+    await address.fill('');
+    await section('html').getByRole('button', { name: 'Apply' }).click();
+    assert.equal(await address.count(), 1, 'not applied without an address');
+    await page.keyboard.press('Escape');
+    assert.equal(await valueOf('html'), '<div><a href="https://example.com/docs">Read the docs</a></div>');
+  });
+
+  it('keeps the button form inside a narrow editor', async () => {
+    const editor = section('html').locator('.lee');
+    await editor.evaluate((element) => (element.style.width = '420px'));
+    try {
+      await section('html').getByRole('button', { name: 'More formatting' }).click();
+      await section('html').getByRole('menuitem', { name: 'Button' }).click();
+      await page.waitForTimeout(300); // past the opening animation, which scales it
+      const panel = await section('html').locator('.lee-panel').boundingBox();
+      const frame = await editor.boundingBox();
+      assert.ok(panel.x >= frame.x - 1, 'inside the left edge');
+      assert.ok(panel.x + panel.width <= frame.x + frame.width + 1, 'inside the right edge');
+    } finally {
+      await page.keyboard.press('Escape');
+      await editor.evaluate((element) => (element.style.width = ''));
+    }
+  });
+
+  it('groups the More menu: blocks with Button first, a line, then formatting within a line', async () => {
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    const rows = await section('html')
+      .locator('.lee-panel [role^="menuitem"], .lee-panel [role="separator"]')
+      .evaluateAll((items) => items.map((item) => item.textContent || '|'));
+    assert.deepEqual(rows, ['Button', 'Divider', 'Quote', 'Code block', '|', 'Strikethrough', 'Line break']);
+    await page.keyboard.press('Escape');
+  });
+
+  it('opens the link panel inside the editor, though its button is near the right-hand end', async () => {
+    await section('html').getByRole('button', { name: 'Insert hyperlink' }).click();
+    const panel = await section('html').locator('.lee-panel').boundingBox();
+    const frame = await section('html').locator('.lee').boundingBox();
+    assert.ok(panel.x + panel.width <= frame.x + frame.width, 'inside the right edge');
+    await page.keyboard.press('Escape');
   });
 
   it('uploads an image from the toolbar and inserts its URL', async () => {
@@ -847,14 +983,15 @@ describe('Right-to-left editor', () => {
 
 describe('Tooltips', () => {
   const tooltip = () => section('html').locator('.lee-tooltip');
+  const tipName = () => tooltip().textContent();
 
-  it('shows the name and shortcut after a short delay on hover', async () => {
+  it('shows the name after a short delay on hover, and the button has its shortcut for screen readers', async () => {
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
     await section('html').getByRole('button', { name: 'Bold' }).hover();
     assert.equal(await tooltip().count(), 0, 'not shown at once');
     await tooltip().waitFor({ timeout: 1000 });
-    assert.equal(await tooltip().textContent(), 'Bold');
+    assert.equal(await tipName(), 'Bold');
     assert.equal(
       await section('html').getByRole('button', { name: 'Bold' }).getAttribute('aria-keyshortcuts'),
       MAC ? 'Meta+B' : 'Control+B'
@@ -864,7 +1001,7 @@ describe('Tooltips', () => {
   it('moves to the next button at once', async () => {
     await section('html').getByRole('button', { name: 'Italic' }).hover();
     await page.waitForTimeout(50);
-    assert.equal(await tooltip().textContent(), 'Italic');
+    assert.equal(await tipName(), 'Italic');
   });
 
   it('hides on click and on Escape', async () => {
@@ -882,7 +1019,29 @@ describe('Tooltips', () => {
     await section('html').getByRole('button', { name: 'Bold' }).focus();
     await page.keyboard.press('Tab');
     await tooltip().waitFor({ timeout: 1000 });
-    assert.equal(await tooltip().textContent(), 'Italic');
+    assert.equal(await tipName(), 'Italic');
+  });
+
+  it('shows on a greyed-out button', async () => {
+    await reset('html', '<p>Hi</p>');
+    const redo = section('html').getByRole('button', { name: 'Redo' });
+    assert.equal(await redo.isDisabled(), true);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(600);
+    await redo.hover();
+    await tooltip().waitFor({ timeout: 1000 });
+    assert.equal(await tipName(), 'Redo');
+  });
+
+  it('does not show over a menu opened while tooltips are warm', async () => {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(600);
+    await section('html').getByRole('button', { name: 'Bold' }).hover();
+    await tooltip().waitFor({ timeout: 1000 });
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    await page.waitForTimeout(100);
+    assert.equal(await tooltip().count(), 0);
+    await page.keyboard.press('Escape');
   });
 
   it('calls the link button Insert hyperlink', async () => {
@@ -1028,7 +1187,7 @@ describe('Tables', () => {
   const tableOption = async (id, kind, name) => {
     await grip(id, kind).click();
     await section(id)
-      .getByRole(name === 'Header row' ? 'menuitemcheckbox' : 'menuitem', { name })
+      .getByRole(['Header row', 'Full width'].includes(name) ? 'menuitemcheckbox' : 'menuitem', { name })
       .click();
   };
   const addBar = (id, kind) => section(id).getByRole('button', { name: `Add ${kind}`, exact: true });
@@ -1051,7 +1210,7 @@ describe('Tables', () => {
     assert.match(value, /<th style="border: 1px solid #d4d4d4;[^"]*background-color: #f5f5f5;[^"]*text-align: left;">/);
     assert.match(
       value,
-      /<td style="border: 1px solid #d4d4d4; padding: 6px 10px; vertical-align: top;">\{\{Product\}\}<\/td>/
+      /<td style="border: 1px solid #d4d4d4; padding: 10px 14px; vertical-align: top;">\{\{Product\}\}<\/td>/
     );
     assert.equal(count(value, /<tr>/g), 3);
     assert.equal(count(value, /<t[hd] /g), 9);
@@ -1104,6 +1263,25 @@ describe('Tables', () => {
     await tableOption('html', 'Row', 'Delete table');
     const value = await waitForValue('html', (v) => !v.includes('<table'), 'table deleted');
     assert.equal(value, '<div>Before</div>');
+  });
+
+  it('stretches the table to full width and back, from either grip, and keeps it when loaded', async () => {
+    await reset('html', TWO_BY_TWO);
+    await content('html').locator('td').first().click();
+    await tableOption('html', 'Row', 'Full width');
+    let value = await waitForValue('html', (v) => v.includes('width: 100%'), 'full width');
+    assert.match(value, /^<table style="border-collapse: collapse; width: 100%;">/);
+    await content('html').locator('td').first().click();
+    await tableOption('html', 'Column', 'Full width');
+    value = await waitForValue('html', (v) => !v.includes('width'), 'as wide as its text');
+    assert.match(value, /^<table style="border-collapse: collapse;">/);
+
+    await reset('html', TWO_BY_TWO.replace('<table>', '<table style="width: 100%;">'));
+    await content('html').locator('td').first().click();
+    await grip('html', 'Row').click();
+    const option = section('html').getByRole('menuitemcheckbox', { name: 'Full width' });
+    assert.equal(await option.getAttribute('aria-checked'), 'true');
+    await page.keyboard.press('Escape');
   });
 
   it('adds a row and a column at the end with the + bars', async () => {

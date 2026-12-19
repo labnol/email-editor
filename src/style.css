@@ -1,10 +1,10 @@
 /*
  * @labnol/email-editor
- * Plain, unlayered CSS so it wins over Tailwind's preflight. Every class starts with "lee-".
+ * Plain, unlayered CSS so it wins over Tailwind's preflight. The root is .lee and every other class starts with "lee-".
  * The look is fixed. The editor's minHeight and maxHeight props set the two height properties below.
  */
 
-.lee-editor {
+.lee {
   /* Set by the minHeight and maxHeight props */
   --lee-min-height: 14rem;
   --lee-max-height: 28rem; /* the content scrolls past this */
@@ -25,7 +25,7 @@
   display: flex;
   flex-direction: column;
   container-type: inline-size;
-  container-name: lee-editor;
+  container-name: lee;
   overflow: visible;
   /* Its own frame, so the menus can line up with it. Pass style={{ border: 'none' }} to frame it yourself. */
   border: 1px solid var(--lee-border);
@@ -42,15 +42,21 @@
     Arial,
     sans-serif;
   font-size: 15px;
+  transition: border-color 150ms ease;
 }
 
-.lee-editor[data-disabled] {
+/* A slightly darker frame while the editor or one of its menus has focus */
+.lee:focus-within {
+  border-color: var(--lee-border-strong);
+}
+
+.lee[data-disabled] {
   background: var(--lee-subtle);
 }
 
-.lee-editor *,
-.lee-editor *::before,
-.lee-editor *::after {
+.lee *,
+.lee *::before,
+.lee *::after {
   box-sizing: border-box;
 }
 
@@ -125,6 +131,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .lee-button:active:not(:disabled),
   .lee-text-button:active,
+  .lee-color-sample:active,
   .lee-grip:active,
   .lee-table-add:active {
     transform: scale(0.97);
@@ -169,6 +176,12 @@
   opacity: 0.6;
 }
 
+/* After an icon, as in Alignment: the icon's own empty edge and the chevron's add up to a wider gap than after a
+   word, so it comes in to match Text size and Fields */
+.lee-button-text > svg + svg:last-child {
+  margin-inline-start: -4px;
+}
+
 .lee-button:focus-visible,
 .lee-menu-item:focus-visible,
 .lee-color-sample:focus-visible,
@@ -187,13 +200,9 @@
   }
 }
 
-/* Narrower editors: the toolbar measures itself and drops the Fields label; dividers go once it wraps */
+/* Narrower editors: the dividers go once the toolbar wraps */
 
-.lee-toolbar[data-compact='1'] .lee-button-label {
-  display: none;
-}
-
-@container lee-editor (max-width: 560px) {
+@container lee (max-width: 560px) {
   .lee-divider {
     display: none;
   }
@@ -203,9 +212,25 @@
   }
 }
 
+/* Every size name in one cell, only the current one shown, so the Text size button keeps the width of the longest
+   and the buttons after it stay put as the caret moves between sizes */
+.lee-size-label {
+  display: grid;
+  text-align: start; /* a button centres its text, which would float a short name such as Large in the middle */
+}
+
+.lee-size-label > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.lee-size-label > [data-current] {
+  visibility: visible;
+}
+
 /* Right-to-left editors: arrows that point along the text flip */
 
-.lee-editor[dir='rtl'] .lee-flip svg {
+.lee[dir='rtl'] .lee-flip svg {
   transform: scaleX(-1);
 }
 
@@ -224,7 +249,8 @@
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
-  animation: lee-fade 125ms var(--lee-ease-out);
+  transform-origin: top center; /* it sits under its button */
+  animation: lee-tip 125ms var(--lee-ease-out);
 }
 
 /* Moving between buttons once one tooltip is showing: no fade, so the toolbar feels quick */
@@ -232,9 +258,22 @@
   animation: none;
 }
 
+@keyframes lee-tip {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
 @keyframes lee-fade {
   from {
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lee-tooltip {
+    animation-name: lee-fade;
   }
 }
 
@@ -275,6 +314,7 @@
   top: auto;
   bottom: calc(100% + 6px);
   transform-origin: bottom left;
+  animation-name: lee-pop-up;
 }
 
 .lee-toolbar .lee-panel[data-side='top'] {
@@ -283,12 +323,22 @@
 
 /* Grows out of the corner under its button */
 .lee-panel[data-align='end'],
-.lee-editor[dir='rtl'] .lee-panel {
+.lee[dir='rtl'] .lee-panel {
   transform-origin: top right;
 }
 
-.lee-editor[dir='rtl'] .lee-panel[data-align='end'] {
+.lee[dir='rtl'] .lee-panel[data-align='end'] {
   transform-origin: top left;
+}
+
+/* Above its button: the same corner, at the bottom. Comes after the rules above, which would otherwise win. */
+.lee-panel[data-side='top'][data-align='end'],
+.lee[dir='rtl'] .lee-panel[data-side='top'] {
+  transform-origin: bottom right;
+}
+
+.lee[dir='rtl'] .lee-panel[data-side='top'][data-align='end'] {
+  transform-origin: bottom left;
 }
 
 @keyframes lee-pop {
@@ -298,8 +348,17 @@
   }
 }
 
+/* Rises out of the button below it */
+@keyframes lee-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lee-panel {
+  .lee-panel,
+  .lee-panel[data-side='top'] {
     animation-name: lee-fade;
   }
 }
@@ -364,6 +423,13 @@
   color: #b42318;
 }
 
+/* Between the groups of a menu, as in More */
+.lee-menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--lee-border);
+}
+
 /* Lines up items without an icon with those that have one */
 .lee-menu-icon-space {
   flex: none;
@@ -414,7 +480,7 @@
 }
 
 /* Specific enough to undo app-wide input styles such as Tailwind's forms plugin */
-.lee-editor .lee-fields-search {
+.lee .lee-fields-search {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -431,14 +497,14 @@
   appearance: none;
 }
 
-.lee-editor .lee-fields-search:focus,
-.lee-editor .lee-fields-search:focus-visible {
+.lee .lee-fields-search:focus,
+.lee .lee-fields-search:focus-visible {
   border: 0;
   outline: none;
   box-shadow: none;
 }
 
-.lee-editor .lee-fields-search::placeholder {
+.lee .lee-fields-search::placeholder {
   color: var(--lee-muted);
   opacity: 1;
 }
@@ -479,12 +545,15 @@
   text-transform: uppercase;
 }
 
-/* A shadow over the list's bottom edge while more fields are below. The scroll-driven animation needs no script; where
-   it is unsupported, the shadow stays hidden and the scrollbar remains the cue. */
-.lee-fields-list::after {
+/* A shadow over the bottom edge of the field list, and of the email, while more is below: in the email, a line cut in
+   half then reads as scrollable and not as broken. The scroll-driven animation needs no script; where it is
+   unsupported, the shadow stays hidden and the scrollbar remains the cue. */
+.lee-fields-list::after,
+.lee-scroll::after {
   content: '';
   position: sticky;
-  inset-block-end: -4px; /* the list's bottom padding */
+  inset-block-end: 0;
+  display: block;
   flex: none;
   block-size: 12px;
   margin-block-start: -12px;
@@ -493,8 +562,12 @@
   opacity: 0;
   animation: lee-more-below linear both;
   animation-direction: reverse;
-  animation-timeline: scroll(); /* the list, its nearest scroller */
+  animation-timeline: scroll(); /* the list or .lee-scroll: the nearest scroller */
   animation-range: calc(100% - 24px) 100%;
+}
+
+.lee-fields-list::after {
+  inset-block-end: -4px; /* the list's bottom padding */
 }
 
 @keyframes lee-more-below {
@@ -564,7 +637,7 @@
   padding: 2px 6px 6px;
 }
 
-/* A capital A in the text colour, or a square of the background colour */
+/* A capital A in the text colour, or a square of the highlight or button colour */
 .lee-color-sample {
   display: inline-flex;
   flex: none;
@@ -583,6 +656,9 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 1;
+  transition:
+    box-shadow 120ms ease,
+    transform 160ms var(--lee-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -612,7 +688,7 @@
 }
 
 /* .lee-input grows to fill a row; in this column that would squash its height */
-.lee-editor .lee-link > .lee-input {
+.lee .lee-link > .lee-input {
   flex: none;
 }
 
@@ -642,8 +718,10 @@
   height: 16px;
 }
 
-a.lee-link-preview:hover {
-  background: var(--lee-hover);
+@media (hover: hover) and (pointer: fine) {
+  a.lee-link-preview:hover {
+    background: var(--lee-hover);
+  }
 }
 
 .lee-link-preview-static {
@@ -654,7 +732,7 @@ a.lee-link-preview:hover {
   padding: 6px;
 }
 
-.lee-editor .lee-input {
+.lee .lee-input {
   flex: 1;
   min-width: 0;
   height: 32px;
@@ -668,8 +746,8 @@ a.lee-link-preview:hover {
   font-size: 14px;
 }
 
-.lee-editor .lee-input:focus,
-.lee-editor .lee-input:focus-visible {
+.lee .lee-input:focus,
+.lee .lee-input:focus-visible {
   border-color: var(--lee-text);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--lee-text) 8%, transparent);
@@ -692,18 +770,22 @@ a.lee-link-preview:hover {
     transform 160ms var(--lee-ease-out);
 }
 
-.lee-text-button:hover {
-  background: var(--lee-hover);
+/* Touch screens keep :hover after a tap, which would leave Apply dimmed */
+@media (hover: hover) and (pointer: fine) {
+  .lee-text-button:hover {
+    background: var(--lee-hover);
+  }
+
+  .lee-text-button.lee-primary:hover {
+    opacity: 0.88;
+  }
 }
 
+/* After the hover rule, so Apply keeps its dark fill under the pointer */
 .lee-text-button.lee-primary {
   border-color: var(--lee-text);
   background: var(--lee-text);
   color: #ffffff;
-}
-
-.lee-text-button.lee-primary:hover {
-  opacity: 0.88;
 }
 
 /* Content: restores the defaults Tailwind's preflight removes */
@@ -939,13 +1021,18 @@ a.lee-link-preview:hover {
   margin: 0;
 }
 
-.lee-button-danger:hover {
-  color: #b42318;
+@media (hover: hover) and (pointer: fine) {
+  /* As specific as .lee-button's own hover, which it has to beat */
+  .lee-button-danger:hover:not(:disabled) {
+    color: #b42318;
+  }
 }
 
-/* The field list that opens at the caret after {{. Placed by its inline left and top. */
+/* The field list that opens at the caret after {{. Placed by its inline left and top. No entrance: it opens as you
+   type, and would also slide the wrong way when placed above the caret. */
 .lee-autocomplete {
   inset: auto;
+  animation: none;
 }
 
 .lee-content blockquote {

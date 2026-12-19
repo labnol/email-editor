@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { filterFields, toField } from '../helpers/fields';
-import { ChevronIcon, FieldIcon, SearchIcon } from './icons';
+import { ChevronIcon, SearchIcon } from './icons';
 import { Popover } from './Popover';
 
 // Show a search box once the list is longer than this
@@ -154,8 +154,7 @@ export const FieldsMenu = ({ fields, onInsert, disabled, label = 'Insert field',
       buttonClassName='lee-button lee-button-text'
       buttonContent={
         <>
-          <FieldIcon />
-          <span className='lee-button-label lee-field-label'>{shortLabel}</span>
+          {shortLabel}
           <ChevronIcon />
         </>
       }

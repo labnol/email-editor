@@ -1,5 +1,22 @@
 # Changelog
 
+## 6.0.0
+
+- **Clear formatting** is a toolbar button after **Color**, no longer in the **More** menu, so stray colours and pasted styles go in one click.
+- The toolbar is regrouped: **Undo Redo** | **Text size** | **Bold Italic Underline Color Clear formatting** | **Alignment** and the lists | **Link Image Table More**. **Quote** moves to the **More** menu, which lists blocks (**Button**, **Divider**, **Quote**, **Code block**), a thin line, then formatting within a line (**Strikethrough**, **Line break**).
+- **Table cells have more room:** `padding: 10px 14px`, up from `6px 10px`, so merge fields don't touch the borders. Tables already in an email get it the next time they are edited.
+- **Full width** in a table's row or column menu stretches the table across the email, with `width: 100%`. A stored or pasted table that is `width: 100%` keeps it. The editor draws tables without Tiptap's `div.tableWrapper` around them.
+- **Button**, in the **More** menu, adds a tappable button for the email's main action, such as **Track your order**, in inline styles every client reads except Outlook for Windows, which shows a plain strip of its colour. Its link can be a merge field. With the cursor in a button, **Color** sets its fill: black or one of six strong tones, each keeping a 4.5:1 contrast with the white text.
+- A toolbar menu that would stick out of the editor, such as the link box, lines up with its button's other edge instead.
+- Greyed-out buttons such as **Undo** show their tooltip too.
+- New icons: **Image** is a picture with a plus, from Lucide, and **Color** is an A over a solid bar, with a ▾.
+- **Code blocks keep their look in the email:** the saved `<pre>` carries the editor's grey shading, padding, monospace font and wrapping as inline styles, so long lines wrap on a phone instead of running off the screen.
+- The **Color** menu's **Background color** row is now **Highlight**, so it reads as colour behind the selected text, not the email's or a table cell's.
+- The merge-field button is plain text, **Fields ▾**, without its icon, and keeps its label at any width.
+- **Text size** shows the size at the cursor, such as **Normal ▾**, instead of an icon.
+- **The root class is `.lee`, not `.lee-editor`.** Update any CSS of your own that targets `.lee-editor`.
+- Polish: a toolbar menu that opens upward rises out of its button; the `{{` list appears without an animation; the editor's border darkens while it has focus; a soft shadow at the bottom edge shows there is more of the email below; colour swatches respond to a press; on touch screens, buttons no longer look hovered after a tap; **Delete image** turns red on hover, as it was meant to.
+
 ## 5.0.0
 
 - **The editor draws its own border:** 1px light grey, with 10px corners. Before, it had none and took its corners from the container, which drew the frame. **Remove your container's border**, or you get two. To change it, pass `style`, such as `style={{ borderColor: '#d1d5db', borderRadius: 8 }}`.
