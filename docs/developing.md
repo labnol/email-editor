@@ -6,7 +6,7 @@ npm run dev           # the example page, using the source
 npm run lint
 npm test              # unit tests for the helpers
 npm run test:browser  # builds, then runs the example page in Chromium with Playwright
-npm run check         # all of the above, the formatting and the Cloud Run tests: run it before pushing
+npm run check         # all of the above and the formatting: run it before pushing
 ```
 
 The browser tests need Playwright's Chromium (`npx playwright install chromium`). To use another Chromium, set `CHROMIUM_PATH`.
