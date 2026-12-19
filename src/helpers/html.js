@@ -30,6 +30,36 @@ const headingsToText = (html) =>
 // alignment and direction; the editor would otherwise make a plain paragraph of it.
 const LINE = /<div\b([^>]*)>((?:(?!<\/?(?:div|p|ul|ol|table|blockquote|pre|hr)\b)[\s\S])*)<\/div>/gi;
 
+// A paragraph followed by one with text, or the start or end of a list item or table cell. Matched up to the next
+// <p, so the search stays linear on unclosed tags.
+// margin: 0 in any unit, as this editor wrote before 5.0 and Outlook writes: a paragraph already drawn with no gap
+const NO_MARGIN = /\bmargin:\s*0[a-z]*\s*(?:;|"|$)/i;
+
+const BLANK = /^\s*(?:<br\s*\/?>\s*)?$/i;
+
+const PARAGRAPH_PAIR =
+  /<(\/?)(?:li|td|th)\b[^>]*>|<p\b([^>]*)>((?:(?!<\/?p\b)[\s\S])*)<\/p>(?=\s*<p\b[^>]*>(?!\s*(?:<br\s*\/?>\s*)?<\/p>))/gi;
+
+/**
+ * Add a blank line after each paragraph from an older editor. It saved a bare <p>, which browsers and email clients
+ * space a line apart, but the editor draws paragraphs with no margin, so those emails lost their gaps. Its style
+ * makes no difference unless it sets margin: 0. Empty paragraphs and those in list items and table cells are left
+ * alone.
+ * @param {string} html
+ * @returns {string}
+ */
+const spaceOldParagraphs = (html) => {
+  let depth = 0; // Inside a list item or table cell
+  return html.replace(PARAGRAPH_PAIR, (match, close, attrs, text) => {
+    if (attrs === undefined) {
+      depth += close ? -1 : 1;
+      return match;
+    }
+    if (depth > 0 || NO_MARGIN.test(attrs) || BLANK.test(text)) return match;
+    return `${match}<p></p>`;
+  });
+};
+
 // A <br> that ends a block, with only closing tags after it. A browser draws no line for it, but the editor would
 // keep it as a line break and add its own after it, so a blank line saved as <div><br></div> came back two lines tall.
 const CLOSING_BREAK = /<br\s*\/?>(?=(?:\s*<\/\w+>)*?\s*<\/(?:p|div|li|td|th|blockquote)>)/gi;
@@ -66,7 +96,8 @@ const dropButtonBold = (tag) =>
  */
 export const normalizeInput = (html) => {
   if (!html) return '';
-  return headingsToText(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;'))
+  // Before headings and Gmail's <div> lines become paragraphs, so only a real <p> gets a blank line
+  return headingsToText(spaceOldParagraphs(String(html).replace(ANGLE_MARKER, '&lt;&lt;$1&gt;&gt;')))
     .replace(LINE, '<p$1>$2</p>')
     .replace(CLOSING_BREAK, '')
     .replace(LINK_TAG, dropButtonBold);

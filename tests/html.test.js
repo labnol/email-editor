@@ -63,7 +63,7 @@ describe('normalizeInput', () => {
   });
 
   it('leaves {{markers}} and ordinary HTML alone', () => {
-    const html = '<p>Hi <strong>{{First Name}}</strong></p><p><a href="https://example.com">x</a></p>';
+    const html = '<p>Hi <strong>{{First Name}}</strong>, <a href="https://example.com">x</a></p>';
     assert.equal(normalizeInput(html), html);
   });
 
@@ -94,7 +94,36 @@ describe('normalizeInput', () => {
   it('drops a <br> that ends a block, which the editor would show as a second line', () => {
     assert.equal(normalizeInput('<p>a</p><p><br></p>'), '<p>a</p><p></p>');
     assert.equal(normalizeInput('<div><b><br></b></div><ul><li><br></li></ul>'), '<p><b></b></p><ul><li></li></ul>');
-    assert.equal(normalizeInput('<p>a<br>b</p><p>c<br><br></p>'), '<p>a<br>b</p><p>c<br></p>');
+    assert.equal(normalizeInput('<p>a<br>b</p><p>c<br><br></p>'), '<p>a<br>b</p><p></p><p>c<br></p>');
+  });
+
+  it('adds a blank line after each bare <p> from an older editor, which spaced paragraphs a line apart', () => {
+    assert.equal(
+      normalizeInput('<p>Hi Sam,</p><p>Thanks.</p>\n<p>Regards,<br>Alex</p>'),
+      '<p>Hi Sam,</p><p></p><p>Thanks.</p><p></p>\n<p>Regards,<br>Alex</p>'
+    );
+  });
+
+  it('adds the blank line whatever the style, unless it sets margin: 0', () => {
+    assert.equal(
+      normalizeInput('<p style="text-align: center; color: red;">a</p><p style="margin: 0 0 1em;">b</p><p>c</p>'),
+      '<p style="text-align: center; color: red;">a</p><p></p><p style="margin: 0 0 1em;">b</p><p></p><p>c</p>'
+    );
+    const tight = '<p style="margin: 0;">a</p><p class="MsoNormal" style="margin:0in">b</p><p>c</p>';
+    assert.equal(normalizeInput(tight), tight);
+  });
+
+  it('adds no blank line where there is one, or in list items, cells and Gmail lines', () => {
+    assert.equal(
+      normalizeInput('<p>a</p><p></p><p>b</p><p><br></p><p>c</p>'),
+      '<p>a</p><p></p><p>b</p><p></p><p>c</p>'
+    );
+    const nested = [
+      '<ul><li><p>f</p><p>g</p></li></ul>',
+      '<table><tbody><tr><td><p>h</p><p>i</p></td></tr></tbody></table>',
+    ].join('');
+    assert.equal(normalizeInput(nested), nested);
+    assert.equal(normalizeInput('<div>One</div><div>Two</div>'), '<p>One</p><p>Two</p>');
   });
 
   it('does not touch angle brackets that wrap real tags', () => {
