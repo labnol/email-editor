@@ -255,7 +255,7 @@ export const FontIcon = () => (
   </Svg>
 );
 
-// A big T beside a small one, as Gmail's text size button
+// Tabler's text-size, a big T beside a small one, as Gmail's text size button
 export const TextSizeIcon = () => (
   <Svg>
     <path d='M3 7v-2h13v2' />

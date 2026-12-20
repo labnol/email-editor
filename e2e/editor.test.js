@@ -644,7 +644,7 @@ describe('HTML format', () => {
     const rows = await section('html')
       .locator('.lee-panel [role^="menuitem"], .lee-panel [role="separator"]')
       .evaluateAll((items) => items.map((item) => item.textContent || '|'));
-    assert.deepEqual(rows, ['Button', 'Divider', 'Quote', 'Code block', '|', 'Strikethrough', 'Line break']);
+    assert.deepEqual(rows, ['Button', 'Table', 'Divider', 'Quote', 'Code block', '|', 'Strikethrough', 'Line break']);
     await page.keyboard.press('Escape');
   });
 
@@ -1042,7 +1042,8 @@ describe('Right-to-left editor', () => {
 describe('Toolbar', () => {
   it('fits on one row in an editor 640 pixels wide, as in a Google Sheets dialog', async () => {
     const editor = section('html').locator('.lee');
-    await editor.evaluate((element) => (element.style.width = '640px'));
+    // 638 inside its 1px border: the editor's own box is content-box
+    await editor.evaluate((element) => (element.style.width = '638px'));
     const rows = await editor
       .locator('.lee-toolbar > *')
       .evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size);
@@ -1244,14 +1245,16 @@ describe('Loaded with React.lazy', () => {
 
   it('shows the table grips', async () => {
     await placeCaretAtEnd('lazy');
-    await section('lazy').getByRole('button', { name: 'Insert table' }).click();
+    await section('lazy').getByRole('button', { name: 'More formatting' }).click();
+    await section('lazy').getByRole('menuitem', { name: 'Table' }).click();
     await section('lazy').getByRole('button', { name: 'Row options' }).waitFor();
   });
 });
 
 describe('Tables', () => {
   const insertTable = async (id) => {
-    await section(id).getByRole('button', { name: 'Insert table' }).click();
+    await section(id).getByRole('button', { name: 'More formatting' }).click();
+    await section(id).getByRole('menuitem', { name: 'Table' }).click();
   };
   const grip = (id, kind) => section(id).getByRole('button', { name: `${kind} options` });
   const tableOption = async (id, kind, name) => {
@@ -1378,7 +1381,9 @@ describe('Tables', () => {
   it('does not offer a table inside a table', async () => {
     await reset('html', '<table><tbody><tr><td><p>Cell</p></td></tr></tbody></table>');
     await content('html').locator('td').first().click();
-    assert.equal(await section('html').getByRole('button', { name: 'Insert table' }).isDisabled(), true);
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    assert.equal(await section('html').getByRole('menuitem', { name: 'Table' }).isDisabled(), true);
+    await page.keyboard.press('Escape');
   });
 
   it('keeps a table pasted from a spreadsheet, without its classes', async () => {

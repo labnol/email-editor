@@ -101,6 +101,13 @@ const MENU_ENTRIES = {
     Icon: ButtonIcon,
     form: true,
   },
+  table: {
+    label: 'Table',
+    Icon: TableIcon,
+    // A table can't go inside another: email clients draw nested tables badly
+    isDisabled: (s) => s.table,
+    command: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+  },
   hardBreak: {
     label: 'Line break',
     Icon: LineBreakIcon,
@@ -340,7 +347,7 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             )}
           </Popover>
         );
-      case 'size': {
+      case 'size':
         return (
           <Popover
             key={id}
@@ -378,7 +385,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             )}
           </Popover>
         );
-      }
       case 'color':
         return (
           <Popover
@@ -475,19 +481,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             onClick={onPickImage}
           >
             {uploading ? <SpinnerIcon /> : <ImageIcon />}
-          </Button>
-        );
-      case 'table':
-        return (
-          <Button
-            key={id}
-            label='Insert table'
-            className='lee-button'
-            // A table can't go inside another: email clients draw nested tables badly
-            disabled={disabled || state.table}
-            onClick={run((c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))}
-          >
-            <TableIcon />
           </Button>
         );
       case 'align': {
