@@ -19,20 +19,20 @@ import { isEmptyHtml, normalizeOutput } from '@labnol/email-editor/helpers';
 
 ## Images
 
-| Helper                                    | What it does                                                                                                                                                                                  |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `validateImage(file, { maxSize, types })` | Checks a file before it is uploaded. Returns an error message to show the user, or `null` when the file is fine. By default it allows PNG, JPEG, GIF and WebP up to 4 MB.                     |
-| `readUpload(result)`                      | Reads what `onUploadImage` resolved to, a URL or `{ url, width, height }`, and scales the size to fit a 600 px email. Returns `null` for nothing and `false` for a URL that is not `http(s)`. |
-| `readAsDataURL(file)`                     | Reads a file as a `data:` URL, for an upload server that takes images as base64 in a JSON body.                                                                                               |
-| `dataImageToFile(url)`                    | Turns a base64 `data:` image into a `File` that can be uploaded, or `null` when the data is broken.                                                                                           |
-| `isDataImage(url)`                        | True for a base64 `data:` image.                                                                                                                                                              |
-| `isHttpUrl(url)`                          | True for an `http(s)` URL. An upload must resolve to one.                                                                                                                                     |
+| Helper                                    | What it does                                                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validateImage(file, { maxSize, types })` | Checks a file before it is uploaded. Returns an error message to show the user, or `null` when the file is fine. By default it allows PNG, JPEG, GIF and WebP up to 4 MB.       |
+| `readUpload(result)`                      | Reads what `onUploadImage` resolved to, a URL or `{ url, width, height }`, and keeps its size as given. Returns `null` for nothing and `false` for a URL that is not `http(s)`. |
+| `readAsDataURL(file)`                     | Reads a file as a `data:` URL, for an upload server that takes images as base64 in a JSON body.                                                                                 |
+| `dataImageToFile(url)`                    | Turns a base64 `data:` image into a `File` that can be uploaded, or `null` when the data is broken.                                                                             |
+| `isDataImage(url)`                        | True for a base64 `data:` image.                                                                                                                                                |
+| `isHttpUrl(url)`                          | True for an `http(s)` URL. An upload must resolve to one.                                                                                                                       |
 
 ## Constants
 
 | Constant                 | Value                                                    |
 | ------------------------ | -------------------------------------------------------- |
-| `EMAIL_WIDTH`            | `600`, the widest an image is written, in pixels         |
+| `EMAIL_WIDTH`            | `600`, the image menu's Best fit width, in pixels        |
 | `DEFAULT_MAX_IMAGE_SIZE` | 4 MB, in bytes                                           |
 | `DEFAULT_IMAGE_TYPES`    | `['image/png', 'image/jpeg', 'image/gif', 'image/webp']` |
 

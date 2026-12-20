@@ -12,7 +12,7 @@ export function removeDataImages(html: string | null | undefined): string;
 /** In bytes: 4 MB. */
 export const DEFAULT_MAX_IMAGE_SIZE: number;
 export const DEFAULT_IMAGE_TYPES: string[];
-/** The width, in pixels, an image is scaled down to: 600. */
+/** The image menu's Best fit width, in pixels: 600. Small is half of it. */
 export const EMAIL_WIDTH: number;
 
 /** An error message to show the user, or `null` when the file can be uploaded. */

@@ -35,6 +35,7 @@ import {
   SpinnerIcon,
   Strike,
   TableIcon,
+  TextSizeIcon,
   Underline,
   UndoIcon,
 } from './icons';
@@ -340,10 +341,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
           </Popover>
         );
       case 'size': {
-        // A size the menu doesn't offer, as in pasted text, reads as the default
-        const sizeName = (
-          TEXT_SIZES.find(({ size }) => size === state.fontSize) ?? TEXT_SIZES.find(({ size }) => !size)
-        ).name;
         return (
           <Popover
             key={id}
@@ -352,13 +349,7 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             buttonClassName='lee-button lee-button-text'
             buttonContent={
               <>
-                <span className='lee-size-label'>
-                  {TEXT_SIZES.map(({ name }) => (
-                    <span key={name} data-current={name === sizeName || undefined}>
-                      {name}
-                    </span>
-                  ))}
-                </span>
+                <TextSizeIcon />
                 <ChevronIcon />
               </>
             }

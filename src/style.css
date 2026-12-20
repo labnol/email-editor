@@ -78,13 +78,13 @@
 .lee-group {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
 }
 
 .lee-divider {
   width: 1px;
   height: 18px;
-  margin: 0 2px;
+  margin: 0 1px;
   background: var(--lee-border);
 }
 
@@ -107,7 +107,7 @@
   gap: 4px;
   min-width: 28px;
   height: 28px;
-  padding: 0 5px;
+  padding: 0 4px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -177,7 +177,7 @@
 }
 
 /* After an icon, as in Alignment: the icon's own empty edge and the chevron's add up to a wider gap than after a
-   word, so it comes in to match Text size and Fields */
+   word, so it comes in to match Fields */
 .lee-button-text > svg + svg:last-child {
   margin-inline-start: -4px;
 }
@@ -210,22 +210,6 @@
   .lee-group + .lee-group {
     margin-inline-start: 6px;
   }
-}
-
-/* Every size name in one cell, only the current one shown, so the Text size button keeps the width of the longest
-   and the buttons after it stay put as the caret moves between sizes */
-.lee-size-label {
-  display: grid;
-  text-align: start; /* a button centres its text, which would float a short name such as Large in the middle */
-}
-
-.lee-size-label > span {
-  grid-area: 1 / 1;
-  visibility: hidden;
-}
-
-.lee-size-label > [data-current] {
-  visibility: visible;
 }
 
 /* Right-to-left editors: arrows that point along the text flip */

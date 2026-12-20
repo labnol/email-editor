@@ -78,7 +78,7 @@ const toContent = (value, keepDataImages) =>
  *   and right away when the editor loses focus or unmounts
  * @param {(file: File) => Promise<string | { url: string, width?: number, height?: number } | null | undefined>} [props.onUploadImage]
  *   Upload an image and resolve to its public http(s) URL, or to `{ url, width, height }` with the stored image's size,
- *   which becomes its width and height attributes (at most 600 wide). Resolve to null when you have already told the user why it failed. Without it the image button is hidden
+ *   which becomes its width and height attributes as given. Resolve to null when you have already told the user why it failed. Without it the image button is hidden
  *   and pasted or dropped images are ignored. Base64 images in pasted HTML are uploaded too, or removed without it.
  * @param {(message: string) => void} [props.onError] Show a message to the user, for example with a toast
  * @param {Array<string | { label: string, value?: string }>} [props.fields] Merge fields for the built-in "Insert field"

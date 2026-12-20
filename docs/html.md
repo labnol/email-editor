@@ -18,7 +18,7 @@
 - `<<First Name>>` markers are kept as text. Without help, the browser's HTML parser would read `<First Name>` as a tag and drop it.
 - Images get `style="max-width: 100%; height: auto;"` and an empty `alt=""` (a file name such as IMG_2034.png means nothing to a reader). Drag the handles on an image to resize it; the size is saved as `width` and `height` attributes, which Outlook reads.
 - A picked, pasted or dropped image goes on a line of its own when the cursor is in text, so it can be aligned without moving the text: before the text, after it, or splitting the paragraph. Several at once share one line, in order. On an empty line or in a table cell it goes where the cursor is. Images inside pasted HTML keep their place.
-- Selecting an image shows a menu above it: sizes (S 150, M 300, L 600 pixels wide, or Auto), alignment, **Alt** for a description that screen readers read and that shows when images are blocked, a link around the image, and delete.
+- Selecting an image shows a menu above it: sizes named as in Gmail's compose window (**Small**, 300 pixels wide; **Best fit**, 600; or **Original size**, with no width), alignment, **Alt** for a description that screen readers read and that shows when images are blocked, a link around the image, and delete.
 - While an image uploads, a faded preview with a spinner shows where it will go. The preview is drawn over the document, not in it, so it never reaches `onChange` or the undo history; if the upload fails it disappears.
 
 Tables and right-to-left text have their own pages: [Tables](tables.md), [Right-to-left languages](right-to-left.md).
