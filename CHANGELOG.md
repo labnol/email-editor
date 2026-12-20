@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **An uploaded image keeps the size the upload service returns.** `{ url, width, height }` is written as the image's `width` and `height` as given, no longer scaled down to 600 pixels wide, so the service decides how wide images are, such as [labnol/image-uploader](https://github.com/labnol/image-uploader)'s `MAX_WIDTH`. **A service that returns an image's original size should cap it now:** Outlook on Windows shows an image at its `width`.
+- **The image menu's sizes are named as in Gmail's compose window:** **Small** (300 pixels wide), **Best fit** (600) and **Original size** (no width, as **Auto** was), in place of S (150), M (300), L (600) and Auto. They stay fixed pixel widths, because Outlook on Windows ignores `max-width`.
+- **The toolbar fits on one row in an editor 640 pixels wide,** down from about 735, as in a 720-pixel Google Sheets dialog. **Table** moves to the **More** menu, after **Button**. **Text size** is an icon with a ▾, as in Gmail, instead of the name of the size at the cursor; its menu still ticks that size. Buttons, in the toolbar and in the menus, are 1 pixel closer together, with 4 pixels of padding instead of 5.
 - The sample upload service (`cloud-run/`) and Apps Script relay (`apps-script/`) moved to their own repo, [labnol/image-uploader](https://github.com/labnol/image-uploader).
 
 ## 7.0.0

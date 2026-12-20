@@ -9,10 +9,10 @@ import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, CloseIcon, DeleteIcon, 
 import { Button } from './Toolbar';
 import { useTooltip } from './Tooltip';
 
+// Named as in Gmail's compose window, with fixed widths: Outlook on Windows ignores max-width
 const SIZE_PRESETS = [
-  { label: 'S', title: 'Small (150px)', width: 150 },
-  { label: 'M', title: 'Medium (300px)', width: 300 },
-  { label: 'L', title: `Large (${EMAIL_WIDTH}px)`, width: EMAIL_WIDTH },
+  { label: 'Small', width: EMAIL_WIDTH / 2 },
+  { label: 'Best fit', width: EMAIL_WIDTH },
 ];
 
 const ALIGNMENTS = [
@@ -229,10 +229,10 @@ export const ImageMenu = ({ editor }) => {
 
       {mode === 'menu' && (
         <>
-          {SIZE_PRESETS.map(({ label, title, width }) => (
+          {SIZE_PRESETS.map(({ label, width }) => (
             <Button
               key={label}
-              label={title}
+              label={`${label} (${width}px)`}
               className='lee-button lee-button-text'
               isActive={state.width === width}
               disabled={!state.editable}
@@ -248,7 +248,7 @@ export const ImageMenu = ({ editor }) => {
             disabled={!state.editable}
             onClick={() => applyPreset(null)}
           >
-            Auto
+            Original size
           </Button>
           <span className='lee-divider' aria-hidden='true' />
           {ALIGNMENTS.map(({ value, label, Icon }) => (

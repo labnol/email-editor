@@ -1,6 +1,6 @@
 # Tables
 
-The **Table** button, next to **Link** and **Image**, inserts a table of three columns and three rows, the first a header row. Tab moves to the next cell, and Tab in the last cell adds a row. A table can't go inside another.
+**Table**, in the **More** menu after **Button**, inserts a table of three columns and three rows, the first a header row. Tab moves to the next cell, and Tab in the last cell adds a row. A table can't go inside another.
 
 Point at a cell, or put the cursor in it, and its row and column each get a grip on the table's edge. The row grip adds a row above or below, or deletes the row; on the first row it also turns the header row on or off. The column grip adds a column left or right, or deletes the column. Either can make the table full width, or delete it. The **+** bars under and beside the table add a row or a column at the end.
 

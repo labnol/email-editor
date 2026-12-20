@@ -35,6 +35,7 @@ import {
   SpinnerIcon,
   Strike,
   TableIcon,
+  TextSizeIcon,
   Underline,
   UndoIcon,
 } from './icons';
@@ -99,6 +100,13 @@ const MENU_ENTRIES = {
     label: 'Button',
     Icon: ButtonIcon,
     form: true,
+  },
+  table: {
+    label: 'Table',
+    Icon: TableIcon,
+    // A table can't go inside another: email clients draw nested tables badly
+    isDisabled: (s) => s.table,
+    command: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
   },
   hardBreak: {
     label: 'Line break',
@@ -339,11 +347,7 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             )}
           </Popover>
         );
-      case 'size': {
-        // A size the menu doesn't offer, as in pasted text, reads as the default
-        const sizeName = (
-          TEXT_SIZES.find(({ size }) => size === state.fontSize) ?? TEXT_SIZES.find(({ size }) => !size)
-        ).name;
+      case 'size':
         return (
           <Popover
             key={id}
@@ -352,13 +356,7 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             buttonClassName='lee-button lee-button-text'
             buttonContent={
               <>
-                <span className='lee-size-label'>
-                  {TEXT_SIZES.map(({ name }) => (
-                    <span key={name} data-current={name === sizeName || undefined}>
-                      {name}
-                    </span>
-                  ))}
-                </span>
+                <TextSizeIcon />
                 <ChevronIcon />
               </>
             }
@@ -387,7 +385,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             )}
           </Popover>
         );
-      }
       case 'color':
         return (
           <Popover
@@ -484,19 +481,6 @@ export const Toolbar = ({ editor, canUploadImages, uploading, onPickImage, fontF
             onClick={onPickImage}
           >
             {uploading ? <SpinnerIcon /> : <ImageIcon />}
-          </Button>
-        );
-      case 'table':
-        return (
-          <Button
-            key={id}
-            label='Insert table'
-            className='lee-button'
-            // A table can't go inside another: email clients draw nested tables badly
-            disabled={disabled || state.table}
-            onClick={run((c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))}
-          >
-            <TableIcon />
           </Button>
         );
       case 'align': {

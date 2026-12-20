@@ -504,18 +504,16 @@ describe('HTML format', () => {
   });
 
   it('sets the text size from the Text size menu, and Normal removes it', async () => {
-    const shownSize = () =>
-      section('html').getByRole('button', { name: 'Text size' }).locator('[data-current]').textContent();
     await reset('html', '<p>Size me</p>');
     await content('html').click();
-    assert.equal(await shownSize(), 'Normal');
     await page.keyboard.press(KEYS.selectAll);
     await section('html').getByRole('button', { name: 'Text size' }).click();
     await section('html').getByRole('menuitemradio', { name: 'Large' }).click();
     const large = await waitForValue('html', (v) => v.includes('font-size'), 'large');
     assert.equal(large, '<div><span style="font-size: large;">Size me</span></div>');
-    assert.equal(await shownSize(), 'Large', 'the button names the size at the caret');
     await section('html').getByRole('button', { name: 'Text size' }).click();
+    const checked = section('html').getByRole('menuitemradio', { name: 'Large' });
+    assert.equal(await checked.getAttribute('aria-checked'), 'true', 'the menu ticks the size at the caret');
     await section('html').getByRole('menuitemradio', { name: 'Normal' }).click();
     const normal = await waitForValue('html', (v) => !v.includes('font-size'), 'normal');
     assert.equal(normal, '<div>Size me</div>');
@@ -646,7 +644,7 @@ describe('HTML format', () => {
     const rows = await section('html')
       .locator('.lee-panel [role^="menuitem"], .lee-panel [role="separator"]')
       .evaluateAll((items) => items.map((item) => item.textContent || '|'));
-    assert.deepEqual(rows, ['Button', 'Divider', 'Quote', 'Code block', '|', 'Strikethrough', 'Line break']);
+    assert.deepEqual(rows, ['Button', 'Table', 'Divider', 'Quote', 'Code block', '|', 'Strikethrough', 'Line break']);
     await page.keyboard.press('Escape');
   });
 
@@ -669,15 +667,15 @@ describe('HTML format', () => {
     assert.match(value, /alt=""/);
   });
 
-  it('writes the size the server reports, scaled to fit an email', async () => {
+  it('writes the size the server reports, as given', async () => {
     await reset('html', '<p>Banner:</p>');
     await placeCaretAtEnd('html');
     await section('html')
       .locator('input[type=file]')
       .setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: PNG });
     const value = await waitForValue('html', (v) => v.includes('name=wide.png'), 'sized upload');
-    assert.match(value, /<img[^>]*width="600"/);
-    assert.match(value, /<img[^>]*height="200"/);
+    assert.match(value, /<img[^>]*width="1200"/);
+    assert.match(value, /<img[^>]*height="400"/);
   });
 
   it('shows a placeholder where the image will go while it uploads', async () => {
@@ -1041,6 +1039,19 @@ describe('Right-to-left editor', () => {
   });
 });
 
+describe('Toolbar', () => {
+  it('fits on one row in an editor 640 pixels wide, as in a Google Sheets dialog', async () => {
+    const editor = section('html').locator('.lee');
+    // 638 inside its 1px border: the editor's own box is content-box
+    await editor.evaluate((element) => (element.style.width = '638px'));
+    const rows = await editor
+      .locator('.lee-toolbar > *')
+      .evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size);
+    await editor.evaluate((element) => (element.style.width = ''));
+    assert.equal(rows, 1);
+  });
+});
+
 describe('Tooltips', () => {
   const tooltip = () => section('html').locator('.lee-tooltip');
   const tipName = () => tooltip().textContent();
@@ -1234,14 +1245,16 @@ describe('Loaded with React.lazy', () => {
 
   it('shows the table grips', async () => {
     await placeCaretAtEnd('lazy');
-    await section('lazy').getByRole('button', { name: 'Insert table' }).click();
+    await section('lazy').getByRole('button', { name: 'More formatting' }).click();
+    await section('lazy').getByRole('menuitem', { name: 'Table' }).click();
     await section('lazy').getByRole('button', { name: 'Row options' }).waitFor();
   });
 });
 
 describe('Tables', () => {
   const insertTable = async (id) => {
-    await section(id).getByRole('button', { name: 'Insert table' }).click();
+    await section(id).getByRole('button', { name: 'More formatting' }).click();
+    await section(id).getByRole('menuitem', { name: 'Table' }).click();
   };
   const grip = (id, kind) => section(id).getByRole('button', { name: `${kind} options` });
   const tableOption = async (id, kind, name) => {
@@ -1368,7 +1381,9 @@ describe('Tables', () => {
   it('does not offer a table inside a table', async () => {
     await reset('html', '<table><tbody><tr><td><p>Cell</p></td></tr></tbody></table>');
     await content('html').locator('td').first().click();
-    assert.equal(await section('html').getByRole('button', { name: 'Insert table' }).isDisabled(), true);
+    await section('html').getByRole('button', { name: 'More formatting' }).click();
+    assert.equal(await section('html').getByRole('menuitem', { name: 'Table' }).isDisabled(), true);
+    await page.keyboard.press('Escape');
   });
 
   it('keeps a table pasted from a spreadsheet, without its classes', async () => {
@@ -1518,7 +1533,7 @@ describe('Image and link menus', () => {
     await menu.getByRole('button', { name: 'Alt text' }).click();
     await page.keyboard.type('Company logo');
     await page.keyboard.press('Enter');
-    await menu.getByRole('button', { name: 'Medium (300px)' }).click();
+    await menu.getByRole('button', { name: 'Small (300px)' }).click();
     const value = await waitForValue('html', (v) => v.includes('width="300"'), 'image menu');
     assert.match(value, /<img src="\/sample\.png" alt="Company logo" width="300" height="\d+"/);
   });

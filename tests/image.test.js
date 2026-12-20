@@ -98,11 +98,11 @@ describe('readUpload', () => {
     assert.deepEqual(readUpload(' https://a.com/b.png '), { src: 'https://a.com/b.png' });
   });
 
-  it('takes the stored size and scales it to fit an email', () => {
-    assert.deepEqual(readUpload({ url: 'https://a.com/b.png', width: 1200, height: 400 }), {
+  it('takes the stored size as given', () => {
+    assert.deepEqual(readUpload({ url: 'https://a.com/b.png', width: 800, height: 400.4 }), {
       src: 'https://a.com/b.png',
-      width: 600,
-      height: 200,
+      width: 800,
+      height: 400,
     });
     assert.deepEqual(readUpload({ url: 'https://a.com/b.png', width: 300, height: 150 }), {
       src: 'https://a.com/b.png',
