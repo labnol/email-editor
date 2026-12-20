@@ -667,6 +667,22 @@ describe('HTML format', () => {
     assert.match(value, /alt=""/);
   });
 
+  it('keeps an image wider than the editor in proportion', async () => {
+    // Tiptap sets the stored height inline, which max-width alone would leave at full height
+    await reset('html', '<div><img src="/sample.png" width="1200" height="400"></div>');
+    const editor = section('html').locator('.lee');
+    await editor.evaluate((element) => (element.style.width = '400px'));
+    // img[src]: ProseMirror adds empty separator images beside inline ones
+    const image = content('html').locator('img[src]');
+    await image.evaluate((img) => img.decode());
+    const { shown, natural } = await image.evaluate((img) => {
+      const box = img.getBoundingClientRect();
+      return { shown: box.width / box.height, natural: img.naturalWidth / img.naturalHeight };
+    });
+    await editor.evaluate((element) => (element.style.width = ''));
+    assert.ok(Math.abs(shown - natural) < 0.05, `shown at ${shown.toFixed(2)}:1, not ${natural.toFixed(2)}:1`);
+  });
+
   it('writes the size the server reports, as given', async () => {
     await reset('html', '<p>Banner:</p>');
     await placeCaretAtEnd('html');
@@ -1044,11 +1060,13 @@ describe('Toolbar', () => {
     const editor = section('html').locator('.lee');
     // 638 inside its 1px border: the editor's own box is content-box
     await editor.evaluate((element) => (element.style.width = '638px'));
-    const rows = await editor
-      .locator('.lee-toolbar > *')
-      .evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size);
+    // Groups of different heights are centred on the row, so their tops can differ by a pixel
+    const spread = await editor.locator('.lee-toolbar > *').evaluateAll((items) => {
+      const tops = items.map((item) => item.getBoundingClientRect().top);
+      return Math.max(...tops) - Math.min(...tops);
+    });
     await editor.evaluate((element) => (element.style.width = ''));
-    assert.equal(rows, 1);
+    assert.ok(spread < 10, `one row, not tops ${spread}px apart`);
   });
 });
 
