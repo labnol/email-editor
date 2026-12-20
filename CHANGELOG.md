@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 7.1.0
 
 - **An uploaded image keeps the size the upload service returns.** `{ url, width, height }` is written as the image's `width` and `height` as given, no longer scaled down to 600 pixels wide, so the service decides how wide images are, such as [labnol/image-uploader](https://github.com/labnol/image-uploader)'s `MAX_WIDTH`. **A service that returns an image's original size should cap it now:** Outlook on Windows shows an image at its `width`.
 - **The image menu's sizes are named as in Gmail's compose window:** **Small** (300 pixels wide), **Best fit** (600) and **Original size** (no width, as **Auto** was), in place of S (150), M (300), L (600) and Auto. They stay fixed pixel widths, because Outlook on Windows ignores `max-width`.
