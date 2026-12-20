@@ -1051,7 +1051,9 @@
 .lee-content img {
   display: inline-block;
   max-width: 100%;
-  height: auto;
+  /* Wins over the pixel height Tiptap's resizable view sets inline, so an image wider than the editor, narrowed by
+     max-width, keeps its proportions instead of its full height */
+  height: auto !important;
   vertical-align: bottom;
 }
 

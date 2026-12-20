@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.1.1
+
+- **Fix:** an image wider than the editor, such as one 1200 pixels wide from the upload service, was squeezed sideways on screen: the editor narrowed it to fit but kept its full height. It now keeps its proportions. The saved HTML is unchanged.
+
 ## 7.1.0
 
 - **An uploaded image keeps the size the upload service returns.** `{ url, width, height }` is written as the image's `width` and `height` as given, no longer scaled down to 600 pixels wide, so the service decides how wide images are, such as [labnol/image-uploader](https://github.com/labnol/image-uploader)'s `MAX_WIDTH`. **A service that returns an image's original size should cap it now:** Outlook on Windows shows an image at its `width`.
